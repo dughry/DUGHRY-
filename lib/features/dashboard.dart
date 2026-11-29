@@ -1850,6 +1850,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Future<void> _loadRemoteRequests() async {
     try {
       await DughryPortalStore.refreshRemoteRequests();
+      await DughryMarketplaceStore.refreshRemoteAdminListings();
       if (mounted) {
         setState(() {
           _loadingRemoteRequests = false;
