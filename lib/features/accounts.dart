@@ -59,12 +59,66 @@ class DughryPortalStore {
     return input.trim() == _adminPreviewPasscode;
   }
 
+  static Future<void> restoreRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final raw = jsonDecode(prefs.getString('registration_records_v1') ?? '[]') as List<dynamic>;
+      records
+        ..clear()
+        ..addAll(raw.map((item) {
+          final value = Map<String, dynamic>.from(item as Map);
+          return RegistrationRequestRecord(
+            id: value['id'] as String,
+            role: UserRoleType.values.firstWhere((role) => role.name == value['role'],
+              orElse: () => UserRoleType.customer),
+            fullName: value['fullName'] as String? ?? '',
+            phone: value['phone'] as String? ?? '',
+            governorateAr: value['governorateAr'] as String? ?? '',
+            addressOrCenter: value['addressOrCenter'] as String? ?? '',
+            primaryDetail: value['primaryDetail'] as String? ?? '',
+            secondaryDetail: value['secondaryDetail'] as String? ?? '',
+            gracePeriodDays: (value['gracePeriodDays'] as num?)?.toInt() ?? 0,
+            status: RegistrationStatus.values.firstWhere((status) => status.name == value['status'],
+              orElse: () => RegistrationStatus.pendingAdmin),
+            createdAt: DateTime.tryParse(value['createdAt'] as String? ?? '') ?? DateTime.now(),
+            profileImagePath: value['profileImagePath'] as String?,
+            acceptedContract: value['acceptedContract'] as bool? ?? false,
+            contractVersion: value['contractVersion'] as String?,
+            acceptedAt: DateTime.tryParse(value['acceptedAt'] as String? ?? ''),
+          );
+        }));
+      latestActiveSession = records.where((r) => r.status == RegistrationStatus.active).firstOrNull;
+      latestCustomerSession = records.where((r) => r.role == UserRoleType.customer).firstOrNull;
+    } catch (_) {
+      records.clear();
+    }
+  }
+
+  static Future<void> _persistRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('registration_records_v1', jsonEncode(records.map((record) => {
+      'id': record.id, 'role': record.role.name, 'fullName': record.fullName,
+      'phone': record.phone, 'governorateAr': record.governorateAr,
+      'addressOrCenter': record.addressOrCenter, 'primaryDetail': record.primaryDetail,
+      'secondaryDetail': record.secondaryDetail, 'gracePeriodDays': record.gracePeriodDays,
+      'status': record.status.name, 'createdAt': record.createdAt.toIso8601String(),
+      'profileImagePath': record.profileImagePath, 'acceptedContract': record.acceptedContract,
+      'contractVersion': record.contractVersion, 'acceptedAt': record.acceptedAt?.toIso8601String(),
+    }).toList()));
+  }
+
   static void addRequest(RegistrationRequestRecord record) {
     records.insert(0, record);
     latestActiveSession = record;
     if (record.role == UserRoleType.customer) {
       latestCustomerSession = record;
     }
+    _persistRecords();
+  }
+
+  static void deleteRecord(String id) {
+    records.removeWhere((record) => record.id == id);
+    _persistRecords();
   }
 
   static void updateStatus(String id, RegistrationStatus newStatus) {
@@ -88,6 +142,7 @@ class DughryPortalStore {
         contractVersion: old.contractVersion,
         acceptedAt: old.acceptedAt,
       );
+      _persistRecords();
     }
   }
 }
