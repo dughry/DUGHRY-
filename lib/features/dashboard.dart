@@ -84,7 +84,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     final gov = DughryLocationStore.currentGovernorate;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: _bottomNavIndex == 0 ? null : AppBar(
         backgroundColor: DughryColors.royalNavyDeep,
         elevation: 0,
         leading: IconButton(
@@ -115,6 +115,35 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           ],
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _activeRole = UserRoleType.admin;
+                _bottomNavIndex = 4;
+              });
+            },
+            icon: const Icon(
+              Icons.admin_panel_settings_rounded,
+              color: DughryColors.silverBright,
+              size: 19,
+            ),
+            label: const Text(
+              'الإدارة',
+              style: TextStyle(
+                color: DughryColors.silverBright,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              backgroundColor: DughryColors.crimsonDark.withValues(alpha: 0.32),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: DughryColors.borderSubtle),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'تغيير المحافظة والمنطقة',
             onPressed: () {
@@ -146,43 +175,155 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         ),
         child: _buildCurrentTabBody(gov),
       ),
-      bottomNavigationBar: BottomNavigationBar(
+      floatingActionButton: _bottomNavIndex == 0
+          ? FloatingActionButton.extended(
+              heroTag: 'dughry-home-admin',
+              onPressed: () {
+                setState(() {
+                  _activeRole = UserRoleType.admin;
+                  _bottomNavIndex = 4;
+                });
+              },
+              backgroundColor: const Color(0xFFD6A52B),
+              foregroundColor: const Color(0xFF10151D),
+              icon: const Icon(Icons.admin_panel_settings_rounded),
+              label: const Text(
+                'الإدارة',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      bottomNavigationBar: _DughryBottomNavigationBar(
         currentIndex: _bottomNavIndex,
+        cartCount: DughryAppStateStore.totalCartCount,
         onTap: (idx) => setState(() => _bottomNavIndex = idx),
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: DughryColors.royalNavyDeep,
-        selectedItemColor: DughryColors.silverPrimary,
-        unselectedItemColor: DughryColors.silverMuted,
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'الرئيسية',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'الأقسام',
-          ),
-          BottomNavigationBarItem(
-            icon: Badge(
-              isLabelVisible: DughryAppStateStore.totalCartCount > 0,
-              label: Text('${DughryAppStateStore.totalCartCount}'),
-              child: const Icon(Icons.shopping_bag_rounded),
-            ),
-            label: 'السلة',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.receipt_long_rounded),
-            label: 'طلباتي',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            label: 'حسابي',
-          ),
-        ],
       ),
     );
   }
-}class _HomeTabView extends StatelessWidget {
+}
+
+class _DughryBottomNavigationBar extends StatelessWidget {
+  final int currentIndex;
+  final int cartCount;
+  final ValueChanged<int> onTap;
+
+  const _DughryBottomNavigationBar({
+    required this.currentIndex,
+    required this.cartCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFE9B83F);
+    const labels = ['الرئيسية', 'الأقسام', 'السلة', 'طلباتي', 'حسابي'];
+    const icons = [
+      Icons.home_rounded,
+      Icons.grid_view_rounded,
+      Icons.shopping_cart_rounded,
+      Icons.assignment_rounded,
+      Icons.person_rounded,
+    ];
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 82,
+        decoration: const BoxDecoration(
+          color: Color(0xFF020916),
+          border: Border(top: BorderSide(color: gold, width: 1.5)),
+          boxShadow: [BoxShadow(color: Color(0x553B2B08), blurRadius: 12, offset: Offset(0, -3))],
+        ),
+        child: Row(
+          children: List.generate(5, (index) {
+            final selected = currentIndex == index;
+            if (index == 2) {
+              return Expanded(
+                child: Transform.translate(
+                  offset: const Offset(0, -9),
+                  child: InkWell(
+                    onTap: () => onTap(index),
+                    borderRadius: BorderRadius.circular(40),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 60, height: 60,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                  colors: [Color(0xFFFFE69A), Color(0xFFD39A20), Color(0xFF9C690D)],
+                                ),
+                                border: Border.all(color: const Color(0xFFFFE9A8), width: 2),
+                                boxShadow: const [BoxShadow(color: Color(0x885D430B), blurRadius: 10, offset: Offset(0, 4))],
+                              ),
+                              child: Icon(icons[index], color: const Color(0xFF10151D), size: 32),
+                            ),
+                            if (cartCount > 0)
+                              Positioned(
+                                top: -2, right: -2,
+                                child: CircleAvatar(
+                                  radius: 9, backgroundColor: Colors.red,
+                                  child: Text('$cartCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 1),
+                        Text(labels[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+            return Expanded(
+              child: InkWell(
+                onTap: () => onTap(index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                  decoration: BoxDecoration(
+                    gradient: selected
+                        ? const LinearGradient(colors: [Color(0xFFFFE49A), Color(0xFFD39A20)])
+                        : null,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border(
+                      left: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icons[index], size: 25, color: selected ? const Color(0xFF10151D) : gold),
+                      const SizedBox(height: 4),
+                      Text(
+                        labels[index],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selected ? const Color(0xFF10151D) : Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeTabView extends StatelessWidget {
   final GovernorateItem gov;
   final String? selectedCategoryId;
   final ValueChanged<String> onSelectCategory;
@@ -197,183 +338,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final areaAvailable = DughryLocationStore.isCurrentAreaAvailable;
-    final filteredProducts = !areaAvailable
-        ? <DughryCatalogProduct>[]
-        : DughryAppStateStore.sampleProducts.where((p) {
-            final matchesArea = p.governorateAr == gov.nameAr;
-            final matchesCategory = selectedCategoryId == null || p.categoryId == selectedCategoryId;
-            return matchesArea && matchesCategory;
-          }).toList();
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: DughryColors.borderSubtle),
-          ),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.verified_rounded,
-                color: DughryColors.silverPrimary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  areaAvailable
-                      ? 'متاح الآن في ${gov.nameAr} (${DughryLocationStore.selectedCenter})'
-                      : 'الخدمات في ${gov.nameAr} - ${DughryLocationStore.selectedCenter} ستتاح قريباً',
-                  style: const TextStyle(
-                    color: DughryColors.textLight,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'أقسام دوجري السريعة',
-          style: TextStyle(
-            color: DughryColors.silverBright,
-            fontSize: 15,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 86,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: DughryAppStateStore.categories.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (_, index) {
-              final cat = DughryAppStateStore.categories[index];
-              final isSelected = selectedCategoryId == cat.id;
-              return InkWell(
-                onTap: () => onSelectCategory(cat.id),
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  width: 96,
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? DughryColors.royalNavySurface
-                        : DughryColors.royalNavyCard,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isSelected
-                          ? DughryColors.silverPrimary
-                          : DughryColors.borderSubtle,
-                    ),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(cat.icon, color: cat.accentColor, size: 24),
-                      const SizedBox(height: 6),
-                      Text(
-                        cat.titleAr,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: DughryColors.textLight,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'العروض والخدمات المتاحة',
-              style: TextStyle(
-                color: DughryColors.silverBright,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            if (selectedCategoryId != null)
-              TextButton(
-                onPressed: () => onSelectCategory(selectedCategoryId!),
-                child: const Text(
-                  'عرض الكل',
-                  style: TextStyle(color: DughryColors.silverBright),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (filteredProducts.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: Text(
-                areaAvailable ? 'لا توجد عروض مسجلة في هذا القسم حالياً.' : 'دوجري سيصل إلى منطقتك قريباً. يمكنك تصفح الأقسام الآن.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: DughryColors.textSecondary),
-              ),
-            ),
-          ),
-        ...filteredProducts.map(
-          (prod) => Card(
-            color: DughryColors.royalNavyCard,
-            margin: const EdgeInsets.only(bottom: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: DughryColors.borderSubtle),
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(12),
-              leading: CircleAvatar(
-                backgroundColor: DughryColors.royalNavySurface,
-                child: Icon(prod.icon, color: DughryColors.silverPrimary),
-              ),
-              title: Text(
-                prod.nameAr,
-                style: const TextStyle(
-                  color: DughryColors.textLight,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              subtitle: Text(
-                '${prod.categoryTitleAr} • ${prod.governorateAr} • ${prod.unitLabel}\n${prod.price.toStringAsFixed(0)} ج.م (${prod.badge})',
-                style: const TextStyle(
-                  color: DughryColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              isThreeLine: true,
-              trailing: ElevatedButton(
-                onPressed: () => onAddToCart(prod),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DughryColors.silverPrimary,
-                  foregroundColor: DughryColors.royalNavyDeep,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                child: const Text(
-                  'إضافة',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+    return _DughryHomeShowcase(
+      gov: gov,
+      selectedCategoryId: selectedCategoryId,
+      onSelectCategory: onSelectCategory,
+      onAddToCart: onAddToCart,
     );
   }
 }
@@ -679,7 +648,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               border: Border.all(color: DughryColors.borderSubtle),
             ),
             child: const Text(
-              'لوحة الإدارة محجوبة في هذه النسخة التجريبية. سيتم تفعيلها بعد ربط تسجيل دخول آمن وخادم لحفظ طلبات التجار والفنيين والأطباء.',
+              'تم فتح مدخل الإدارة. أدوات إدارة الطلبات واعتماد التجار والفنيين والأطباء تحتاج إلى ربط خادم آمن حتى تعمل على بيانات حقيقية.',
               style: TextStyle(color: DughryColors.textSecondary),
             ),
           ),

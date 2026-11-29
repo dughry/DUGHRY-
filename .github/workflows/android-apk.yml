@@ -1,20 +1,24 @@
 name: Build DUGHRY Android APK
+# First staged home-screen batch: validate the current feature branch.
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - home-first-batch-01
+      - home-visuals-admin-fix
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'assets/images/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -42,13 +46,13 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Build installable debug APK
-        run: flutter build apk --debug
+      - name: Build installable release APK
+        run: flutter build apk --release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-debug-APK
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: DUGHRY-release-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
