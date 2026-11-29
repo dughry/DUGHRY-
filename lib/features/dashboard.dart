@@ -175,6 +175,25 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         ),
         child: _buildCurrentTabBody(gov),
       ),
+      floatingActionButton: _bottomNavIndex == 0
+          ? FloatingActionButton.extended(
+              heroTag: 'dughry-home-admin',
+              onPressed: () {
+                setState(() {
+                  _activeRole = UserRoleType.admin;
+                  _bottomNavIndex = 4;
+                });
+              },
+              backgroundColor: const Color(0xFFD6A52B),
+              foregroundColor: const Color(0xFF10151D),
+              icon: const Icon(Icons.admin_panel_settings_rounded),
+              label: const Text(
+                'الإدارة',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: _DughryBottomNavigationBar(
         currentIndex: _bottomNavIndex,
         cartCount: DughryAppStateStore.totalCartCount,
