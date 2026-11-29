@@ -156,9 +156,6 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final gov = DughryLocationStore.currentGovernorate;
-    final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
-    final hasProfileImage = profilePath != null && File(profilePath).existsSync();
-
     return Scaffold(
       appBar: AppBar(
         backgroundColor: DughryColors.royalNavyDeep,
@@ -298,16 +295,6 @@ class _HomeTabViewState extends State<_HomeTabView> {
     final areaAvailable = DughryLocationStore.isCurrentAreaAvailable;
     final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
     final hasProfileImage = profilePath != null && File(profilePath).existsSync();
-    final filteredProducts = !areaAvailable
-        ? <DughryCatalogProduct>[]
-        : DughryAppStateStore.sampleProducts.where((p) {
-            final matchesArea = p.governorateAr == widget.gov.nameAr;
-            final matchesCategory = widget.selectedCategoryId == null || p.categoryId == widget.selectedCategoryId;
-            final query = _searchQuery.trim().toLowerCase();
-            final matchesSearch = query.isEmpty || p.nameAr.toLowerCase().contains(query) || p.categoryTitleAr.toLowerCase().contains(query);
-            return matchesArea && matchesCategory && matchesSearch;
-          }).toList();
-
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -378,7 +365,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                       child: CircleAvatar(
                         backgroundColor: DughryColors.royalNavyDeep,
                         backgroundImage: hasProfileImage
-                            ? FileImage(File(profilePath!))
+                            ? FileImage(File(profilePath))
                             : null,
                         child: hasProfileImage
                             ? null
@@ -848,24 +835,6 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     'سوق دوجري المفتوح',
   ];
 
-  static const List<String> _subtitles = [
-    'تسوق المنتجات والخدمات بسهولة من أقسام دوجري',
-    'صيانة وكهرباء وسباكة وخدمات منزلية',
-    'اكتشف الجديد والمستعمل واعرض منتجاتك',
-  ];
-
-  static const List<IconData> _icons = [
-    Icons.shopping_bag_rounded,
-    Icons.home_repair_service_rounded,
-    Icons.storefront_rounded,
-  ];
-
-  static const List<IconData> _smallIcons = [
-    Icons.local_offer_rounded,
-    Icons.handyman_rounded,
-    Icons.sell_rounded,
-  ];
-
   static const List<Color> _colors = [
     Color(0xFF173F70),
     Color(0xFF155653),
@@ -964,31 +933,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     );
   }
 
-  Widget _adMiniIcon(IconData icon) {
-    return Container(
-      width: 31,
-      height: 31,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: DughryColors.royalNavyDeep,
-        border: Border.all(
-          color: DughryColors.silverPrimary.withValues(alpha: 0.8),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 7,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Icon(
-        icon,
-        size: 16,
-        color: DughryColors.silverBright,
-      ),
-    );
-  }
+
 }
 
 class AnimatedCategoryIcon extends StatefulWidget {
@@ -1854,7 +1799,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             OutlinedButton.icon(
               onPressed: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => DughryMyContentScreen(
-                  ownerId: session!.id,
+                  ownerId: session.id,
                   kind: DughryEntryKind.merchantProduct,
                 ),
               )).then((_) { if (mounted) setState(() {}); }),
