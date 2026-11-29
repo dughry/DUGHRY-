@@ -90,7 +90,8 @@ class DughryPortalStore {
       ..clear()
       ..addAll(raw.map((v) => RegistrationRequestRecord.fromJson(Map<String, dynamic>.from(v as Map))));
     latestActiveSession = records.isEmpty ? null : records.first;
-    latestCustomerSession = records.where((v) => v.role == UserRoleType.customer).firstOrNull;
+    final customers = records.where((v) => v.role == UserRoleType.customer).toList();
+    latestCustomerSession = customers.isEmpty ? null : customers.first;
   }
 
   static Future<void> persist() async {
