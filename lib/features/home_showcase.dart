@@ -21,17 +21,17 @@ class _DughryHomeShowcaseState extends State<_DughryHomeShowcase> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
 
-  static const Map<String, String> _categoryAssets = {
-    'hotels': 'assets/images/hotels.webp',
-    'doctor_booking': 'assets/images/doctor_booking.webp',
-    'transport': 'assets/images/transport.webp',
-    'home_tools': 'assets/images/home_tools.webp',
-    'technicians': 'assets/images/technicians.webp',
-    'spare_parts': 'assets/images/spare_parts.webp',
-    'electrical_appliances': 'assets/images/electrical_appliances.webp',
-    'clothing': 'assets/images/clothing.webp',
-    'restaurants': 'assets/images/restaurants.webp',
-    'open_market': 'assets/images/open_market.webp',
+  static const Map<String, int> _categoryAssets = {
+    'hotels': 0,
+    'doctor_booking': 1,
+    'transport': 2,
+    'home_tools': 3,
+    'technicians': 4,
+    'spare_parts': 5,
+    'electrical_appliances': 6,
+    'clothing': 7,
+    'restaurants': 8,
+    'open_market': 9,
   };
 
   static const List<String> _categoryOrder = [
@@ -71,7 +71,7 @@ class _DughryHomeShowcaseState extends State<_DughryHomeShowcase> {
           SizedBox(
             width: double.infinity,
             height: 148,
-            child: Image.asset('assets/images/home_header.webp', fit: BoxFit.cover),
+            child: const _DughryAtlasCrop(left: 0, top: 0, sourceWidth: 240, sourceHeight: 79),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
@@ -125,7 +125,7 @@ class _DughryHomeShowcaseState extends State<_DughryHomeShowcase> {
               borderRadius: BorderRadius.circular(23),
               child: AspectRatio(
                 aspectRatio: 981 / 304,
-                child: Image.asset('assets/images/promo_open_market.webp', fit: BoxFit.cover),
+                child: const _DughryAtlasCrop(left: 0, top: 79, sourceWidth: 240, sourceHeight: 74.5),
               ),
             ),
           ),
@@ -146,7 +146,7 @@ class _DughryHomeShowcaseState extends State<_DughryHomeShowcase> {
                 final category = categories[index];
                 return _DughryAnimatedCategoryTile(
                   category: category,
-                  imagePath: _categoryAssets[category.id]!,
+                  atlasIndex: _categoryAssets[category.id]!,
                   selected: widget.selectedCategoryId == category.id,
                   onTap: () => widget.onSelectCategory(category.id),
                 );
@@ -214,13 +214,13 @@ class _DughryHomeShowcaseState extends State<_DughryHomeShowcase> {
 
 class _DughryAnimatedCategoryTile extends StatefulWidget {
   final DughryCategoryItem category;
-  final String imagePath;
+  final int atlasIndex;
   final bool selected;
   final VoidCallback onTap;
 
   const _DughryAnimatedCategoryTile({
     required this.category,
-    required this.imagePath,
+    required this.atlasIndex,
     required this.selected,
     required this.onTap,
   });
@@ -291,7 +291,12 @@ class _DughryAnimatedCategoryTileState extends State<_DughryAnimatedCategoryTile
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(2),
-                    child: Image.asset(widget.imagePath, fit: BoxFit.contain),
+                    child: _DughryAtlasCrop(
+                      left: (widget.atlasIndex % 5) * 48.0,
+                      top: 153.5 + (widget.atlasIndex ~/ 5) * 40.0,
+                      sourceWidth: 48,
+                      sourceHeight: 40,
+                    ),
                   ),
                 ),
               ),
@@ -306,6 +311,50 @@ class _DughryAnimatedCategoryTileState extends State<_DughryAnimatedCategoryTile
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+class _DughryAtlasCrop extends StatelessWidget {
+  final double left;
+  final double top;
+  final double sourceWidth;
+  final double sourceHeight;
+
+  const _DughryAtlasCrop({
+    required this.left,
+    required this.top,
+    required this.sourceWidth,
+    required this.sourceHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: sourceWidth / sourceHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final scale = constraints.maxWidth / sourceWidth;
+          return ClipRect(
+            child: Stack(
+              children: [
+                Positioned(
+                  left: -left * scale,
+                  top: -top * scale,
+                  width: 240 * scale,
+                  height: 233 * scale,
+                  child: Image.asset(
+                    'assets/images/home_visuals_atlas.webp',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

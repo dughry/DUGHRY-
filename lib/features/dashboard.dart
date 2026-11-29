@@ -175,43 +175,136 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         ),
         child: _buildCurrentTabBody(gov),
       ),
-      bottomNavigationBar: BottomNavigationBar(
+      bottomNavigationBar: _DughryBottomNavigationBar(
         currentIndex: _bottomNavIndex,
+        cartCount: DughryAppStateStore.totalCartCount,
         onTap: (idx) => setState(() => _bottomNavIndex = idx),
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: DughryColors.royalNavyDeep,
-        selectedItemColor: DughryColors.silverPrimary,
-        unselectedItemColor: DughryColors.silverMuted,
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'الرئيسية',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'الأقسام',
-          ),
-          BottomNavigationBarItem(
-            icon: Badge(
-              isLabelVisible: DughryAppStateStore.totalCartCount > 0,
-              label: Text('${DughryAppStateStore.totalCartCount}'),
-              child: const Icon(Icons.shopping_bag_rounded),
-            ),
-            label: 'السلة',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.receipt_long_rounded),
-            label: 'طلباتي',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            label: 'حسابي',
-          ),
-        ],
       ),
     );
   }
-}class _HomeTabView extends StatelessWidget {
+}
+
+class _DughryBottomNavigationBar extends StatelessWidget {
+  final int currentIndex;
+  final int cartCount;
+  final ValueChanged<int> onTap;
+
+  const _DughryBottomNavigationBar({
+    required this.currentIndex,
+    required this.cartCount,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFE9B83F);
+    const labels = ['الرئيسية', 'الأقسام', 'السلة', 'طلباتي', 'حسابي'];
+    const icons = [
+      Icons.home_rounded,
+      Icons.grid_view_rounded,
+      Icons.shopping_cart_rounded,
+      Icons.assignment_rounded,
+      Icons.person_rounded,
+    ];
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: 82,
+        decoration: const BoxDecoration(
+          color: Color(0xFF020916),
+          border: Border(top: BorderSide(color: gold, width: 1.5)),
+          boxShadow: [BoxShadow(color: Color(0x553B2B08), blurRadius: 12, offset: Offset(0, -3))],
+        ),
+        child: Row(
+          children: List.generate(5, (index) {
+            final selected = currentIndex == index;
+            if (index == 2) {
+              return Expanded(
+                child: Transform.translate(
+                  offset: const Offset(0, -9),
+                  child: InkWell(
+                    onTap: () => onTap(index),
+                    borderRadius: BorderRadius.circular(40),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 60, height: 60,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                                  colors: [Color(0xFFFFE69A), Color(0xFFD39A20), Color(0xFF9C690D)],
+                                ),
+                                border: Border.all(color: const Color(0xFFFFE9A8), width: 2),
+                                boxShadow: const [BoxShadow(color: Color(0x885D430B), blurRadius: 10, offset: Offset(0, 4))],
+                              ),
+                              child: Icon(icons[index], color: const Color(0xFF10151D), size: 32),
+                            ),
+                            if (cartCount > 0)
+                              Positioned(
+                                top: -2, right: -2,
+                                child: CircleAvatar(
+                                  radius: 9, backgroundColor: Colors.red,
+                                  child: Text('$cartCount', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 1),
+                        Text(labels[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }
+            return Expanded(
+              child: InkWell(
+                onTap: () => onTap(index),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 2),
+                  decoration: BoxDecoration(
+                    gradient: selected
+                        ? const LinearGradient(colors: [Color(0xFFFFE49A), Color(0xFFD39A20)])
+                        : null,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border(
+                      left: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(icons[index], size: 25, color: selected ? const Color(0xFF10151D) : gold),
+                      const SizedBox(height: 4),
+                      Text(
+                        labels[index],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: selected ? const Color(0xFF10151D) : Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeTabView extends StatelessWidget {
   final GovernorateItem gov;
   final String? selectedCategoryId;
   final ValueChanged<String> onSelectCategory;
