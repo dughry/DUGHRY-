@@ -1176,11 +1176,7 @@ class _CategoriesTabView extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedCategoryIcon(
-                  category: cat,
-                  size: 72,
-                  phase: index,
-                ),
+                SvgPicture.asset('assets/images/category_${cat.id}.svg', width: 92, height: 72, fit: BoxFit.contain),
                 const SizedBox(height: 9),
                 Text(
                   cat.titleAr,
