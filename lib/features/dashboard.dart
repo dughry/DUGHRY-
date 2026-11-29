@@ -223,10 +223,24 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           ? FloatingActionButton.extended(
               heroTag: 'dughry-gold-admin-entry',
               onPressed: () {
-                setState(() {
-                  _activeRole = UserRoleType.admin;
-                  _bottomNavIndex = 4;
-                });
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    backgroundColor: DughryColors.royalNavyCard,
+                    title: const Text('دخول المالك مقفول حالياً',
+                      style: TextStyle(color: DughryColors.silverBright)),
+                    content: const Text(
+                      'لم يتم ربط مصادقة المالك بخادم آمن حتى الآن. لن نفتح لوحة الإدارة بكلمة مرور محفوظة داخل التطبيق أو بزر متاح للعملاء. بعد إعداد المصادقة الخادمية سيتم تفعيل الدخول والصلاحيات.',
+                      style: TextStyle(color: DughryColors.textLight, height: 1.5),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('حسناً'),
+                      ),
+                    ],
+                  ),
+                );
               },
               backgroundColor: DughryColors.goldBright,
               foregroundColor: DughryColors.royalNavyDeep,
@@ -1597,22 +1611,6 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        OutlinedButton.icon(
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: DughryColors.royalNavyDeep,
-            builder: (_) => const _AdminPreviewPanel(),
-          ),
-          icon: const Icon(Icons.admin_panel_settings_rounded),
-          label: const Text('معاينة لوحة الإدارة'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: DughryColors.goldBright,
-            side: const BorderSide(color: DughryColors.goldPrimary),
-            padding: const EdgeInsets.symmetric(vertical: 13),
-          ),
-        ),
-        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
