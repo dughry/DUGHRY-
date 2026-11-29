@@ -25,8 +25,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   }
 
   Future<void> _showAdminLoginDialog() async {
-    final controller = TextEditingController();
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
     var hasError = false;
+    var isLoading = false;
+    String errorMessage = 'بيانات الدخول غير صحيحة أو الحساب غير مصرح له.';
     final authenticated = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -41,26 +44,43 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'أدخل الرقم السري للمالك للمتابعة.',
+                'سجّل الدخول بالبريد الإلكتروني وكلمة مرور الحساب الإداري.',
                 style: TextStyle(color: DughryColors.textLight),
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: controller,
+                controller: emailController,
                 autofocus: true,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                style: const TextStyle(color: DughryColors.silverBright),
+                decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: passwordController,
                 obscureText: true,
-                keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 style: const TextStyle(color: DughryColors.silverBright),
                 decoration: InputDecoration(
-                  labelText: 'الرقم السري',
-                  errorText: hasError ? 'الرقم السري غير صحيح' : null,
+                  labelText: 'كلمة المرور',
+                  errorText: hasError ? errorMessage : null,
                 ),
-                onSubmitted: (_) {
-                  if (DughryPortalStore.verifyAdminPasscode(controller.text)) {
-                    Navigator.pop(dialogContext, true);
-                  } else {
-                    setDialogState(() => hasError = true);
+                onSubmitted: (_) async {
+                  if (isLoading) return;
+                  setDialogState(() { isLoading = true; hasError = false; });
+                  try {
+                    await DughryPortalStore.signInAdmin(
+                      email: emailController.text,
+                      password: passwordController.text,
+                    );
+                    if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                  } catch (_) {
+                    setDialogState(() {
+                      isLoading = false;
+                      hasError = true;
+                      errorMessage = 'تعذر الدخول. راجع البريد وكلمة المرور وصلاحية الإدارة.';
+                    });
                   }
                 },
               ),
@@ -68,24 +88,34 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: isLoading ? null : () => Navigator.pop(dialogContext, false),
               child: const Text('إلغاء'),
             ),
             FilledButton(
-              onPressed: () {
-                if (DughryPortalStore.verifyAdminPasscode(controller.text)) {
-                  Navigator.pop(dialogContext, true);
-                } else {
-                  setDialogState(() => hasError = true);
+              onPressed: isLoading ? null : () async {
+                setDialogState(() { isLoading = true; hasError = false; });
+                try {
+                  await DughryPortalStore.signInAdmin(
+                    email: emailController.text,
+                    password: passwordController.text,
+                  );
+                  if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                } catch (_) {
+                  setDialogState(() {
+                    isLoading = false;
+                    hasError = true;
+                    errorMessage = 'تعذر الدخول. راجع البريد وكلمة المرور وصلاحية الإدارة.';
+                  });
                 }
               },
-              child: const Text('دخول'),
+              child: Text(isLoading ? 'جارٍ التحقق...' : 'دخول'),
             ),
           ],
         ),
       ),
     );
-    controller.dispose();
+    emailController.dispose();
+    passwordController.dispose();
     if (authenticated == true && mounted) {
       setState(() {
         _activeRole = UserRoleType.admin;
@@ -1660,7 +1690,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   @override
   Widget build(BuildContext context) {
     final isAdminMode = widget.activeRole == UserRoleType.admin;
-    if (isAdminMode) return const _AdminPreviewPanel();
+    if (isAdminMode) return _AdminPreviewPanel(onLogout: () async {\n      await DughryPortalStore.signOutAdmin();\n      if (mounted) {\n        widget.onRoleChanged(UserRoleType.customer);\n        setState(() => _formRole = UserRoleType.customer);\n      }\n    });
 
     return ListView(
       padding: const EdgeInsets.all(16),
