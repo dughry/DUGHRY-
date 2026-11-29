@@ -93,7 +93,7 @@ class DughryMarketplaceStore {
     try {
       final remote = await dughrySupabase
           .from('market_listings')
-          .select('id,title,description,category,governorate_ar,price,seller_name,created_at,status')
+          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,created_at,status')
           .eq('status', 'approved')
           .order('created_at', ascending: false);
       final approved = (remote as List).map((row) {
@@ -141,7 +141,7 @@ class DughryMarketplaceStore {
         price: (value['price'] as num).toDouble(),
         sellerName: value['seller_name'] as String? ?? '',
         // لا نقرأ رقم الهاتف هنا؛ صلاحية القراءة العامة لا تسمح بكشفه.
-        sellerPhone: '',
+        sellerPhone: value['seller_phone'] as String? ?? '',
         createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
         status: MarketListingStatus.values.firstWhere(
           (status) => status.name == (value['status'] as String? ?? 'pending'),
