@@ -32,10 +32,12 @@ jobs:
         run: |
           cp lib/main.dart /tmp/main.dart.bak
           cp pubspec.yaml /tmp/pubspec.yaml.bak
-          rm -rf android ios web linux macos windows test
+          if [ -d test ]; then cp -a test /tmp/test.bak; fi
+          rm -rf android ios web linux macos windows
           flutter create --org com.dughry --project-name dughry --platforms=android .
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
+          if [ -d /tmp/test.bak ]; then rm -rf test; cp -a /tmp/test.bak test; fi
           # Current Android plugins (location, image picker, shared preferences) require compileSdk 36.
           if [ -f android/app/build.gradle.kts ]; then
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
@@ -101,7 +103,13 @@ jobs:
           fi
 
       - name: Format Dart sources
-        run: dart format lib
+        run: dart format lib test
+
+      - name: Analyze Dart code
+        run: flutter analyze
+
+      - name: Run automated tests
+        run: flutter test
 
       - name: Build full universal release APK
         run: flutter build apk --release
