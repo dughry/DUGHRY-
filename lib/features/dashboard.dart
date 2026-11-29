@@ -2029,6 +2029,51 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     }
   }
 
+  Future<void> _showPendingApplicantsDialog() async {
+    final pending = DughryPortalStore.records
+        .where((record) => record.status == RegistrationStatus.pendingAdmin)
+        .toList();
+    if (pending.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا توجد طلبات انضمام معلقة حالياً.')),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('طلبات الانضمام المعلقة',
+            style: TextStyle(color: DughryColors.silverBright)),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 320,
+          child: ListView(
+            children: pending.map((record) => ListTile(
+              title: Text(record.fullName,
+                  style: const TextStyle(color: DughryColors.textLight)),
+              subtitle: Text(
+                '${record.role.labelAr} • ${record.phone}',
+                style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              ),
+              trailing: const Icon(Icons.chevron_left, color: DughryColors.goldBright),
+              onTap: () {
+                Navigator.pop(dialogContext);
+                _reviewApplicant(record);
+              },
+            )).toList(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _applicantInfo(String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Column(
@@ -2125,7 +2170,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   Row(children: [
-                    _adminMetric('طلبات الانضمام', '${pending.length}'),
+                    _adminMetric('طلبات الانضمام', '${pending.length}', onTap: _showPendingApplicantsDialog),
                     const SizedBox(width: 6),
                     _adminMetric('إعلانات معلقة', '${pendingListings.length}'),
                     const SizedBox(width: 6),
@@ -2416,20 +2461,32 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
   );
 
-  Widget _adminMetric(String title, String value) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
-      decoration: BoxDecoration(
-        color: DughryColors.royalNavyCard,
+  Widget _adminMetric(String title, String value, {VoidCallback? onTap}) => Expanded(
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: DughryColors.borderSubtle)),
-      child: Column(children: [
-        Text(value, style: const TextStyle(color: DughryColors.goldBright,
-          fontSize: 20, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Text(title, textAlign: TextAlign.center,
-          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
-      ]),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
+          decoration: BoxDecoration(
+            color: DughryColors.royalNavyCard,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: DughryColors.borderSubtle)),
+          child: Column(children: [
+            Text(value, style: const TextStyle(color: DughryColors.goldBright,
+              fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            Text(title, textAlign: TextAlign.center,
+              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+            if (onTap != null)
+              const Padding(
+                padding: EdgeInsets.only(top: 3),
+                child: Icon(Icons.touch_app_rounded, size: 12, color: DughryColors.silverMuted),
+              ),
+          ]),
+        ),
+      ),
     ),
   );
 }
