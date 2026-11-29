@@ -89,10 +89,16 @@ jobs:
           find "$HOME/.pub-cache" -type f -name "build.gradle*" -print0 |
           while IFS= read -r -d '' gradle_file; do
             sed -i -E \
-              -e 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g' \
-              -e 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' \
+              -e 's/compileSdkVersion[[:space:]]*=?[[:space:]]*[0-9]+/compileSdkVersion 36/g' \
+              -e 's/compileSdk[[:space:]]*=?[[:space:]]*[0-9]+/compileSdk = 36/g' \
               "$gradle_file"
           done
+          echo "Checking geocoding_android compile SDK:"
+          grep -R -n -E 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+' "$HOME/.pub-cache/hosted"/*/geocoding_android-*/android || true
+          if grep -R -n -E 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*33' "$HOME/.pub-cache/hosted"/*/geocoding_android-*/android; then
+            echo "ERROR: geocoding_android is still pinned to compileSdk 33"
+            exit 1
+          fi
 
       - name: Format Dart sources
         run: dart format lib
