@@ -550,45 +550,158 @@ class _HomeTabViewState extends State<_HomeTabView> {
             ),
           ),
         ...filteredProducts.map(
-          (prod) => Card(
-            color: DughryColors.royalNavyCard,
-            margin: const EdgeInsets.only(bottom: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: DughryColors.borderSubtle),
+          (prod) => Container(
+            margin: const EdgeInsets.only(bottom: 11),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [
+                  DughryColors.royalNavyCard,
+                  DughryColors.royalNavyDeep,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(
+                color: DughryColors.silverPrimary.withValues(alpha: 0.38),
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x26000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(12),
-              leading: CircleAvatar(
-                backgroundColor: DughryColors.royalNavySurface,
-                child: Icon(prod.icon, color: DughryColors.silverPrimary),
-              ),
-              title: Text(
-                prod.nameAr,
-                style: const TextStyle(
-                  color: DughryColors.textLight,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              subtitle: Text(
-                '${prod.categoryTitleAr} • ${prod.governorateAr} • ${prod.unitLabel}\n${prod.price.toStringAsFixed(0)} ج.م (${prod.badge})',
-                style: const TextStyle(
-                  color: DughryColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-              isThreeLine: true,
-              trailing: ElevatedButton(
-                onPressed: () => widget.onAddToCart(prod),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: DughryColors.silverPrimary,
-                  foregroundColor: DughryColors.royalNavyDeep,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                ),
-                child: const Text(
-                  'إضافة',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                ),
+            child: Padding(
+              padding: const EdgeInsets.all(11),
+              child: Row(
+                children: [
+                  Container(
+                    width: 76,
+                    height: 82,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xFF294B70),
+                          DughryColors.royalNavySurface,
+                        ],
+                      ),
+                      border: Border.all(
+                        color: DughryColors.silverPrimary
+                            .withValues(alpha: 0.48),
+                      ),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned(
+                          top: 5,
+                          right: 6,
+                          child: Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 11,
+                            color: DughryColors.silverBright
+                                .withValues(alpha: 0.65),
+                          ),
+                        ),
+                        Icon(
+                          prod.icon,
+                          size: 36,
+                          color: DughryColors.silverBright,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          prod.nameAr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: DughryColors.textLight,
+                            fontSize: 13,
+                            height: 1.25,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${prod.categoryTitleAr} • ${prod.governorateAr}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: DughryColors.textSecondary,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                '${prod.price.toStringAsFixed(0)} ج.م',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: DughryColors.silverBright,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: DughryColors.silverPrimary
+                                      .withValues(alpha: 0.13),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  prod.badge,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: DughryColors.silverBright,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                  SizedBox(
+                    width: 38,
+                    height: 38,
+                    child: IconButton(
+                      tooltip: 'إضافة إلى السلة',
+                      onPressed: () => widget.onAddToCart(prod),
+                      padding: EdgeInsets.zero,
+                      style: IconButton.styleFrom(
+                        backgroundColor: DughryColors.silverPrimary,
+                        foregroundColor: DughryColors.royalNavyDeep,
+                      ),
+                      icon: const Icon(Icons.add_shopping_cart_rounded, size: 19),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
