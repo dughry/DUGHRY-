@@ -1976,322 +1976,333 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
     final technicians = records.where((r) => r.role == UserRoleType.technician).length;
     final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
+    final pendingListings = DughryMarketplaceStore.listings
+        .where((item) => item.status == MarketListingStatus.pending).toList();
+    final orders = DughryAppStateStore.orders;
+    final centers = DughryLocationStore.areasForGovernorate(_areaGovId);
+    final query = _areaSearchController.text.trim();
+    final filteredCenters = query.isEmpty
+        ? centers
+        : centers.where((center) => center.contains(query)).toList();
+
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * .88,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
               child: Row(
                 children: [
-                  const Icon(Icons.admin_panel_settings_rounded, color: DughryColors.goldBright, size: 28),
+                  const Icon(Icons.admin_panel_settings_rounded,
+                      color: DughryColors.goldBright, size: 28),
                   const SizedBox(width: 10),
-                  const Expanded(child: Text('لوحة إدارة دوجري', style: TextStyle(color: DughryColors.silverBright, fontSize: 18, fontWeight: FontWeight.w900))),
-                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, color: Colors.white)),
-                ],
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFF493967).withValues(alpha: .35), borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55))),
-              child: const Text('نسخة تجريبية: بيانات الإدارة والإعلانات محفوظة محلياً على هذا الجهاز فقط، وليست متزامنة بين أجهزة العملاء.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  _adminMetric('طلبات المراجعة', '${pending.length}'),
-                  const SizedBox(width: 6),
-                  _adminMetric('التجار', '${merchants}'),
-                  const SizedBox(width: 6),
-                  _adminMetric('الفنيون', '${technicians}'),
-                  const SizedBox(width: 6),
-                  _adminMetric('الأطباء', '${doctors}'),
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Align(alignment: Alignment.centerRight, child: Text('إدارة المحافظات — فتح وإغلاق', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
-            ),
-            SizedBox(
-              height: 142,
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: DughryLocationStore.governorates.length,
-                itemBuilder: (context, index) {
-                  final gov = DughryLocationStore.governorates[index];
-                  return SwitchListTile(
-                    dense: true,
-                    activeColor: DughryColors.goldBright,
-                    title: Text(gov.nameAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
-                    subtitle: Text(DughryLocationStore.governorateAvailabilityLabel(gov), style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-                    value: DughryLocationStore.isGovernorateAvailable(gov),
-                    onChanged: (value) async {
-                      await DughryLocationStore.setGovernorateAvailability(gov.id, value);
-                      if (mounted) setState(() {});
-                    },
-                  );
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
-              child: DropdownButtonFormField<String>(
-                value: _areaGovId,
-                dropdownColor: DughryColors.royalNavyCard,
-                decoration: const InputDecoration(
-                  labelText: 'اختر المحافظة لإدارة مراكزها ومناطقها',
-                  labelStyle: TextStyle(color: DughryColors.textSecondary),
-                  filled: true,
-                  fillColor: DughryColors.royalNavyCard,
-                ),
-                items: DughryLocationStore.governorates.map((gov) =>
-                  DropdownMenuItem(value: gov.id, child: Text(gov.nameAr))).toList(),
-                onChanged: (value) {
-                  if (value != null) setState(() => _areaGovId = value);
-                },
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
-              child: TextField(
-                controller: _areaSearchController,
-                onChanged: (_) => setState(() {}),
-                style: const TextStyle(color: DughryColors.textLight, fontSize: 12),
-                decoration: InputDecoration(
-                  hintText: 'ابحث عن مركز أو مدينة — مثال: العدوة',
-                  prefixIcon: const Icon(Icons.search, size: 18),
-                  suffixIcon: _areaSearchController.text.isEmpty
-                      ? null
-                      : IconButton(
-                          onPressed: () {
-                            _areaSearchController.clear();
-                            setState(() {});
-                          },
-                          icon: const Icon(Icons.close, size: 18),
-                        ),
-                  filled: true,
-                  fillColor: DughryColors.royalNavyCard,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'السجل الإداري: ${DughryLocationStore.areasForGovernorate(_areaGovId).length} مركز / قسم / مدينة',
-                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10),
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 220,
-              child: Builder(builder: (context) {
-                final allCenters = DughryLocationStore.areasForGovernorate(_areaGovId);
-                final query = _areaSearchController.text.trim();
-                final centers = query.isEmpty
-                    ? allCenters
-                    : allCenters.where((center) => center.contains(query)).toList();
-                if (centers.isEmpty) {
-                  return Center(child: Text(query.isEmpty ? 'لا توجد مراكز مسجلة' : 'لا توجد نتيجة مطابقة للبحث', style: const TextStyle(color: DughryColors.textSecondary)));
-                }
-                return ListView(
-                  key: ValueKey('admin-area-$_areaGovId-$query'),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  children: centers.map((center) => SwitchListTile(
-                    dense: true,
-                    activeColor: DughryColors.goldBright,
-                    title: Text(center, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
-                    subtitle: Text(DughryLocationStore.isCenterAvailable(_areaGovId, center) ? 'متاح للعملاء' : 'مغلق / قريباً', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-                    value: DughryLocationStore.isCenterAvailable(_areaGovId, center),
-                    onChanged: (enabled) async {
-                      await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
-                      if (mounted) setState(() {});
-                    },
-                  )).toList(),
-                );
-              }),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
-              child: Row(
-                children: [
-                  const Expanded(child: Text('إدارة الأقسام والخدمات', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
-                  TextButton.icon(
-                    onPressed: () => _showCategoryEditor(),
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: const Text('إضافة قسم'),
+                  const Expanded(
+                    child: Text('لوحة إدارة دوجري',
+                      style: TextStyle(color: DughryColors.silverBright,
+                        fontSize: 18, fontWeight: FontWeight.w900)),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close, color: Colors.white),
                   ),
                 ],
               ),
             ),
-            SizedBox(
-              height: 210,
+            Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                children: DughryAppStateStore.categories.map((category) => Card(
-                  color: DughryColors.royalNavyCard,
-                  child: Row(
-                    children: [
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 22),
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF493967).withValues(alpha: .35),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55)),
+                    ),
+                    child: const Text(
+                      'تنبيه النسخة التجريبية: البيانات محفوظة على هذا الجهاز فقط. المزامنة بين أجهزة العملاء تحتاج ربط الخادم المركزي.',
+                      style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    _adminMetric('طلبات الانضمام', '${pending.length}'),
+                    const SizedBox(width: 6),
+                    _adminMetric('إعلانات معلقة', '${pendingListings.length}'),
+                    const SizedBox(width: 6),
+                    _adminMetric('طلبات العملاء', '${orders.length}'),
+                  ]),
+                  const SizedBox(height: 18),
+                  _adminSectionTitle('إدارة الأقسام والخدمات'),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: () => _showCategoryEditor(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('إضافة قسم جديد'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...DughryAppStateStore.categories.map((category) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: Row(children: [
                       Expanded(child: SwitchListTile(
                         dense: true,
                         activeColor: DughryColors.goldBright,
-                        title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
-                        subtitle: Text(DughryAppStateStore.isCategoryVisible(category.id) ? 'ظاهر للعملاء' : 'مخفي عن العملاء', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                        title: Text(category.titleAr,
+                          style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                        subtitle: Text(
+                          DughryAppStateStore.isCategoryVisible(category.id)
+                              ? 'ظاهر للعملاء' : 'مخفي عن العملاء',
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
                         value: DughryAppStateStore.isCategoryVisible(category.id),
                         onChanged: (visible) async {
                           await DughryAppStateStore.setCategoryVisibility(category.id, visible);
                           if (mounted) setState(() {});
                         },
                       )),
-                      IconButton(tooltip: 'تعديل القسم', onPressed: () => _showCategoryEditor(category),
-                        icon: const Icon(Icons.edit_outlined, color: DughryColors.silverBright, size: 19)),
-                      IconButton(tooltip: 'حذف القسم', onPressed: () => _deleteCategory(category),
-                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19)),
-                    ],
-                  ),
-                )).toList(),
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Align(alignment: Alignment.centerRight, child: Text('طلبات الانضمام — افتح الطلب لمراجعة كل البيانات', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 14))),
-            ),
-            const SizedBox(height: 6),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text('طلبات الانضمام المعلقة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
-                  ),
-                  if (pending.isEmpty)
+                      IconButton(
+                        tooltip: 'تعديل القسم',
+                        onPressed: () => _showCategoryEditor(category),
+                        icon: const Icon(Icons.edit_outlined, color: DughryColors.silverBright)),
+                      IconButton(
+                        tooltip: 'حذف القسم',
+                        onPressed: () => _deleteCategory(category),
+                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                    ]),
+                  )),
+                  const SizedBox(height: 18),
+                  _adminSectionTitle('إعلانات سوق دوجري المفتوح'),
+                  Text('الإعلانات المعلقة: ${pendingListings.length}',
+                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  if (pendingListings.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary)),
-                    )
-                  else
-                    ...pending.map((record) => Card(
-                      color: DughryColors.royalNavyCard,
-                      child: ListTile(
-                        onTap: () => _reviewApplicant(record),
-                        title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                        subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
-                        isThreeLine: true,
-                        trailing: const Icon(Icons.visibility_rounded, color: DughryColors.goldBright),
-                      ),
-                    )),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 16, bottom: 8),
-                    child: Text('إعلانات السوق المفتوح — مراجعة قبل النشر',
-                      style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
-                  ),
-                  if (!DughryMarketplaceStore.listings.any((item) => item.status == MarketListingStatus.pending))
-                    const Padding(
-                      padding: EdgeInsets.all(12),
+                      padding: EdgeInsets.all(10),
                       child: Text('لا توجد إعلانات جديدة للمراجعة.',
                         style: TextStyle(color: DughryColors.textSecondary)),
                     ),
-                  ...DughryMarketplaceStore.listings
-                      .where((item) => item.status == MarketListingStatus.pending)
-                      .map((item) => Card(
-                        color: DughryColors.royalNavyCard,
-                        child: ListTile(
-                          title: Text(item.title, style: const TextStyle(color: DughryColors.silverBright)),
-                          subtitle: Text('${item.description}\\n${item.sellerName} • ${item.sellerPhone}\\n${item.price.toStringAsFixed(0)} ج.م • ${item.governorateAr}',
-                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                          isThreeLine: true,
-                          trailing: Wrap(
-                            spacing: 0,
-                            children: [
-                              IconButton(tooltip: 'اعتماد الإعلان',
-                                onPressed: () async {
-                                  await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.approved);
-                                  if (mounted) setState(() {});
-                                },
-                                icon: const Icon(Icons.check_circle, color: Color(0xFF8FE0B8))),
-                              IconButton(tooltip: 'رفض الإعلان',
-                                onPressed: () async {
-                                  await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.rejected);
-                                  if (mounted) setState(() {});
-                                },
-                                icon: const Icon(Icons.block, color: Colors.redAccent)),
-                              IconButton(tooltip: 'حذف الإعلان',
-                                onPressed: () async {
-                                  await DughryMarketplaceStore.delete(item.id);
-                                  if (mounted) setState(() {});
-                                },
-                                icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
-                            ],
-                          ),
-                        ),
-                      )),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 16, bottom: 8),
-                    child: Text('الحسابات النشطة — إيقاف الحساب عند الحاجة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
-                  ),
-                  ...records.where((r) => r.status == RegistrationStatus.active && r.role != UserRoleType.customer).map((record) => Card(
+                  ...pendingListings.map((item) => Card(
                     color: DughryColors.royalNavyCard,
-                    child: ListTile(
-                      title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                      isThreeLine: true,
-                      trailing: Wrap(
-                        spacing: 0,
-                        children: [
-                          TextButton(
-                            onPressed: () {
-                              DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
-                              setState(() {});
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(item.title, style: const TextStyle(
+                          color: DughryColors.silverBright, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}\n${item.price.toStringAsFixed(0)} ج.م • ${item.governorateAr}',
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        Wrap(spacing: 6, children: [
+                          TextButton.icon(
+                            onPressed: () async {
+                              await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.approved);
+                              if (mounted) setState(() {});
                             },
-                            child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent)),
-                          ),
-                          IconButton(tooltip: 'حذف الحساب',
-                            onPressed: () => _deleteProvider(record),
-                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
-                        ],
-                      ),
+                            icon: const Icon(Icons.check_circle, color: Color(0xFF8FE0B8)),
+                            label: const Text('اعتماد')),
+                          TextButton.icon(
+                            onPressed: () async {
+                              await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.rejected);
+                              if (mounted) setState(() {});
+                            },
+                            icon: const Icon(Icons.block, color: Colors.orangeAccent),
+                            label: const Text('رفض')),
+                          TextButton.icon(
+                            onPressed: () async {
+                              await DughryMarketplaceStore.delete(item.id);
+                              if (mounted) setState(() {});
+                            },
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            label: const Text('حذف')),
+                        ]),
+                      ]),
                     ),
                   )),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 16, bottom: 8),
-                    child: Text('الحسابات الموقوفة — إعادة التفعيل', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 18),
+                  _adminSectionTitle('طلبات العملاء ومتابعتها'),
+                  if (orders.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Text('لا توجد طلبات محفوظة على هذا الجهاز حتى الآن.',
+                        style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  ...orders.map((order) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(child: Text('طلب ${order.orderId}',
+                            style: const TextStyle(color: DughryColors.silverBright,
+                              fontWeight: FontWeight.w900))),
+                          Text('${order.totalAmount.toStringAsFixed(0)} ج.م',
+                            style: const TextStyle(color: DughryColors.goldBright,
+                              fontWeight: FontWeight.w900)),
+                        ]),
+                        const SizedBox(height: 5),
+                        Text('${order.summaryText}\n${order.governorateAr}\nالحالة: ${order.statusText}\n${order.createdAt}',
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        Wrap(spacing: 4, children: [
+                          TextButton(
+                            onPressed: () async {
+                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'تم الاستلام');
+                              if (mounted) setState(() {});
+                            },
+                            child: const Text('تم الاستلام')),
+                          TextButton(
+                            onPressed: () async {
+                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'قيد التنفيذ');
+                              if (mounted) setState(() {});
+                            },
+                            child: const Text('قيد التنفيذ')),
+                          TextButton(
+                            onPressed: () async {
+                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'مكتمل');
+                              if (mounted) setState(() {});
+                            },
+                            child: const Text('مكتمل')),
+                          TextButton(
+                            onPressed: () async {
+                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'ملغي');
+                              if (mounted) setState(() {});
+                            },
+                            child: const Text('إلغاء')),
+                        ]),
+                      ]),
+                    ),
+                  )),
+                  const SizedBox(height: 18),
+                  _adminSectionTitle('إدارة المحافظات — فتح وإغلاق'),
+                  ...DughryLocationStore.governorates.map((gov) => SwitchListTile(
+                    dense: true,
+                    activeColor: DughryColors.goldBright,
+                    title: Text(gov.nameAr,
+                      style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                    subtitle: Text(DughryLocationStore.governorateAvailabilityLabel(gov),
+                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    value: DughryLocationStore.isGovernorateAvailable(gov),
+                    onChanged: (value) async {
+                      await DughryLocationStore.setGovernorateAvailability(gov.id, value);
+                      if (mounted) setState(() {});
+                    },
+                  )),
+                  const SizedBox(height: 10),
+                  _adminSectionTitle('إدارة المراكز والمدن'),
+                  DropdownButtonFormField<String>(
+                    value: _areaGovId,
+                    dropdownColor: DughryColors.royalNavyCard,
+                    decoration: const InputDecoration(
+                      labelText: 'اختر المحافظة',
+                      filled: true, fillColor: DughryColors.royalNavyCard),
+                    items: DughryLocationStore.governorates.map((gov) =>
+                      DropdownMenuItem(value: gov.id, child: Text(gov.nameAr))).toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() {
+                        _areaGovId = value;
+                        _areaSearchController.clear();
+                      });
+                    },
                   ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _areaSearchController,
+                    onChanged: (_) => setState(() {}),
+                    style: const TextStyle(color: DughryColors.textLight, fontSize: 12),
+                    decoration: InputDecoration(
+                      hintText: 'ابحث عن مركز أو مدينة',
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      suffixIcon: query.isEmpty ? null : IconButton(
+                        onPressed: () { _areaSearchController.clear(); setState(() {}); },
+                        icon: const Icon(Icons.close, size: 18)),
+                      filled: true, fillColor: DughryColors.royalNavyCard),
+                  ),
+                  Text('عدد الاختيارات: ${centers.length}',
+                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  if (filteredCenters.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Text('لا توجد مراكز مسجلة لهذه المحافظة.',
+                        style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  ...filteredCenters.map((center) => SwitchListTile(
+                    dense: true,
+                    activeColor: DughryColors.goldBright,
+                    title: Text(center, style: const TextStyle(
+                      color: DughryColors.textLight, fontSize: 12)),
+                    subtitle: Text(
+                      DughryLocationStore.isCenterAvailable(_areaGovId, center)
+                          ? 'متاح للعملاء' : 'مغلق / قريباً',
+                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    value: DughryLocationStore.isCenterAvailable(_areaGovId, center),
+                    onChanged: (enabled) async {
+                      await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
+                      if (mounted) setState(() {});
+                    },
+                  )),
+                  const SizedBox(height: 18),
+                  _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
+                  Text('التجار: $merchants • الفنيون: $technicians • الأطباء: $doctors',
+                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  if (pending.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Text('لا توجد طلبات انضمام معلقة حالياً.',
+                        style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  ...pending.map((record) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: ListTile(
+                      onTap: () => _reviewApplicant(record),
+                      title: Text(record.fullName, style: const TextStyle(
+                        color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
+                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      isThreeLine: true,
+                      trailing: const Icon(Icons.visibility_rounded, color: DughryColors.goldBright),
+                    ),
+                  )),
+                  _adminSectionTitle('الحسابات النشطة'),
+                  ...records.where((r) => r.status == RegistrationStatus.active &&
+                      r.role != UserRoleType.customer).map((record) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: ListTile(
+                      title: Text(record.fullName, style: const TextStyle(
+                        color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
+                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      isThreeLine: true,
+                      trailing: Wrap(children: [
+                        TextButton(
+                          onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended); setState(() {}); },
+                          child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent))),
+                        IconButton(
+                          tooltip: 'حذف الحساب',
+                          onPressed: () => _deleteProvider(record),
+                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                      ]),
+                    ),
+                  )),
+                  _adminSectionTitle('الحسابات الموقوفة'),
                   ...records.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
                     color: DughryColors.royalNavyCard,
                     child: ListTile(
-                      title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      title: Text(record.fullName, style: const TextStyle(
+                        color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
+                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                       isThreeLine: true,
-                      trailing: Wrap(
-                        spacing: 0,
-                        children: [
-                          TextButton(
-                            onPressed: () {
-                              DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
-                              setState(() {});
-                            },
-                            child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8))),
-                          ),
-                          IconButton(tooltip: 'حذف الحساب',
-                            onPressed: () => _deleteProvider(record),
-                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
-                        ],
-                      ),
+                      trailing: Wrap(children: [
+                        TextButton(
+                          onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); },
+                          child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8)))),
+                        IconButton(
+                          tooltip: 'حذف الحساب',
+                          onPressed: () => _deleteProvider(record),
+                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                      ]),
                     ),
                   )),
-                  if (!records.any((r) => r.status == RegistrationStatus.active && r.role != UserRoleType.customer) &&
-                      !records.any((r) => r.status == RegistrationStatus.suspended))
-                    const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Text('لا توجد حسابات معتمدة لإدارتها بعد.', style: TextStyle(color: DughryColors.textSecondary)),
-                    ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                 ],
               ),
             ),
@@ -2301,14 +2312,25 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     );
   }
 
+  Widget _adminSectionTitle(String title) => Padding(
+    padding: const EdgeInsets.only(bottom: 8, top: 4),
+    child: Text(title, style: const TextStyle(
+      color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+  );
+
   Widget _adminMetric(String title, String value) => Expanded(
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
-      decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.borderSubtle)),
+      decoration: BoxDecoration(
+        color: DughryColors.royalNavyCard,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: DughryColors.borderSubtle)),
       child: Column(children: [
-        Text(value, style: const TextStyle(color: DughryColors.goldBright, fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(value, style: const TextStyle(color: DughryColors.goldBright,
+          fontSize: 20, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        Text(title, textAlign: TextAlign.center, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+        Text(title, textAlign: TextAlign.center,
+          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
       ]),
     ),
   );
