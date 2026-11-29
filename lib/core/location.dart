@@ -292,8 +292,11 @@ class DughryLocationStore {
     'red_sea': ['قسم حلايب', 'قسم أول الغردقة', 'قسم ثان الغردقة', 'قسم مرسى علم', 'قسم القصير', 'قسم رأس غارب', 'قسم سفاجا', 'قسم شلاتين', 'الغردقة', 'الشلاتين'],
   };
 
-  static List<String> areasForGovernorate(String governorateId) =>
-      officialDistricts[governorateId] ?? majorCities[governorateId] ?? const [];
+  static List<String> areasForGovernorate(String governorateId) {
+    final districts = officialDistricts[governorateId] ?? const <String>[];
+    final cities = majorCities[governorateId] ?? const <String>[];
+    return <String>{...districts, ...cities}.toList();
+  }
 
   static String selectedGovernorateId = 'cairo';
   static String selectedCenter = 'مدينة نصر';
