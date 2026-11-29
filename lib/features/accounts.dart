@@ -3,7 +3,8 @@ part of dughry;
 enum RegistrationStatus {
   active('نشط ومفعل فوراً'),
   pendingAdmin('بانتظار موافقة الإدارة'),
-  rejected('مرفوض - يرجى مراجعة البيانات');
+  rejected('مرفوض - يرجى مراجعة البيانات'),
+  suspended('موقوف مؤقتاً');
 
   final String labelAr;
   const RegistrationStatus(this.labelAr);
@@ -581,6 +582,75 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class DughryAdminAccountsScreen extends StatefulWidget {
+  const DughryAdminAccountsScreen({super.key});
+  @override
+  State<DughryAdminAccountsScreen> createState() => _DughryAdminAccountsScreenState();
+}
+
+class _DughryAdminAccountsScreenState extends State<DughryAdminAccountsScreen> {
+  Future<void> _setStatus(RegistrationRequestRecord record, RegistrationStatus status) async {
+    await DughryPortalStore.updateStatus(record.id, status);
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final records = List<RegistrationRequestRecord>.of(DughryPortalStore.records);
+    return Scaffold(
+      appBar: AppBar(title: const Text('إدارة حسابات العملاء ومقدمي الخدمات')),
+      body: records.isEmpty
+        ? const Center(child: Text('لا توجد حسابات مسجلة حتى الآن'))
+        : ListView.builder(
+          padding: const EdgeInsets.all(12), itemCount: records.length,
+          itemBuilder: (context, index) {
+            final record = records[index];
+            final statusColor = record.status == RegistrationStatus.active
+                ? DughryColors.successGreen
+                : record.status == RegistrationStatus.pendingAdmin
+                    ? DughryColors.goldBright
+                    : DughryColors.crimsonRed;
+            return Card(
+              color: DughryColors.royalNavyCard,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                    Text(record.status.labelAr, style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 11)),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text(record.role.labelAr + ' • ' + record.phone, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                  Text(record.governorateAr + ' • ' + record.addressOrCenter, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  Text(record.primaryDetail + ' • ' + record.secondaryDetail, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  Text('تاريخ الطلب: ' + record.createdAt.toString(), style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  if (record.role != UserRoleType.customer)
+                    Text('العقد: ' + (record.acceptedContract ? 'موافق عليه - ' + (record.contractVersion ?? '') : 'غير مكتمل') +
+                      ' • فترة السماح: ' + record.gracePeriodDays.toString() + ' يوم',
+                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 7, runSpacing: 6, children: [
+                    if (record.status == RegistrationStatus.pendingAdmin)
+                      FilledButton(onPressed: () => _setStatus(record, RegistrationStatus.active), child: const Text('اعتماد')),
+                    if (record.status == RegistrationStatus.active)
+                      OutlinedButton(onPressed: () => _setStatus(record, RegistrationStatus.suspended), child: const Text('إيقاف الحساب')),
+                    if (record.status == RegistrationStatus.suspended)
+                      FilledButton(onPressed: () => _setStatus(record, RegistrationStatus.active), child: const Text('إعادة التفعيل')),
+                    if (record.status == RegistrationStatus.rejected)
+                      OutlinedButton(onPressed: () => _setStatus(record, RegistrationStatus.pendingAdmin), child: const Text('إعادة للمراجعة')),
+                    if (record.status != RegistrationStatus.rejected)
+                      TextButton(onPressed: () => _setStatus(record, RegistrationStatus.rejected), child: const Text('رفض الطلب')),
+                  ]),
+                ]),
+              ),
+            );
+          },
+        ),
     );
   }
 }
