@@ -5,6 +5,10 @@ on:
     branches: [ "main", "prototype-wow-preview" ]
   workflow_dispatch:
 
+concurrency:
+  group: dughry-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
