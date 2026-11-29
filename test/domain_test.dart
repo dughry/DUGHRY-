@@ -1,8 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dughry/main.dart';
 
 void main() {
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    DughryCommerceStore.entries.clear();
+    DughryCommerceStore.orders.clear();
     DughryAppStateStore.cartItems.clear();
     DughryAppStateStore.orders.clear();
     DughryLocationStore.selectedGovernorateId = 'cairo';
@@ -27,6 +31,71 @@ void main() {
 
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+  });
+
+  test('merchant and open-market entries persist locally and remain pending until approved', () async {
+    final entry = DughryManagedEntry(
+      id: 'ENT-TEST',
+      ownerId: 'seller-1',
+      kind: DughryEntryKind.openMarket,
+      categoryId: 'open_market',
+      title: 'كرسي مستعمل',
+      description: 'حالة جيدة',
+      price: 500,
+      governorateId: 'cairo',
+      areaName: 'مدينة نصر',
+      status: DughryEntryStatus.pending,
+      createdAt: DateTime(2026, 11, 29),
+    );
+    await DughryCommerceStore.saveEntry(entry, actorId: 'seller-1');
+    expect(DughryCommerceStore.visibleInArea('cairo', 'مدينة نصر'), isEmpty);
+
+    await DughryCommerceStore.moderate('ENT-TEST', DughryEntryStatus.approved);
+    expect(DughryCommerceStore.visibleInArea('cairo', 'مدينة نصر'), hasLength(1));
+
+    DughryCommerceStore.entries.clear();
+    await DughryCommerceStore.restore();
+    expect(DughryCommerceStore.entries.single.title, 'كرسي مستعمل');
+    expect(DughryCommerceStore.entries.single.status, DughryEntryStatus.approved);
+  });
+
+  test('open-market purchase requests are sent only for approved available items', () async {
+    final entry = DughryManagedEntry(
+      id: 'ENT-BUY',
+      ownerId: 'seller-2',
+      kind: DughryEntryKind.openMarket,
+      categoryId: 'open_market',
+      title: 'مكتب',
+      description: 'مستعمل',
+      price: 750,
+      governorateId: 'giza',
+      areaName: 'الهرم',
+      status: DughryEntryStatus.approved,
+      createdAt: DateTime(2026, 11, 29),
+    );
+    final order = await DughryCommerceStore.requestPurchase(entry, 'buyer-1');
+    expect(order, isNotNull);
+    expect(DughryCommerceStore.orders.single.sellerId, 'seller-2');
+    expect(await DughryCommerceStore.requestPurchase(entry, 'seller-2'), isNull);
+  });
+
+  test('a content owner cannot edit another owner entry', () async {
+    final entry = DughryManagedEntry(
+      id: 'ENT-OWNER',
+      ownerId: 'seller-1',
+      kind: DughryEntryKind.merchantProduct,
+      categoryId: 'restaurants',
+      title: 'وجبة',
+      description: '',
+      price: 100,
+      governorateId: 'cairo',
+      areaName: 'المعادي',
+      createdAt: DateTime(2026, 11, 29),
+    );
+    await expectLater(
+      DughryCommerceStore.saveEntry(entry, actorId: 'seller-2'),
+      throwsStateError,
+    );
   });
 
   test('checkout rejects a cart item from another governorate', () {
