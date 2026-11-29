@@ -1976,8 +1976,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
     final technicians = records.where((r) => r.role == UserRoleType.technician).length;
     final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
-    final pendingListings = DughryMarketplaceStore.listings
-        .where((item) => item.status == MarketListingStatus.pending).length;
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * .88,
