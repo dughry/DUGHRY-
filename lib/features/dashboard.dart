@@ -1878,30 +1878,89 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'تبديل الدور النشط',
-          style: TextStyle(
-            color: DughryColors.silverBright,
-            fontWeight: FontWeight.bold,
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Color(0xFF203F61),
+                DughryColors.royalNavyCard,
+                DughryColors.royalNavyDeep,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(
+              color: DughryColors.silverPrimary.withValues(alpha: 0.42),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: UserRoleType.values
-              .where((r) => r != UserRoleType.admin)
-              .map((r) {
-            final selected = widget.activeRole == r;
-            return ChoiceChip(
-              label: Text(r.labelAr),
-              selected: selected,
-              onSelected: (_) {
-                widget.onRoleChanged(r);
-                setState(() => _formRole = r);
-              },
-            );
-          }).toList(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: DughryColors.silverPrimary.withValues(alpha: 0.14),
+                      border: Border.all(
+                        color: DughryColors.silverPrimary.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.manage_accounts_rounded,
+                      color: DughryColors.silverBright,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'حسابك في دوجري',
+                          style: TextStyle(
+                            color: DughryColors.silverBright,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'اختار نوع الحساب المناسب ليك',
+                          style: TextStyle(
+                            color: DughryColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: UserRoleType.values
+                    .where((r) => r != UserRoleType.admin)
+                    .map((r) {
+                  final selected = widget.activeRole == r;
+                  return ChoiceChip(
+                    label: Text(r.labelAr),
+                    selected: selected,
+                    onSelected: (_) {
+                      widget.onRoleChanged(r);
+                      setState(() => _formRole = r);
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         if (isAdminMode) ...[
