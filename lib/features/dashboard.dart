@@ -68,8 +68,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         );
       case 2:
         return _CartTabView(
-          locationLabel:
-              '${gov.nameAr} - ${DughryLocationStore.selectedCenter}',
+          locationLabel: DughryLocationStore.currentAddress.isNotEmpty
+              ? DughryLocationStore.currentAddress
+              : '${gov.nameAr} - ${DughryLocationStore.selectedCenter}',
           onChanged: () => setState(() {}),
           onOrderPlaced: () => setState(() => _bottomNavIndex = 3),
         );

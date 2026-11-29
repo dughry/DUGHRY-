@@ -59,6 +59,8 @@ class DughryOrderRecord {
   final String summaryText;
   final double totalAmount;
   final String statusText;
+  final double? latitude;
+  final double? longitude;
 
   const DughryOrderRecord({
     required this.orderId,
@@ -67,6 +69,8 @@ class DughryOrderRecord {
     required this.summaryText,
     required this.totalAmount,
     required this.statusText,
+    this.latitude,
+    this.longitude,
   });
 }
 
@@ -205,6 +209,8 @@ class DughryAppStateStore {
       summaryText: 'طلب يحتوي على $count عنصر من دوجري',
       totalAmount: amount,
       statusText: 'محفوظ محلياً - بانتظار الربط بالخادم',
+      latitude: DughryLocationStore.currentLatitude,
+      longitude: DughryLocationStore.currentLongitude,
     );
     orders.insert(0, record);
     cartItems.clear();
