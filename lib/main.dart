@@ -1,6 +1,7 @@
 library dughry;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 // ignore: deprecated_member_use
