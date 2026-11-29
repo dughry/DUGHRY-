@@ -65,12 +65,12 @@ void main() {
   });
 
   test('admin center overrides control current area availability', () {
-    DughryLocationStore.selectedGovernorateId = 'minya';
-    DughryLocationStore.selectedCenter = 'مغاغة';
+    DughryLocationStore.selectedGovernorateId = 'alexandria';
+    DughryLocationStore.selectedCenter = 'سموحة';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
-    DughryLocationStore.centerAvailabilityOverrides['minya::مغاغة'] = true;
+    DughryLocationStore.centerAvailabilityOverrides['alexandria::سموحة'] = true;
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
-    DughryLocationStore.availabilityOverrides['minya'] = true;
+    DughryLocationStore.availabilityOverrides['alexandria'] = true;
     expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
   });
 
