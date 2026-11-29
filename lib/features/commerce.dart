@@ -72,7 +72,7 @@ class DughryManagedEntry {
   }) => DughryManagedEntry(
     id: id, ownerId: ownerId, kind: kind, categoryId: categoryId,
     title: title ?? this.title, description: description ?? this.description,
-    price: price ?? this.price, offerPrice: offerPrice ?? this.offerPrice,
+    price: price ?? this.price, offerPrice: clearOfferPrice ? null : offerPrice ?? this.offerPrice,
     governorateId: governorateId, areaName: areaName,
     imagePaths: imagePaths ?? this.imagePaths,
     attributes: attributes ?? this.attributes,
@@ -82,18 +82,18 @@ class DughryManagedEntry {
 }
 
 class DughryManagedOrder {
-  final String id, entryId, buyerId, sellerId, areaLabel, status;
+  final String id, entryId, buyerId, sellerId, areaLabel, status, requestDetails;
   final double amount;
   final DateTime createdAt;
   const DughryManagedOrder({
     required this.id, required this.entryId, required this.buyerId,
     required this.sellerId, required this.amount, required this.areaLabel,
-    required this.status, required this.createdAt,
+    required this.status, required this.createdAt, this.requestDetails = '',
   });
   Map<String, dynamic> toJson() => {
     'id': id, 'entryId': entryId, 'buyerId': buyerId, 'sellerId': sellerId,
     'amount': amount, 'areaLabel': areaLabel, 'status': status,
-    'createdAt': createdAt.toIso8601String(),
+    'requestDetails': requestDetails, 'createdAt': createdAt.toIso8601String(),
   };
   factory DughryManagedOrder.fromJson(Map<String, dynamic> j) => DughryManagedOrder(
     id: j['id'] as String, entryId: j['entryId'] as String,
@@ -101,6 +101,7 @@ class DughryManagedOrder {
     amount: (j['amount'] as num?)?.toDouble() ?? 0,
     areaLabel: j['areaLabel'] as String? ?? '',
     status: j['status'] as String? ?? 'جديد',
+    requestDetails: j['requestDetails'] as String? ?? '',
     createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
   );
 }
@@ -174,7 +175,7 @@ class DughryCommerceStore {
     await persist();
   }
 
-  static Future<DughryManagedOrder?> requestPurchase(DughryManagedEntry entry, String buyerId) async {
+  static Future<DughryManagedOrder?> requestPurchase(DughryManagedEntry entry, String buyerId, {String requestDetails = ''}) async {
     if (entry.ownerId == buyerId || entry.status != DughryEntryStatus.approved || !entry.isAvailable || !DughryPortalStore.isAccountActive(buyerId)) return null;
     final order = DughryManagedOrder(
       id: 'BUY-' + DateTime.now().microsecondsSinceEpoch.toString(),
@@ -182,6 +183,7 @@ class DughryCommerceStore {
       amount: entry.offerPrice ?? entry.price,
       areaLabel: entry.governorateId + ' - ' + entry.areaName,
       status: 'طلب شراء تجريبي جديد', createdAt: DateTime.now(),
+      requestDetails: requestDetails,
     );
     orders.insert(0, order);
     await persist();
@@ -201,6 +203,7 @@ class DughryCommerceStore {
       id: old.id, entryId: old.entryId, buyerId: old.buyerId,
       sellerId: old.sellerId, amount: old.amount, areaLabel: old.areaLabel,
       status: status, createdAt: old.createdAt,
+      requestDetails: old.requestDetails,
     );
     await persist();
     await DughryNotificationStore.add(
@@ -547,7 +550,7 @@ class _DughryManagedOrdersScreenState extends State<DughryManagedOrdersScreen> {
             final DughryManagedEntry? entry = matches.isEmpty ? null : matches.first;
             return Card(child: ListTile(
               title: Text(entry?.title ?? 'إعلان محذوف'),
-              subtitle: Text(order.id + ' • ' + order.status + ' • ' + order.areaLabel),
+              subtitle: Text(order.id + ' • ' + order.status + ' • ' + order.areaLabel + (order.requestDetails.isEmpty ? '' : ' • ' + order.requestDetails)),
               trailing: widget.sellerMode
                 ? PopupMenuButton<String>(
                     onSelected: (status) async {
