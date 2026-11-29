@@ -1303,15 +1303,41 @@ class _CategoriesTabView extends StatelessWidget {
       itemCount: DughryAppStateStore.categories.length,
       itemBuilder: (_, index) {
         final cat = DughryAppStateStore.categories[index];
+        final isSelected = selectedCategoryId == cat.id;
         return InkWell(
           onTap: () => onPickCategory(cat.id),
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.all(14),
+          borderRadius: BorderRadius.circular(20),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: DughryColors.royalNavyCard,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: DughryColors.borderSubtle),
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: isSelected
+                    ? [
+                        const Color(0xFF294D70),
+                        DughryColors.royalNavyCard,
+                      ]
+                    : [
+                        DughryColors.royalNavyCard,
+                        DughryColors.royalNavyDeep,
+                      ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: isSelected
+                    ? DughryColors.silverBright
+                    : DughryColors.silverPrimary.withValues(alpha: 0.30),
+                width: isSelected ? 1.5 : 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1324,19 +1350,35 @@ class _CategoriesTabView extends StatelessWidget {
                 const SizedBox(height: 9),
                 Text(
                   cat.titleAr,
-                  style: const TextStyle(
-                    color: DughryColors.textLight,
-                    fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected
+                        ? DughryColors.silverBright
+                        : DughryColors.textLight,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   cat.groupType,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: DughryColors.silverMuted,
-                    fontSize: 11,
+                    fontSize: 10,
                   ),
                 ),
+                if (isSelected) ...[
+                  const SizedBox(height: 5),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: DughryColors.silverBright,
+                    size: 16,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1361,10 +1403,49 @@ class _CartTabView extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = DughryAppStateStore.cartItems;
     if (items.isEmpty) {
-      return const Center(
-        child: Text(
-          'السلة فارغة حالياً',
-          style: TextStyle(color: DughryColors.textSecondary, fontSize: 16),
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 94,
+                height: 94,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: DughryColors.silverPrimary.withValues(alpha: 0.10),
+                  border: Border.all(
+                    color: DughryColors.silverPrimary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.shopping_bag_outlined,
+                  color: DughryColors.silverBright,
+                  size: 45,
+                ),
+              ),
+              const SizedBox(height: 17),
+              const Text(
+                'سلتك لسه فاضية',
+                style: TextStyle(
+                  color: DughryColors.silverBright,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 7),
+              const Text(
+                'اختار المنتجات والخدمات اللي محتاجها من أقسام دوجري، وهتلاقيها هنا.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: DughryColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.6,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -1482,10 +1563,49 @@ class _OrdersTabView extends StatelessWidget {
   Widget build(BuildContext context) {
     final orders = DughryAppStateStore.orders;
     if (orders.isEmpty) {
-      return const Center(
-        child: Text(
-          'لا توجد طلبات سابقة بعد',
-          style: TextStyle(color: DughryColors.textSecondary),
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 94,
+                height: 94,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: DughryColors.silverPrimary.withValues(alpha: 0.10),
+                  border: Border.all(
+                    color: DughryColors.silverPrimary.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.receipt_long_outlined,
+                  color: DughryColors.silverBright,
+                  size: 43,
+                ),
+              ),
+              const SizedBox(height: 17),
+              const Text(
+                'لسه مفيش طلبات',
+                style: TextStyle(
+                  color: DughryColors.silverBright,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 7),
+              const Text(
+                'لما تعمل أول طلب من دوجري، هتقدر تتابع تفاصيله وحالته من هنا.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: DughryColors.textSecondary,
+                  fontSize: 12,
+                  height: 1.6,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
