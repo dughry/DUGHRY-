@@ -53,7 +53,8 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
       });
       setState(() {
         _tempGovId = nearest.id;
-        _tempCenter = nearest.availableCenters.isNotEmpty ? nearest.availableCenters.first : 'يُحدد يدويًا';
+        final nearestAreas = DughryLocationStore.areasForGovernorate(nearest.id);
+        _tempCenter = nearestAreas.isNotEmpty ? nearestAreas.first : 'يُحدد يدويًا';
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديد إحداثيات موقعك. راجع المحافظة والمنطقة ثم احفظ.')));
     } catch (e) {
