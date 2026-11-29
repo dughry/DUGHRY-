@@ -22,12 +22,14 @@ part 'core/location.dart';
 part 'app/shell.dart';
 part 'features/accounts.dart';
 part 'features/catalog.dart';
+part 'features/commerce.dart';
 part 'features/dashboard.dart';
 part 'features/location_picker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DughryLocationStore.restore();
+  await DughryCommerceStore.restore();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
