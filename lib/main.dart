@@ -18,6 +18,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 part 'core/theme.dart';
 part 'core/location.dart';
+part 'core/geography.dart';
 part 'app/shell.dart';
 part 'features/accounts.dart';
 part 'features/catalog.dart';
@@ -27,6 +28,7 @@ part 'features/location_picker.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await DughryGeoCatalog.restore();
   await DughryLocationStore.restore();
   await DughryPortalStore.restore();
   await DughryCommerceStore.restore();
