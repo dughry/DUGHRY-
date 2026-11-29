@@ -288,7 +288,7 @@ class DughryLocationStore {
     final key = governorateId + '::' + areaName;
     areaAvailabilityOverrides[key] = enabled;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('area_enabled_' + governorateId + '_' + areaName, enabled);
+    await prefs.setBool('area_enabled_' + governorateId + '::' + areaName, enabled);
   }
 
   static Future<void> setGovernorateAvailability(String id, bool enabled) async {
@@ -313,10 +313,10 @@ class DughryLocationStore {
       final value = prefs.getBool(key);
       if (value == null) continue;
       final encoded = key.substring('area_enabled_'.length);
-      final splitAt = encoded.indexOf('_');
+      final splitAt = encoded.indexOf('::');
       if (splitAt <= 0) continue;
       final govId = encoded.substring(0, splitAt);
-      final areaName = encoded.substring(splitAt + 1);
+      final areaName = encoded.substring(splitAt + 2);
       areaAvailabilityOverrides[govId + '::' + areaName] = value;
     }
   }
