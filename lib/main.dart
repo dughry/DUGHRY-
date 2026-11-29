@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 // ignore: deprecated_member_use
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -25,8 +26,17 @@ part 'features/dashboard.dart';
 part 'features/location_picker.dart';
 part 'features/marketplace.dart';
 
+const String dughrySupabaseUrl = 'https://spgeybmfbxoswauxlboa.supabase.co';
+const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT';
+
+final SupabaseClient dughrySupabase = Supabase.instance.client;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: dughrySupabaseUrl,
+    publishableKey: dughrySupabasePublishableKey,
+  );
   await DughryLocationStore.restore();
   await DughryAppStateStore.restoreCommerceState();
   await DughryPortalStore.restoreRecords();
