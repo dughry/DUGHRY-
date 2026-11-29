@@ -407,29 +407,29 @@ class _HomeTabViewState extends State<_HomeTabView> {
             onChanged: (value) => setState(() => _searchQuery = value),
             decoration: InputDecoration(
               hintText: 'ابحث عن منتج أو خدمة أو قسم...',
-              hintStyle: const TextStyle(color: DughryColors.textSecondary, fontSize: 13),
-              prefixIcon: const Icon(Icons.search_rounded, color: DughryColors.silverBright),
+              hintStyle: const TextStyle(color: Color(0xFF75664F), fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF253B55)),
               suffixIcon: _searchQuery.isEmpty
-                  ? const Icon(Icons.tune_rounded, color: DughryColors.silverPrimary, size: 20)
+                  ? const Icon(Icons.tune_rounded, color: Color(0xFF253B55), size: 20)
                   : IconButton(
                       tooltip: 'مسح البحث',
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
                       },
-                      icon: const Icon(Icons.close_rounded, color: DughryColors.silverBright),
+                      icon: const Icon(Icons.close_rounded, color: Color(0xFF253B55)),
                     ),
               filled: true,
-              fillColor: Colors.transparent,
+              fillColor: const Color(0xFFEAD9B8),
               contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: DughryColors.silverBright, width: 1.2),
+                borderSide: const BorderSide(color: Color(0xFFC5A46D), width: 1.5),
               ),
             ),
-            style: const TextStyle(color: DughryColors.textLight, fontSize: 14),
+            style: const TextStyle(color: Color(0xFF1D3046), fontSize: 14),
           ),
         ),
         const SizedBox(height: 17),
