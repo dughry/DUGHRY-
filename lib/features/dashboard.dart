@@ -122,6 +122,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           },
         );
       case 1:
+        if (_selectedCategoryFilterId == 'open_market') {
+          return const DughryMarketplaceTabView();
+        }
         if (_selectedCategoryFilterId != null) {
           return _CatalogResultsTabView(
             categoryId: _selectedCategoryFilterId!,
@@ -1873,6 +1876,29 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       if (mounted) setState(() {});
     }
   }
+  Future<void> _deleteProvider(RegistrationRequestRecord record) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('حذف الحساب نهائياً؟',
+          style: TextStyle(color: DughryColors.silverBright)),
+        content: Text('سيتم حذف سجل ${record.fullName} من هذا الجهاز.',
+          style: const TextStyle(color: DughryColors.textLight)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      DughryPortalStore.deleteRecord(record.id);
+      if (mounted) setState(() {});
+    }
+  }
+
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
     final imagePath = record.profileImagePath;
     final hasImage = imagePath != null && File(imagePath).existsSync();
@@ -1950,6 +1976,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
     final technicians = records.where((r) => r.role == UserRoleType.technician).length;
     final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
+    final pendingListings = DughryMarketplaceStore.listings
+        .where((item) => item.status == MarketListingStatus.pending).length;
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * .88,
@@ -1970,7 +1998,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: const Color(0xFF493967).withValues(alpha: .35), borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55))),
-              child: const Text('معاينة تشغيلية محلية فقط: البيانات والقرارات على هذا الجهاز. لا تعتمد موافقات حقيقية قبل ربط خادم ومصادقة المالك.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
+              child: const Text('نسخة تجريبية: بيانات الإدارة والإعلانات محفوظة محلياً على هذا الجهاز فقط، وليست متزامنة بين أجهزة العملاء.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
             ),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -2162,6 +2190,51 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     )),
                   const Padding(
                     padding: EdgeInsets.only(top: 16, bottom: 8),
+                    child: Text('إعلانات السوق المفتوح — مراجعة قبل النشر',
+                      style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                  ),
+                  if (!DughryMarketplaceStore.listings.any((item) => item.status == MarketListingStatus.pending))
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('لا توجد إعلانات جديدة للمراجعة.',
+                        style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  ...DughryMarketplaceStore.listings
+                      .where((item) => item.status == MarketListingStatus.pending)
+                      .map((item) => Card(
+                        color: DughryColors.royalNavyCard,
+                        child: ListTile(
+                          title: Text(item.title, style: const TextStyle(color: DughryColors.silverBright)),
+                          subtitle: Text('${item.description}\\n${item.sellerName} • ${item.sellerPhone}\\n${item.price.toStringAsFixed(0)} ج.م • ${item.governorateAr}',
+                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          isThreeLine: true,
+                          trailing: Wrap(
+                            spacing: 0,
+                            children: [
+                              IconButton(tooltip: 'اعتماد الإعلان',
+                                onPressed: () async {
+                                  await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.approved);
+                                  if (mounted) setState(() {});
+                                },
+                                icon: const Icon(Icons.check_circle, color: Color(0xFF8FE0B8))),
+                              IconButton(tooltip: 'رفض الإعلان',
+                                onPressed: () async {
+                                  await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.rejected);
+                                  if (mounted) setState(() {});
+                                },
+                                icon: const Icon(Icons.block, color: Colors.redAccent)),
+                              IconButton(tooltip: 'حذف الإعلان',
+                                onPressed: () async {
+                                  await DughryMarketplaceStore.delete(item.id);
+                                  if (mounted) setState(() {});
+                                },
+                                icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                            ],
+                          ),
+                        ),
+                      )),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16, bottom: 8),
                     child: Text('الحسابات النشطة — إيقاف الحساب عند الحاجة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
                   ),
                   ...records.where((r) => r.status == RegistrationStatus.active && r.role != UserRoleType.customer).map((record) => Card(
@@ -2170,12 +2243,20 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                       isThreeLine: true,
-                      trailing: TextButton(
-                        onPressed: () {
-                          DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
-                          setState(() {});
-                        },
-                        child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent)),
+                      trailing: Wrap(
+                        spacing: 0,
+                        children: [
+                          TextButton(
+                            onPressed: () {
+                              DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
+                              setState(() {});
+                            },
+                            child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent)),
+                          ),
+                          IconButton(tooltip: 'حذف الحساب',
+                            onPressed: () => _deleteProvider(record),
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                        ],
                       ),
                     ),
                   )),
@@ -2189,12 +2270,20 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                       isThreeLine: true,
-                      trailing: TextButton(
-                        onPressed: () {
-                          DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
-                          setState(() {});
-                        },
-                        child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8))),
+                      trailing: Wrap(
+                        spacing: 0,
+                        children: [
+                          TextButton(
+                            onPressed: () {
+                              DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
+                              setState(() {});
+                            },
+                            child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8))),
+                          ),
+                          IconButton(tooltip: 'حذف الحساب',
+                            onPressed: () => _deleteProvider(record),
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                        ],
                       ),
                     ),
                   )),
