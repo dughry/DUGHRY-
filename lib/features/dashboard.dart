@@ -342,8 +342,8 @@ class _HomeTabViewState extends State<_HomeTabView> {
                 right: 0,
                 child: Center(
                   child: SizedBox(
-                    width: 166,
-                    height: 58,
+                    width: 150,
+                    height: 55,
                     child: _DughryReferenceImage(
                       assetPath: 'assets/images/ref_logo.b64',
                       fit: BoxFit.contain,
