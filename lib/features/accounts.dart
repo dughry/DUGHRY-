@@ -115,12 +115,12 @@ class DughryPortalStore {
     if (record.role == UserRoleType.customer) {
       latestCustomerSession = record;
     }
-    _persistRecords();
+    unawaited(_persistRecords());
   }
 
   static void deleteRecord(String id) {
     records.removeWhere((record) => record.id == id);
-    _persistRecords();
+    unawaited(_persistRecords());
   }
 
   static void updateStatus(String id, RegistrationStatus newStatus) {
@@ -144,7 +144,7 @@ class DughryPortalStore {
         contractVersion: old.contractVersion,
         acceptedAt: old.acceptedAt,
       );
-      _persistRecords();
+      unawaited(_persistRecords());
     }
   }
 }
