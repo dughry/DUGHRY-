@@ -335,6 +335,22 @@ class _HomeTabViewState extends State<_HomeTabView> {
                 assetPath: 'assets/images/ref_header_clean.b64',
                 fit: BoxFit.fill,
               ),
+              // الشعار المنفصل يُعرض بارتفاع مضبوط حتى تظهر كلمة «دوجري» وحرف D كاملين.
+              Positioned(
+                top: 1,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: SizedBox(
+                    width: 166,
+                    height: 58,
+                    child: _DughryReferenceImage(
+                      assetPath: 'assets/images/ref_logo.b64',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                ),
+              ),
               Positioned(
                 left: 9,
                 top: 8,
@@ -1778,19 +1794,99 @@ class _AdminPreviewPanel extends StatefulWidget {
 }
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
+  String _governorateFilter = 'كل المحافظات';
+
+  Future<void> _addCategory() async {
+    final controller = TextEditingController();
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('إضافة بند جديد', style: TextStyle(color: DughryColors.silverBright)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textDirection: TextDirection.rtl,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            labelText: 'اسم البند الجديد',
+            hintText: 'مثال: صيانة تكييفات',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('إضافة')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (title == null || title.trim().isEmpty) return;
+    await DughryAppStateStore.addCustomCategory(title.trim());
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _changeRecordStatus(
+    RegistrationRequestRecord record,
+    RegistrationStatus status,
+  ) async {
+    final noteController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: Text(
+          status == RegistrationStatus.removed ? 'تأكيد حذف الحساب' :
+          status == RegistrationStatus.suspended ? 'إيقاف الحساب' : 'تأكيد الإجراء',
+          style: const TextStyle(color: DughryColors.silverBright),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('الحساب: ${record.fullName}', style: const TextStyle(color: DughryColors.textLight)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: noteController,
+              textDirection: TextDirection.rtl,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(labelText: 'سبب الإجراء (اختياري)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تأكيد')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      DughryPortalStore.updateStatus(
+        record.id,
+        status,
+        adminNote: noteController.text.trim(),
+      );
+      if (mounted) setState(() {});
+    }
+    noteController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
     final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
-    final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
-    final technicians = records.where((r) => r.role == UserRoleType.technician).length;
+    final merchants = records.where((r) => r.role == UserRoleType.merchant && r.status != RegistrationStatus.removed).length;
+    final technicians = records.where((r) => r.role == UserRoleType.technician && r.status != RegistrationStatus.removed).length;
+    final visibleRecords = records.where((r) =>
+      _governorateFilter == 'كل المحافظات' || r.governorateAr == _governorateFilter
+    ).toList();
+    final customCategories = DughryAppStateStore.categories.where((c) => c.id.startsWith('custom_')).toList();
+
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.of(context).size.height * .88,
+        height: MediaQuery.of(context).size.height * .92,
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Row(
                 children: [
                   const Icon(Icons.admin_panel_settings_rounded, color: DughryColors.goldBright, size: 28),
@@ -1801,35 +1897,36 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               ),
             ),
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFF493967).withValues(alpha: .35), borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55))),
-              child: const Text('معاينة تشغيلية محلية: الطلبات المعروضة محفوظة على هذا الجهاز فقط. يلزم ربط خادم ومصادقة مدير قبل اعتمادها كإدارة فعلية.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  _adminMetric('طلبات المراجعة', '${pending.length}'),
-                  const SizedBox(width: 8),
-                  _adminMetric('التجار', '${merchants}'),
-                  const SizedBox(width: 8),
-                  _adminMetric('الفنيون', '${technicians}'),
-                ],
+              margin: const EdgeInsets.symmetric(horizontal: 14),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFF493967).withValues(alpha: .35),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55)),
+              ),
+              child: const Text(
+                'وضع تجريبي محلي: التعديلات على الحسابات تظهر على هذا الجهاز فقط. الإدارة الفعلية لكل المستخدمين تتطلب خادمًا آمنًا ومصادقة مالك.',
+                style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Align(alignment: Alignment.centerRight, child: Text('إدارة المحافظات — فتح وإغلاق', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                _adminMetric('طلبات المراجعة', '${pending.length}'),
+                const SizedBox(width: 7),
+                _adminMetric('التجار', '${merchants}'),
+                const SizedBox(width: 7),
+                _adminMetric('الفنيون', '${technicians}'),
+              ]),
             ),
-            SizedBox(
-              height: 150,
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                itemCount: DughryLocationStore.governorates.length,
-                itemBuilder: (context, index) {
-                  final gov = DughryLocationStore.governorates[index];
-                  return SwitchListTile(
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 18),
+                children: [
+                  const Text('إدارة المحافظات', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+                  const SizedBox(height: 6),
+                  ...DughryLocationStore.governorates.map((gov) => SwitchListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                     dense: true,
                     activeColor: DughryColors.goldBright,
                     title: Text(gov.nameAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
@@ -1839,48 +1936,108 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       await DughryLocationStore.setGovernorateAvailability(gov.id, value);
                       if (mounted) setState(() {});
                     },
-                  );
-                },
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Align(alignment: Alignment.centerRight, child: Text('طلبات الانضمام', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 15))),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: pending.isEmpty
-                  ? const Center(child: Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary)))
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: pending.length,
-                      itemBuilder: (context, index) {
-                        final record = pending[index];
-                        return Card(
-                          color: DughryColors.royalNavyCard,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 4),
-                                Text('${record.role.labelAr} • ${record.phone}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                                Text('${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(child: FilledButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); }, child: const Text('قبول'))),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: OutlinedButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.rejected); setState(() {}); }, child: const Text('رفض'))),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
+                  )),
+                  const Divider(color: DughryColors.borderSubtle),
+                  Row(
+                    children: [
+                      const Expanded(child: Text('إدارة البنود والأقسام', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+                      FilledButton.icon(
+                        onPressed: _addCategory,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('إضافة بند'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text('عدد الأقسام الحالية: ${DughryAppStateStore.categories.length}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  ...customCategories.map((category) => ListTile(
+                    dense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    leading: const Icon(Icons.folder_open_rounded, color: DughryColors.silverPrimary),
+                    title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight)),
+                    trailing: IconButton(
+                      tooltip: 'حذف البند المضاف',
+                      icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed),
+                      onPressed: () async {
+                        await DughryAppStateStore.removeCustomCategory(category.id);
+                        if (mounted) setState(() {});
                       },
                     ),
+                  )),
+                  const Divider(color: DughryColors.borderSubtle),
+                  const Text('طلبات الانضمام', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 15)),
+                  const SizedBox(height: 6),
+                  if (pending.isEmpty)
+                    const Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary))
+                  else
+                    ...pending.map((record) => Card(
+                      color: DughryColors.royalNavyCard,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                          Text('${record.role.labelAr} • ${record.phone}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          Text('${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          Row(children: [
+                            Expanded(child: FilledButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); }, child: const Text('قبول'))),
+                            const SizedBox(width: 8),
+                            Expanded(child: OutlinedButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.rejected); setState(() {}); }, child: const Text('رفض'))),
+                          ]),
+                        ]),
+                      ),
+                    )),
+                  const Divider(color: DughryColors.borderSubtle),
+                  const Text('إدارة الأشخاص والحسابات', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    value: _governorateFilter,
+                    dropdownColor: DughryColors.royalNavyCard,
+                    decoration: const InputDecoration(labelText: 'تصفية حسب المحافظة', filled: true),
+                    items: ['كل المحافظات', ...DughryLocationStore.governorates.map((g) => g.nameAr)]
+                      .map((name) => DropdownMenuItem(value: name, child: Text(name))).toList(),
+                    onChanged: (value) => setState(() => _governorateFilter = value ?? 'كل المحافظات'),
+                  ),
+                  const SizedBox(height: 8),
+                  if (visibleRecords.isEmpty)
+                    const Text('لا توجد حسابات مسجلة في هذا النطاق على هذا الجهاز.', style: TextStyle(color: DughryColors.textSecondary))
+                  else
+                    ...visibleRecords.map((record) => Card(
+                      color: DughryColors.royalNavyCard,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 3),
+                          Text('${record.role.labelAr} • ${record.phone}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          Text('${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          Text('الحالة: ${record.status.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontSize: 11)),
+                          if ((record.adminNote ?? '').isNotEmpty)
+                            Text('ملاحظة الإدارة: ${record.adminNote}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                          Wrap(spacing: 6, runSpacing: 4, children: [
+                            if (record.status != RegistrationStatus.removed)
+                              OutlinedButton(
+                                onPressed: () => _changeRecordStatus(
+                                  record,
+                                  record.status == RegistrationStatus.suspended ? RegistrationStatus.active : RegistrationStatus.suspended,
+                                ),
+                                child: Text(record.status == RegistrationStatus.suspended ? 'إعادة تفعيل' : 'إيقاف'),
+                              ),
+                            if (record.status != RegistrationStatus.removed)
+                              OutlinedButton(
+                                onPressed: () => _changeRecordStatus(record, RegistrationStatus.removed),
+                                child: const Text('حذف', style: TextStyle(color: DughryColors.crimsonRed)),
+                              )
+                            else
+                              FilledButton(
+                                onPressed: () => _changeRecordStatus(record, RegistrationStatus.active),
+                                child: const Text('استعادة الحساب'),
+                              ),
+                          ]),
+                        ]),
+                      ),
+                    )),
+                ],
+              ),
             ),
           ],
         ),
@@ -1890,7 +2047,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
 
   Widget _adminMetric(String title, String value) => Expanded(
     child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5),
       decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.borderSubtle)),
       child: Column(children: [
         Text(value, style: const TextStyle(color: DughryColors.goldBright, fontSize: 21, fontWeight: FontWeight.w900)),
