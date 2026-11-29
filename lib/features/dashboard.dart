@@ -1891,6 +1891,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => const DughryAdminCategoriesScreen(),
+                )).then((_) { if (mounted) setState(() {}); }),
+                icon: const Icon(Icons.category_rounded),
+                label: const Text('إدارة الأقسام وإضافة أقسام جديدة'),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => const DughryAdminContentReviewScreen(),
                 )).then((_) { if (mounted) setState(() {}); }),
                 icon: const Icon(Icons.fact_check_rounded),
