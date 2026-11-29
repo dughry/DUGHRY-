@@ -1950,7 +1950,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     dense: true,
                     activeColor: DughryColors.goldBright,
                     title: Text(gov.nameAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
-                    subtitle: Text(DughryLocationStore.isGovernorateAvailable(gov) ? 'متاحة للعملاء' : 'مغلقة / قريباً', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    subtitle: Text(DughryLocationStore.governorateAvailabilityLabel(gov), style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
                     value: DughryLocationStore.isGovernorateAvailable(gov),
                     onChanged: (value) async {
                       await DughryLocationStore.setGovernorateAvailability(gov.id, value);
