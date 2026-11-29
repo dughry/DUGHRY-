@@ -1644,6 +1644,11 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   Widget build(BuildContext context) {
     final isAdminMode = widget.activeRole == UserRoleType.admin;
     if (isAdminMode) return const _AdminPreviewPanel();
+    final session = DughryPortalStore.latestActiveSession;
+    final sessionMatchesRole = session != null &&
+        session.role == _formRole &&
+        session.status == RegistrationStatus.active;
+    final customerId = DughryPortalStore.latestCustomerSession?.id ?? 'customer-local';
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1783,6 +1788,39 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             },
           ),
           const SizedBox(height: 12),
+          if (_formRole == UserRoleType.customer)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => DughryMyContentScreen(
+                  ownerId: customerId,
+                  kind: DughryEntryKind.openMarket,
+                ),
+              )).then((_) { if (mounted) setState(() {}); }),
+              icon: const Icon(Icons.storefront_rounded),
+              label: const Text('إعلاناتي في سوق دوجري المفتوح'),
+            ),
+          if (_formRole == UserRoleType.merchant && sessionMatchesRole)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => DughryMyContentScreen(
+                  ownerId: session.id,
+                  kind: DughryEntryKind.merchantProduct,
+                ),
+              )).then((_) { if (mounted) setState(() {}); }),
+              icon: const Icon(Icons.inventory_2_rounded),
+              label: const Text('إدارة منتجات متجري'),
+            ),
+          if ((_formRole == UserRoleType.technician || _formRole == UserRoleType.doctor) && sessionMatchesRole)
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => DughryMyContentScreen(
+                  ownerId: session.id,
+                  kind: DughryEntryKind.providerService,
+                ),
+              )).then((_) { if (mounted) setState(() {}); }),
+              icon: const Icon(Icons.home_repair_service_rounded),
+              label: const Text('إدارة خدماتي'),
+            ),
           RoleRegistrationForm(
             role: _formRole,
             onSubmitted: () {
@@ -1831,6 +1869,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: const Color(0xFF493967).withValues(alpha: .35), borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55))),
               child: const Text('معاينة تشغيلية محلية: الطلبات المعروضة محفوظة على هذا الجهاز فقط. يلزم ربط خادم ومصادقة مدير قبل اعتمادها كإدارة فعلية.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => const DughryAdminContentReviewScreen(),
+                )).then((_) { if (mounted) setState(() {}); }),
+                icon: const Icon(Icons.fact_check_rounded),
+                label: const Text('مراجعة المنتجات والخدمات وإعلانات السوق'),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.all(16),
