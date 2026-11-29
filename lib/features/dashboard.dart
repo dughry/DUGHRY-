@@ -38,7 +38,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           },
           onOpenAccount: () => setState(() => _bottomNavIndex = 4),
           onAddToCart: (prod) {
-            DughryAppStateStore.addToCart(prod);
+            await DughryAppStateStore.addToCart(prod);
             setState(() {});
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -57,7 +57,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             categoryId: _selectedCategoryFilterId!,
             onClear: () => setState(() => _selectedCategoryFilterId = null),
             onAddToCart: (product) {
-              DughryAppStateStore.addToCart(product);
+              await DughryAppStateStore.addToCart(product);
               setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -1275,7 +1275,7 @@ class _CartTabView extends StatelessWidget {
                           icon: Icons.add_rounded,
                           color: DughryColors.successGreen,
                           onPressed: () {
-                            DughryAppStateStore.addToCart(entry.product);
+                            await DughryAppStateStore.addToCart(entry.product);
                             onChanged();
                           },
                         ),
@@ -1284,7 +1284,7 @@ class _CartTabView extends StatelessWidget {
                           icon: Icons.remove_rounded,
                           color: DughryColors.crimsonRed,
                           onPressed: () {
-                            DughryAppStateStore.decrementOrRemove(entry.product.id);
+                            await DughryAppStateStore.decrementOrRemove(entry.product.id);
                             onChanged();
                           },
                         ),
@@ -1341,8 +1341,8 @@ class _CartTabView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ElevatedButton(
-                onPressed: () {
-                  final created = DughryAppStateStore.checkoutCart(locationLabel);
+                onPressed: () async {
+                  final created = await DughryAppStateStore.checkoutCart(locationLabel);
                   if (created == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
