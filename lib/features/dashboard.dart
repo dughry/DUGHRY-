@@ -1874,7 +1874,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: const Text('معاينة تشغيلية محلية: الطلبات المعروضة محفوظة على هذا الجهاز فقط. يلزم ربط خادم ومصادقة مدير قبل اعتمادها كإدارة فعلية.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => const DughryAdminAccountsScreen(),
+                )).then((_) { if (mounted) setState(() {}); }),
+                icon: const Icon(Icons.manage_accounts_rounded),
+                label: const Text('مراجعة الحسابات وإيقافها وإعادة تفعيلها'),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: OutlinedButton.icon(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(
                   builder: (_) => const DughryAdminContentReviewScreen(),
