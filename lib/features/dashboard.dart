@@ -115,6 +115,35 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           ],
         ),
         actions: [
+          TextButton.icon(
+            onPressed: () {
+              setState(() {
+                _activeRole = UserRoleType.admin;
+                _bottomNavIndex = 4;
+              });
+            },
+            icon: const Icon(
+              Icons.admin_panel_settings_rounded,
+              color: DughryColors.silverBright,
+              size: 19,
+            ),
+            label: const Text(
+              'الإدارة',
+              style: TextStyle(
+                color: DughryColors.silverBright,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              backgroundColor: DughryColors.crimsonDark.withValues(alpha: 0.32),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: DughryColors.borderSubtle),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'تغيير المحافظة والمنطقة',
             onPressed: () {
