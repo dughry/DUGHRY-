@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -28,6 +27,8 @@ part 'features/location_picker.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DughryLocationStore.restore();
+  await DughryAppStateStore.restoreCategoryVisibility();
+  await DughryAppStateStore.restoreCategories();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

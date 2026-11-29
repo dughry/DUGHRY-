@@ -53,7 +53,8 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
       });
       setState(() {
         _tempGovId = nearest.id;
-        _tempCenter = nearest.availableCenters.isNotEmpty ? nearest.availableCenters.first : 'يُحدد يدويًا';
+        final nearestAreas = DughryLocationStore.areasForGovernorate(nearest.id);
+        _tempCenter = nearestAreas.isNotEmpty ? nearestAreas.first : 'يُحدد يدويًا';
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديد إحداثيات موقعك. راجع المحافظة والمنطقة ثم احفظ.')));
     } catch (e) {
@@ -80,7 +81,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
       orElse: () => DughryLocationStore.governorates[2],
     );
 
-    final centers = DughryLocationStore.majorCities[_tempGovId] ?? gov.availableCenters;
+    final centers = DughryLocationStore.areasForGovernorate(_tempGovId);
     final mapCenter = _pickedPoint ?? LatLng(gov.lat, gov.lng);
 
     return Directionality(
@@ -160,7 +161,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                     onSelected: (_) {
                       setState(() {
                         _tempGovId = item.id;
-                        final cities = DughryLocationStore.majorCities[item.id] ?? item.availableCenters;
+                        final cities = DughryLocationStore.areasForGovernorate(item.id);
                         _tempCenter = cities.isNotEmpty ? cities.first : 'قريباً';
                       });
                     },
@@ -192,6 +193,14 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 gov.comingSoonNote,
                 style: const TextStyle(color: DughryColors.textSecondary),
               ),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'مصدر التقسيم الإداري: Open Admin Data — CC BY 4.0',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 9),
+              ),
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
@@ -222,58 +231,6 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
               ),
             ),
           ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NotificationTile extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final String badgeText;
-  final Color badgeColor;
-
-  const _NotificationTile({
-    required this.title,
-    required this.subtitle,
-    required this.badgeText,
-    required this.badgeColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        title,
-        style: const TextStyle(
-          color: DughryColors.textLight,
-          fontWeight: FontWeight.bold,
-          fontSize: 14,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: const TextStyle(
-          color: DughryColors.textSecondary,
-          fontSize: 12,
-        ),
-      ),
-      trailing: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: badgeColor.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: badgeColor),
-        ),
-        child: Text(
-          badgeText,
-          style: TextStyle(
-            color: badgeColor,
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
           ),
         ),
       ),

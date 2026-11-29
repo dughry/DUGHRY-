@@ -3,7 +3,8 @@ part of dughry;
 enum RegistrationStatus {
   active('نشط ومفعل فوراً'),
   pendingAdmin('بانتظار موافقة الإدارة'),
-  rejected('مرفوض - يرجى مراجعة البيانات');
+  rejected('مرفوض - يرجى مراجعة البيانات'),
+  suspended('موقوف مؤقتاً');
 
   final String labelAr;
   const RegistrationStatus(this.labelAr);

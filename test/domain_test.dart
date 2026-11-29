@@ -8,6 +8,9 @@ void main() {
     DughryLocationStore.selectedGovernorateId = 'cairo';
     DughryLocationStore.selectedCenter = 'مدينة نصر';
     DughryLocationStore.isGpsSynced = false;
+    DughryLocationStore.centerAvailabilityOverrides.clear();
+    DughryLocationStore.availabilityOverrides.clear();
+    DughryAppStateStore.hiddenCategoryIds.clear();
   });
 
   tearDown(() {
@@ -20,6 +23,19 @@ void main() {
     expect(DughryAppStateStore.categories, hasLength(10));
   });
 
+  test('the administrative catalogue includes every governorate and El Adwa', () {
+    expect(DughryLocationStore.officialDistricts, hasLength(27));
+    final total = DughryLocationStore.officialDistricts.values
+        .fold<int>(0, (sum, areas) => sum + areas.length);
+    expect(total, greaterThanOrEqualTo(365));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز العدوة'));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز مغاغة'));
+    for (final governorate in DughryLocationStore.governorates) {
+      expect(DughryLocationStore.areasForGovernorate(governorate.id), isNotEmpty,
+          reason: 'Missing administrative areas for ${governorate.nameAr}');
+    }
+  });
+
   test('Minya is available only in El Adwa', () {
     DughryLocationStore.selectedGovernorateId = 'minya';
     DughryLocationStore.selectedCenter = 'مركز العدوة';
@@ -27,6 +43,80 @@ void main() {
 
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+  });
+
+  test('admin can suspend and reactivate an approved provider account', () {
+    final record = RegistrationRequestRecord(
+      id: 'REQ-TEST-1',
+      role: UserRoleType.technician,
+      fullName: 'فني اختبار',
+      phone: '01000000000',
+      governorateAr: 'القاهرة',
+      addressOrCenter: 'مدينة نصر',
+      primaryDetail: 'كهرباء',
+      secondaryDetail: 'خبرة',
+      status: RegistrationStatus.active,
+    );
+    DughryPortalStore.records
+      ..clear()
+      ..add(record);
+
+    DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
+    expect(DughryPortalStore.records.single.status, RegistrationStatus.suspended);
+
+    DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
+    expect(DughryPortalStore.records.single.status, RegistrationStatus.active);
+    DughryPortalStore.records.clear();
+  });
+
+  test('center availability defaults match the launch rollout', () {
+    expect(DughryLocationStore.isCenterAvailable('cairo', 'مدينة نصر'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('giza', 'الدقي'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'مركز العدوة'), isTrue);
+    expect(DughryLocationStore.isGovernorateAvailable(DughryLocationStore.currentGovernorate), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'العدوة'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'مغاغة'), isFalse);
+    expect(DughryLocationStore.isCenterAvailable('alexandria', 'سموحة'), isFalse);
+  });
+
+  test('closing a governorate closes its otherwise enabled centers', () {
+    DughryLocationStore.selectedGovernorateId = 'minya';
+    DughryLocationStore.selectedCenter = 'مركز العدوة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+    DughryLocationStore.availabilityOverrides['minya'] = false;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.availabilityOverrides['minya'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+  });
+
+  test('admin center overrides control current area availability', () {
+    DughryLocationStore.selectedGovernorateId = 'alexandria';
+    DughryLocationStore.selectedCenter = 'سموحة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.centerAvailabilityOverrides['alexandria::سموحة'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.availabilityOverrides['alexandria'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+  });
+
+  test('admin can hide and restore a customer category', () {
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
+    DughryAppStateStore.hiddenCategoryIds.add('restaurants');
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isFalse);
+    DughryAppStateStore.hiddenCategoryIds.remove('restaurants');
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
+  });
+
+  test('checkout rejects an unavailable delivery area', () {
+    DughryLocationStore.selectedGovernorateId = 'alexandria';
+    DughryLocationStore.selectedCenter = 'سموحة';
+    final product = DughryAppStateStore.sampleProducts.firstWhere(
+      (item) => item.governorateAr == 'القاهرة',
+    );
+    DughryAppStateStore.addToCart(product);
+    expect(DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
+    expect(DughryAppStateStore.cartItems, hasLength(1));
+    expect(DughryAppStateStore.orders, isEmpty);
   });
 
   test('checkout rejects a cart item from another governorate', () {
