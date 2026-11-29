@@ -5,6 +5,9 @@ import 'package:dughry/main.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    DughryPortalStore.records.clear();
+    DughryPortalStore.latestActiveSession = null;
+    DughryPortalStore.latestCustomerSession = null;
     DughryCommerceStore.entries.clear();
     DughryCommerceStore.orders.clear();
     DughryAppStateStore.cartItems.clear();
@@ -31,6 +34,27 @@ void main() {
 
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+  });
+
+  test('registration applications and administrator decisions persist locally', () async {
+    final record = RegistrationRequestRecord(
+      id: 'REQ-LOCAL-1',
+      role: UserRoleType.merchant,
+      fullName: 'تاجر تجريبي',
+      phone: '01000000000',
+      governorateAr: 'القاهرة',
+      addressOrCenter: 'مدينة نصر',
+      primaryDetail: 'مطعم',
+      secondaryDetail: 'مطعم تجريبي',
+      status: RegistrationStatus.pendingAdmin,
+    );
+    await DughryPortalStore.addRequest(record);
+    await DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
+    DughryPortalStore.records.clear();
+    DughryPortalStore.latestActiveSession = null;
+    await DughryPortalStore.restore();
+    expect(DughryPortalStore.records.single.status, RegistrationStatus.active);
+    expect(DughryPortalStore.latestActiveSession?.id, record.id);
   });
 
   test('merchant and open-market entries persist locally and remain pending until approved', () async {
