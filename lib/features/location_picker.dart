@@ -61,6 +61,8 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
       orElse: () => DughryLocationStore.governorates[2],
     );
 
+    final centers = DughryLocationStore.majorCities[_tempGovId] ?? gov.availableCenters;
+
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Padding(
@@ -115,9 +117,8 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                     onSelected: (_) {
                       setState(() {
                         _tempGovId = item.id;
-                        _tempCenter = item.availableCenters.isNotEmpty
-                            ? item.availableCenters.first
-                            : 'قريباً';
+                        final cities = DughryLocationStore.majorCities[item.id] ?? item.availableCenters;
+                        _tempCenter = cities.isNotEmpty ? cities.first : 'قريباً';
                       });
                     },
                   );
@@ -125,18 +126,18 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            if (gov.availableCenters.isNotEmpty)
+            if (centers.isNotEmpty)
               DropdownButtonFormField<String>(
-                initialValue: gov.availableCenters.contains(_tempCenter)
+                initialValue: centers.contains(_tempCenter)
                     ? _tempCenter
-                    : gov.availableCenters.first,
+                    : centers.first,
                 dropdownColor: DughryColors.royalNavyCard,
                 decoration: const InputDecoration(
                   labelText: 'المركز أو المنطقة',
                   filled: true,
                   fillColor: DughryColors.royalNavyCard,
                 ),
-                items: gov.availableCenters
+                items: centers
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
                 onChanged: (val) {
