@@ -389,9 +389,14 @@ class _HomeTabViewState extends State<_HomeTabView> {
                   ),
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('لا توجد إشعارات جديدة')),
-                    ),
+                    onTap: () {
+                      final userId = DughryPortalStore.latestActiveSession?.id ??
+                          DughryPortalStore.latestCustomerSession?.id ??
+                          'customer-local';
+                      Navigator.push(context, MaterialPageRoute(
+                        builder: (_) => DughryNotificationsScreen(userId: userId),
+                      ));
+                    },
                     child: const SizedBox(
                       width: 40,
                       height: 40,
