@@ -2003,6 +2003,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 ),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'السجل الإداري: ${DughryLocationStore.areasForGovernorate(_areaGovId).length} مركز / قسم / مدينة',
+                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10),
+                ),
+              ),
+            ),
             SizedBox(
               height: 220,
               child: Builder(builder: (context) {
