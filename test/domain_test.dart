@@ -1,7 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dughry/main.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   setUp(() {
     DughryAppStateStore.cartItems.clear();
     DughryAppStateStore.orders.clear();
@@ -40,7 +47,6 @@ void main() {
     DughryLocationStore.selectedGovernorateId = 'minya';
     DughryLocationStore.selectedCenter = 'مركز العدوة';
     expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
-
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
   });
@@ -60,10 +66,8 @@ void main() {
     DughryPortalStore.records
       ..clear()
       ..add(record);
-
     DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
     expect(DughryPortalStore.records.single.status, RegistrationStatus.suspended);
-
     DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
     expect(DughryPortalStore.records.single.status, RegistrationStatus.active);
     DughryPortalStore.records.clear();
@@ -107,25 +111,24 @@ void main() {
     expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
   });
 
-  test('checkout rejects an unavailable delivery area', () {
+  test('checkout rejects an unavailable delivery area', () async {
     DughryLocationStore.selectedGovernorateId = 'alexandria';
     DughryLocationStore.selectedCenter = 'سموحة';
     final product = DughryAppStateStore.sampleProducts.firstWhere(
       (item) => item.governorateAr == 'القاهرة',
     );
-    DughryAppStateStore.addToCart(product);
-    expect(DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
+    await DughryAppStateStore.addToCart(product);
+    expect(await DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
     expect(DughryAppStateStore.cartItems, hasLength(1));
     expect(DughryAppStateStore.orders, isEmpty);
   });
 
-  test('checkout rejects a cart item from another governorate', () {
+  test('checkout rejects a cart item from another governorate', () async {
     final gizaProduct = DughryAppStateStore.sampleProducts.firstWhere(
       (product) => product.governorateAr == 'الجيزة',
     );
-    DughryAppStateStore.addToCart(gizaProduct);
-
-    expect(DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر'), isNull);
+    await DughryAppStateStore.addToCart(gizaProduct);
+    expect(await DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر'), isNull);
     expect(DughryAppStateStore.cartItems, hasLength(1));
     expect(DughryAppStateStore.orders, isEmpty);
   });
