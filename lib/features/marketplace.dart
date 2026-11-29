@@ -89,6 +89,37 @@ class DughryMarketplaceStore {
     } catch (_) {
       listings.clear();
     }
+
+    try {
+      final remote = await dughrySupabase
+          .from('market_listings')
+          .select('id,title,description,category,governorate_ar,price,seller_name,created_at,status')
+          .eq('status', 'approved')
+          .order('created_at', ascending: false);
+      final approved = (remote as List).map((row) {
+        final value = Map<String, dynamic>.from(row as Map);
+        return DughryMarketListing(
+          id: value['id'] as String,
+          title: value['title'] as String,
+          description: value['description'] as String? ?? '',
+          category: value['category'] as String? ?? 'عام',
+          governorateAr: value['governorate_ar'] as String? ?? '',
+          price: (value['price'] as num).toDouble(),
+          sellerName: value['seller_name'] as String? ?? '',
+          sellerPhone: '',
+          createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
+          status: MarketListingStatus.approved,
+        );
+      }).toList();
+      final localPending = listings.where((item) => item.status != MarketListingStatus.approved).toList();
+      listings
+        ..clear()
+        ..addAll(localPending)
+        ..addAll(approved.where((remoteItem) =>
+            !localPending.any((localItem) => localItem.id == remoteItem.id)));
+    } catch (_) {
+      // Keep locally cached items available if the network is unavailable.
+    }
   }
 
   static Future<void> _persist() async {
@@ -106,8 +137,20 @@ class DughryMarketplaceStore {
     required String sellerName,
     required String sellerPhone,
   }) async {
+    final listingId = 'MKT-${DateTime.now().microsecondsSinceEpoch}';
+    await dughrySupabase.from('market_listings').insert({
+      'id': listingId,
+      'title': title,
+      'description': description,
+      'category': category,
+      'governorate_ar': governorateAr,
+      'price': price,
+      'seller_name': sellerName,
+      'seller_phone': sellerPhone,
+      'status': 'pending',
+    });
     listings.insert(0, DughryMarketListing(
-      id: 'MKT-${DateTime.now().microsecondsSinceEpoch}',
+      id: listingId,
       title: title,
       description: description,
       category: category,
@@ -181,15 +224,26 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
       ),
     );
     if (saved == true) {
-      await DughryMarketplaceStore.submit(
-        title: title.text.trim(),
-        description: description.text.trim(),
-        category: category.text.trim().isEmpty ? 'عام' : category.text.trim(),
-        governorateAr: DughryLocationStore.currentGovernorate.nameAr,
-        price: double.parse(price.text.trim()),
-        sellerName: seller.text.trim(),
-        sellerPhone: phone.text.trim(),
-      );
+      try {
+        await DughryMarketplaceStore.submit(
+          title: title.text.trim(),
+          description: description.text.trim(),
+          category: category.text.trim().isEmpty ? 'عام' : category.text.trim(),
+          governorateAr: DughryLocationStore.currentGovernorate.nameAr,
+          price: double.parse(price.text.trim()),
+          sellerName: seller.text.trim(),
+          sellerPhone: phone.text.trim(),
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('تعذر إرسال الإعلان إلى خادم دوجري. تحقق من الاتصال وحاول مرة أخرى.'),
+          ));
+        }
+        title.dispose(); description.dispose(); category.dispose();
+        price.dispose(); seller.dispose(); phone.dispose();
+        return;
+      }
       if (mounted) {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
