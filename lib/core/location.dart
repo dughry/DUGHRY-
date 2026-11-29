@@ -325,7 +325,14 @@ class DughryLocationStore {
   }
 
   static bool isGovernorateAvailable(GovernorateItem gov) =>
-      availabilityOverrides[gov.id] ?? gov.isAvailable;
+      availabilityOverrides[gov.id] ?? (gov.isAvailable || gov.id == 'minya');
+
+  static String governorateAvailabilityLabel(GovernorateItem gov) {
+    if (gov.id == 'minya' && !availabilityOverrides.containsKey(gov.id)) {
+      return 'متاحة جزئياً — العدوة فقط';
+    }
+    return isGovernorateAvailable(gov) ? 'متاحة للعملاء' : 'مغلقة / قريباً';
+  }
 
   static Future<void> setGovernorateAvailability(String id, bool enabled) async {
     availabilityOverrides[id] = enabled;
@@ -363,7 +370,7 @@ class DughryLocationStore {
     await prefs.setString('location_address', currentAddress);
   }
 
-  static bool get isCurrentAreaAvailable => isCenterAvailable(selectedGovernorateId, selectedCenter) && (isGovernorateAvailable(currentGovernorate) || currentGovernorate.id == 'minya');
+  static bool get isCurrentAreaAvailable => isGovernorateAvailable(currentGovernorate) && isCenterAvailable(selectedGovernorateId, selectedCenter);
 
   static GovernorateItem get currentGovernorate {
     return governorates.firstWhere(
