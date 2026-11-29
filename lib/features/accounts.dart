@@ -301,8 +301,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
           ),
-          if (widget.role != UserRoleType.customer &&
-              widget.role != UserRoleType.admin) ...[
+          if (widget.role != UserRoleType.admin) ...[
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
