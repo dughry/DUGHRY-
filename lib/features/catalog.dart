@@ -163,8 +163,8 @@ class DughryAppStateStore {
       categories.add(DughryCategoryItem(
         id: value['id'] as String,
         titleAr: value['titleAr'] as String,
-        icon: IconData((value['iconCodePoint'] as num?)?.toInt() ?? Icons.category.codePoint, fontFamily: 'MaterialIcons'),
-        accentColor: Color((value['color'] as num?)?.toInt() ?? 0xFF64748B),
+        icon: Icons.category_rounded,
+        accentColor: const Color(0xFF64748B),
         groupType: value['groupType'] as String? ?? 'عام',
       ));
     }
@@ -177,8 +177,8 @@ class DughryAppStateStore {
   static Future<void> _persistCategories() async {
     final prefs = await SharedPreferences.getInstance();
     final custom = categories.where((item) => item.id.startsWith('custom_')).map((item) => {
-      'id': item.id, 'titleAr': item.titleAr, 'iconCodePoint': item.icon.codePoint,
-      'color': item.accentColor.value, 'groupType': item.groupType,
+      'id': item.id, 'titleAr': item.titleAr,
+      'groupType': item.groupType,
     }).toList();
     await prefs.setString(_customCategoriesKey, jsonEncode(custom));
     await prefs.setString(_categoryVisibilityKey, jsonEncode(categoryVisibility));
