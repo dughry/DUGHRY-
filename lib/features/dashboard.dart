@@ -84,7 +84,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     final gov = DughryLocationStore.currentGovernorate;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: _bottomNavIndex == 0 ? null : AppBar(
         backgroundColor: DughryColors.royalNavyDeep,
         elevation: 0,
         leading: IconButton(
