@@ -1803,7 +1803,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             OutlinedButton.icon(
               onPressed: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => DughryMyContentScreen(
-                  ownerId: session.id,
+                  ownerId: session!.id,
                   kind: DughryEntryKind.merchantProduct,
                 ),
               )).then((_) { if (mounted) setState(() {}); }),
