@@ -216,6 +216,7 @@ class DughryAppStateStore {
   }
 
   static Future<void> deleteCategory(String id) async {
+    if (categories.length <= 1) return;
     categories.removeWhere((category) => category.id == id);
     hiddenCategoryIds.remove(id);
     await saveCategories();
