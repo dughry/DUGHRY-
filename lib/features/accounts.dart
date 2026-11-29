@@ -109,13 +109,32 @@ class DughryPortalStore {
     }).toList()));
   }
 
-  static void addRequest(RegistrationRequestRecord record) {
+  static Future<void> addRequest(RegistrationRequestRecord record) async {
+    if (record.role != UserRoleType.customer) {
+      await dughrySupabase.from('registration_requests').insert({
+        'id': record.id,
+        'role': record.role.name,
+        'full_name': record.fullName,
+        'phone': record.phone,
+        'governorate_ar': record.governorateAr,
+        'address_or_center': record.addressOrCenter,
+        'primary_detail': record.primaryDetail,
+        'secondary_detail': record.secondaryDetail,
+        'grace_period_days': record.gracePeriodDays,
+        'status': 'pendingAdmin',
+        'created_at': record.createdAt.toUtc().toIso8601String(),
+        'profile_image_path': record.profileImagePath,
+        'accepted_contract': record.acceptedContract,
+        'contract_version': record.contractVersion,
+        'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
+      });
+    }
     records.insert(0, record);
     latestActiveSession = record;
     if (record.role == UserRoleType.customer) {
       latestCustomerSession = record;
     }
-    unawaited(_persistRecords());
+    await _persistRecords();
   }
 
   static void deleteRecord(String id) {
@@ -253,7 +272,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     }
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final isCustomer = widget.role == UserRoleType.customer;
@@ -309,7 +328,15 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       acceptedAt: isCustomer ? null : DateTime.now(),
     );
 
-    DughryPortalStore.addRequest(record);
+    try {
+      await DughryPortalStore.addRequest(record);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذر إرسال الطلب إلى خادم دوجري. تحقق من الاتصال وحاول مرة أخرى.'),
+      ));
+      return;
+    }
     widget.onSubmitted();
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -318,7 +345,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         content: Text(
           isCustomer
               ? 'تم إنشاء سجل حساب تجريبي على هذا الجهاز'
-              : 'تم حفظ طلب التسجيل تجريبياً على هذا الجهاز (${record.status.labelAr})',
+              : 'تم إرسال طلبك إلى خادم دوجري بنجاح (${record.status.labelAr})',
           style: const TextStyle(color: DughryColors.textLight),
         ),
       ),
