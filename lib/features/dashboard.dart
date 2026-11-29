@@ -780,14 +780,9 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
             Text((entry.offerPrice ?? entry.price).toStringAsFixed(0) + ' ج.م',
                 style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
             TextButton(
-              onPressed: () async {
-                final order = await DughryCommerceStore.requestPurchase(entry, buyerId);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content: Text(order == null ? 'تعذر إرسال طلب الشراء' : 'تم تسجيل طلب الشراء التجريبي ' + order.id),
-                ));
-                setState(() {});
-              },
+              onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => DughryPurchaseRequestScreen(entry: entry, buyerId: buyerId),
+              )).then((_) { if (mounted) setState(() {}); }),
               child: Text(isOpenMarket ? 'اطلب الشراء' : 'اطلب الخدمة / المنتج'),
             ),
           ]),
