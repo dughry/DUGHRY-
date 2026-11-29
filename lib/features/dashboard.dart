@@ -1893,6 +1893,8 @@ class _AdminPreviewPanel extends StatefulWidget {
 }
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
+  String _selectedGovId = 'cairo';
+
   @override
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
@@ -1967,6 +1969,50 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   );
                 },
               ),
+            ),
+            ExpansionTile(
+              title: const Text('إدارة المدن والأحياء والمناطق', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 13)),
+              subtitle: const Text('قائمة أولية قابلة للتفعيل والإغلاق؛ يجري استكمال التقسيم الرسمي التفصيلي.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedGovId,
+                    decoration: const InputDecoration(labelText: 'اختر المحافظة'),
+                    items: DughryLocationStore.governorates.map((g) =>
+                      DropdownMenuItem(value: g.id, child: Text(g.nameAr))).toList(),
+                    onChanged: (value) {
+                      if (value != null) setState(() => _selectedGovId = value);
+                    },
+                  ),
+                ),
+                SizedBox(
+                  height: 145,
+                  child: Builder(builder: (context) {
+                    final areas = DughryLocationStore.majorCities[_selectedGovId] ?? <String>[];
+                    if (areas.isEmpty) {
+                      return const Center(child: Text('لا توجد مناطق مسجلة لهذه المحافظة بعد', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)));
+                    }
+                    return ListView.builder(
+                      itemCount: areas.length,
+                      itemBuilder: (context, index) {
+                        final area = areas[index];
+                        final enabled = DughryLocationStore.isAreaAvailable(_selectedGovId, area);
+                        return SwitchListTile(
+                          dense: true,
+                          title: Text(area, style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                          subtitle: Text(enabled ? 'متاحة' : 'قريباً / مغلقة', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+                          value: enabled,
+                          onChanged: (value) async {
+                            await DughryLocationStore.setAreaAvailability(_selectedGovId, area, value);
+                            if (mounted) setState(() {});
+                          },
+                        );
+                      },
+                    );
+                  }),
+                ),
+              ],
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
