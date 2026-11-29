@@ -153,6 +153,25 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         ),
         child: _buildCurrentTabBody(gov),
       ),
+      floatingActionButton: _bottomNavIndex == 0
+          ? FloatingActionButton.extended(
+              heroTag: 'dughry-gold-admin-entry',
+              onPressed: () {
+                setState(() {
+                  _activeRole = UserRoleType.admin;
+                  _bottomNavIndex = 4;
+                });
+              },
+              backgroundColor: DughryColors.goldBright,
+              foregroundColor: DughryColors.royalNavyDeep,
+              icon: const Icon(Icons.admin_panel_settings_rounded),
+              label: const Text(
+                'الإدارة',
+                style: TextStyle(fontWeight: FontWeight.w900),
+              ),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _bottomNavIndex,
         onTap: (idx) => setState(() => _bottomNavIndex = idx),
@@ -577,7 +596,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            SvgPicture.asset('assets/images/category_${cat.id}.svg', width: 49, height: 49, fit: BoxFit.contain),
+                            _DughryFloatingCategoryImage(categoryId: cat.id),
                             const SizedBox(height: 7),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -1961,3 +1980,108 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     ),
   );
 }
+
+class _DughryFloatingCategoryImage extends StatefulWidget {
+  final String categoryId;
+
+  const _DughryFloatingCategoryImage({required this.categoryId});
+
+  @override
+  State<_DughryFloatingCategoryImage> createState() =>
+      _DughryFloatingCategoryImageState();
+}
+
+class _DughryFloatingCategoryImageState
+    extends State<_DughryFloatingCategoryImage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _float;
+
+  static const Map<String, int> _atlasIndexes = {
+    'hotels': 0,
+    'doctor_booking': 1,
+    'transport': 2,
+    'home_tools': 3,
+    'technicians': 4,
+    'spare_parts': 5,
+    'electrical_appliances': 6,
+    'clothing': 7,
+    'restaurants': 8,
+    'open_market': 9,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1900),
+    )..repeat(reverse: true);
+    _float = Tween<double>(begin: -2.0, end: 2.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final index = _atlasIndexes[widget.categoryId];
+    if (index == null) {
+      return const SizedBox(width: 49, height: 49);
+    }
+    final crop = ClipRect(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const sourceWidth = 48.0;
+          const sourceHeight = 40.0;
+          final scale = constraints.maxWidth / sourceWidth;
+          return SizedBox(
+            width: constraints.maxWidth,
+            height: constraints.maxHeight,
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  left: -(index % 5) * sourceWidth * scale,
+                  top: -(153.5 + (index ~/ 5) * sourceHeight) * scale,
+                  width: 240 * scale,
+                  height: 233 * scale,
+                  child: Image.asset(
+                    'assets/images/home_visuals_atlas.webp',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    final framed = widget.categoryId == 'doctor_booking'
+        ? ClipOval(child: crop)
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: crop,
+          );
+
+    return AnimatedBuilder(
+      animation: _controller,
+      child: SizedBox(
+        width: 49,
+        height: 49,
+        child: framed,
+      ),
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, _float.value),
+        child: child,
+      ),
+    );
+  }
+}
+
