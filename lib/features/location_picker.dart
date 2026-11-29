@@ -26,7 +26,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
         DughryLocationStore.currentAddress = [mark.street, mark.subLocality, mark.locality, mark.administrativeArea].where((v) => v != null && v.trim().isNotEmpty).join('، ');
       }
     } catch (_) {
-      DughryLocationStore.currentAddress = 'إحداثيات الموقع: \${lat.toStringAsFixed(5)}, \${lng.toStringAsFixed(5)}';
+      DughryLocationStore.currentAddress = 'إحداثيات الموقع: ${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}';
     }
     if (mounted) setState(() {});
   }
@@ -84,9 +84,10 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -220,6 +221,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
