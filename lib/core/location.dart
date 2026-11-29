@@ -273,22 +273,27 @@ class DughryLocationStore {
   static bool isGovernorateAvailable(GovernorateItem gov) =>
       availabilityOverrides[gov.id] ?? gov.isAvailable;
 
+  static String _canonicalAreaName(String areaName) =>
+      areaName.replaceFirst(RegExp(r'^مركز\\s+'), '').trim();
+
   static bool isAreaAvailable(String governorateId, String areaName) {
-    final key = governorateId + '::' + areaName;
+    final canonicalArea = _canonicalAreaName(areaName);
+    final key = governorateId + '::' + canonicalArea;
     final override = areaAvailabilityOverrides[key];
     if (override != null) return override;
     if (governorateId == 'cairo' || governorateId == 'giza') return true;
     if (governorateId == 'minya' &&
-        (areaName.contains('العدوة') || areaName == 'مركز العدوة')) return true;
+        canonicalArea.contains('العدوة')) return true;
     return false;
   }
 
   static Future<void> setAreaAvailability(
       String governorateId, String areaName, bool enabled) async {
-    final key = governorateId + '::' + areaName;
+    final canonicalArea = _canonicalAreaName(areaName);
+    final key = governorateId + '::' + canonicalArea;
     areaAvailabilityOverrides[key] = enabled;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('area_enabled_' + governorateId + '::' + areaName, enabled);
+    await prefs.setBool('area_enabled_' + governorateId + '::' + canonicalArea, enabled);
   }
 
   static Future<void> setGovernorateAvailability(String id, bool enabled) async {
