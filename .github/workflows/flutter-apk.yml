@@ -35,9 +35,25 @@ jobs:
           sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip#' android/gradle/wrapper/gradle-wrapper.properties
           # Work around an Android Lint crash in image_picker_android during release builds.
           if [ -f android/build.gradle.kts ]; then
-            printf '\\nallprojects { tasks.configureEach { if (name.startsWith("lintVital")) { enabled = false } } }\\n' >> android/build.gradle.kts
+            cat >> android/build.gradle.kts <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
           elif [ -f android/build.gradle ]; then
-            printf '\\nallprojects { tasks.configureEach { if (name.startsWith("lintVital")) { enabled = false } } }\\n' >> android/build.gradle
+            cat >> android/build.gradle <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
           fi
           # Keep the preview installable beside the existing DUGHRY app.
           if [ -f android/app/build.gradle.kts ]; then
