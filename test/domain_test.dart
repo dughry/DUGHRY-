@@ -8,6 +8,8 @@ void main() {
     DughryPortalStore.records.clear();
     DughryPortalStore.latestActiveSession = null;
     DughryPortalStore.latestCustomerSession = null;
+    DughryAppStateStore.categoryVisibility.clear();
+    DughryAppStateStore.categories.removeWhere((v) => v.id.startsWith('custom_'));
     DughryLocationStore.availabilityOverrides.clear();
     DughryLocationStore.areaAvailabilityOverrides.clear();
     DughryCommerceStore.entries.clear();
@@ -122,6 +124,18 @@ void main() {
       DughryCommerceStore.saveEntry(entry, actorId: 'seller-2'),
       throwsStateError,
     );
+  });
+
+  test('administrator category visibility and custom categories persist locally', () async {
+    await DughryAppStateStore.setCategoryAvailability('restaurants', false);
+    await DughryAppStateStore.addCustomCategory('خدمات منزلية إضافية', 'خدمات');
+    expect(DughryAppStateStore.isCategoryAvailable('restaurants'), isFalse);
+    expect(DughryAppStateStore.categories.any((v) => v.titleAr == 'خدمات منزلية إضافية'), isTrue);
+    DughryAppStateStore.categories.removeWhere((v) => v.id.startsWith('custom_'));
+    DughryAppStateStore.categoryVisibility.clear();
+    await DughryAppStateStore.restoreCategories();
+    expect(DughryAppStateStore.isCategoryAvailable('restaurants'), isFalse);
+    expect(DughryAppStateStore.categories.any((v) => v.titleAr == 'خدمات منزلية إضافية'), isTrue);
   });
 
   test('area availability can be switched independently and center aliases match', () async {
