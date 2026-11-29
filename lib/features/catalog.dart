@@ -75,7 +75,7 @@ class DughryOrderRecord {
 }
 
 class DughryAppStateStore {
-  static const List<DughryCategoryItem> categories = [
+  static final List<DughryCategoryItem> categories = [
     DughryCategoryItem(
       id: 'restaurants',
       titleAr: 'مطاعم',
@@ -147,6 +147,59 @@ class DughryAppStateStore {
       groupType: 'سوق مفتوح',
     ),
   ];
+
+  static Future<void> restoreCustomCategories() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('dughry_custom_categories');
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      categories.removeWhere((item) => item.id.startsWith('custom_'));
+      for (final value in decoded) {
+        if (value is Map<String, dynamic>) {
+          final id = value['id']?.toString() ?? '';
+          final title = value['title']?.toString() ?? '';
+          if (id.isNotEmpty && title.isNotEmpty) {
+            categories.add(DughryCategoryItem(
+              id: id,
+              titleAr: title,
+              icon: Icons.widgets_rounded,
+              accentColor: const Color(0xFF94A3B8),
+              groupType: 'قسم مضاف',
+            ));
+          }
+        }
+      }
+    } catch (_) {
+      // نتجاهل البيانات المحلية التالفة دون تعطيل التطبيق.
+    }
+  }
+
+  static Future<void> addCustomCategory(String title) async {
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) return;
+    final id = 'custom_${DateTime.now().microsecondsSinceEpoch}';
+    categories.add(DughryCategoryItem(
+      id: id,
+      titleAr: cleanTitle,
+      icon: Icons.widgets_rounded,
+      accentColor: const Color(0xFF94A3B8),
+      groupType: 'قسم مضاف',
+    ));
+    await _persistCustomCategories();
+  }
+
+  static Future<void> removeCustomCategory(String id) async {
+    categories.removeWhere((item) => item.id == id && item.id.startsWith('custom_'));
+    await _persistCustomCategories();
+  }
+
+  static Future<void> _persistCustomCategories() async {
+    final prefs = await SharedPreferences.getInstance();
+    final custom = categories.where((item) => item.id.startsWith('custom_'))
+      .map((item) => {'id': item.id, 'title': item.titleAr}).toList();
+    await prefs.setString('dughry_custom_categories', jsonEncode(custom));
+  }
 
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
