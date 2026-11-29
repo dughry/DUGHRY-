@@ -12,6 +12,40 @@ class _GovernorateGpsSheet extends StatefulWidget {
 class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
   late String _tempGovId;
   late String _tempCenter;
+  bool _gpsBusy = false;
+
+  Future<void> _detectGps() async {
+    setState(() => _gpsBusy = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('شغّل خدمة الموقع GPS من إعدادات الهاتف أولاً.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('إذن تحديد الموقع غير متاح. يمكنك اختيار المحافظة يدويًا.');
+      }
+      final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
+      DughryLocationStore.currentLatitude = position.latitude;
+      DughryLocationStore.currentLongitude = position.longitude;
+      final nearest = DughryLocationStore.governorates.reduce((a, b) {
+        final da = math.pow(a.lat - position.latitude, 2) + math.pow(a.lng - position.longitude, 2);
+        final db = math.pow(b.lat - position.latitude, 2) + math.pow(b.lng - position.longitude, 2);
+        return da <= db ? a : b;
+      });
+      setState(() {
+        _tempGovId = nearest.id;
+        _tempCenter = nearest.availableCenters.isNotEmpty ? nearest.availableCenters.first : 'يُحدد يدويًا';
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديد إحداثيات موقعك. راجع المحافظة والمنطقة ثم احفظ.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _gpsBusy = false);
+    }
+  }
 
   @override
   void initState() {
@@ -42,6 +76,13 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _gpsBusy ? null : _detectGps,
+              icon: _gpsBusy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location_rounded),
+              label: Text(_gpsBusy ? 'جارٍ تحديد الموقع...' : 'تحديد موقعي الحالي GPS'),
+              style: OutlinedButton.styleFrom(foregroundColor: DughryColors.goldBright, side: const BorderSide(color: DughryColors.goldPrimary)),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -121,12 +162,12 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 }
                 DughryLocationStore.selectedGovernorateId = _tempGovId;
                 DughryLocationStore.selectedCenter = _tempCenter;
-                DughryLocationStore.isGpsSynced = false;
+                DughryLocationStore.isGpsSynced = DughryLocationStore.currentLatitude != null && DughryLocationStore.currentLongitude != null;
                 widget.onLocationChanged();
                 Navigator.pop(context);
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: DughryColors.silverPrimary,
+                backgroundColor: DughryColors.goldPrimary,
                 foregroundColor: DughryColors.royalNavyDeep,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
