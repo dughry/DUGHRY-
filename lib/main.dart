@@ -31,6 +31,7 @@ Future<void> main() async {
   await DughryPortalStore.restore();
   await DughryCommerceStore.restore();
   await DughryAppStateStore.restoreCategories();
+  await DughryNotificationStore.restore();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
