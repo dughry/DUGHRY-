@@ -1690,7 +1690,17 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   @override
   Widget build(BuildContext context) {
     final isAdminMode = widget.activeRole == UserRoleType.admin;
-    if (isAdminMode) return _AdminPreviewPanel(onLogout: () async {\n      await DughryPortalStore.signOutAdmin();\n      if (mounted) {\n        widget.onRoleChanged(UserRoleType.customer);\n        setState(() => _formRole = UserRoleType.customer);\n      }\n    });
+    if (isAdminMode) {
+      return _AdminPreviewPanel(
+        onLogout: () async {
+          await DughryPortalStore.signOutAdmin();
+          if (mounted) {
+            widget.onRoleChanged(UserRoleType.customer);
+            setState(() => _formRole = UserRoleType.customer);
+          }
+        },
+      );
+    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
