@@ -1944,6 +1944,31 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
+              child: Align(alignment: Alignment.centerRight, child: Text('إدارة المحافظات — فتح وإغلاق', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+            ),
+            SizedBox(
+              height: 150,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                itemCount: DughryLocationStore.governorates.length,
+                itemBuilder: (context, index) {
+                  final gov = DughryLocationStore.governorates[index];
+                  return SwitchListTile(
+                    dense: true,
+                    activeColor: DughryColors.goldBright,
+                    title: Text(gov.nameAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                    subtitle: Text(DughryLocationStore.isGovernorateAvailable(gov) ? 'متاحة للعملاء' : 'مغلقة / قريباً', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    value: DughryLocationStore.isGovernorateAvailable(gov),
+                    onChanged: (value) async {
+                      await DughryLocationStore.setGovernorateAvailability(gov.id, value);
+                      if (mounted) setState(() {});
+                    },
+                  );
+                },
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 18),
               child: Align(alignment: Alignment.centerRight, child: Text('طلبات الانضمام', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 15))),
             ),
             const SizedBox(height: 8),
