@@ -51,12 +51,94 @@ class DughryPortalStore {
 
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
-  // رمز دخول المالك للنسخة التجريبية الحالية.
-  // يجب استبداله بمصادقة خادمية قبل نشر التطبيق للعامة.
-  static const String _adminPreviewPasscode = '1234';
+  static bool get isAdminAuthenticated {
+    final user = dughrySupabase.auth.currentUser;
+    return user != null && user.appMetadata['role'] == 'admin';
+  }
 
-  static bool verifyAdminPasscode(String input) {
-    return input.trim() == _adminPreviewPasscode;
+  static Future<void> signInAdmin({
+    required String email,
+    required String password,
+  }) async {
+    final response = await dughrySupabase.auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = response.user;
+    if (user == null || user.appMetadata['role'] != 'admin') {
+      await dughrySupabase.auth.signOut();
+      throw StateError('هذا الحساب غير مصرح له بدخول لوحة الإدارة.');
+    }
+  }
+
+  static Future<void> signOutAdmin() async {
+    await dughrySupabase.auth.signOut();
+  }
+
+  static RegistrationRequestRecord _recordFromRemote(Map<String, dynamic> row) {
+    final roleName = row['role'] as String? ?? 'customer';
+    final statusName = row['status'] as String? ?? 'pendingAdmin';
+    return RegistrationRequestRecord(
+      id: row['id'] as String,
+      role: UserRoleType.values.firstWhere(
+        (role) => role.name == roleName,
+        orElse: () => UserRoleType.customer,
+      ),
+      fullName: row['full_name'] as String? ?? '',
+      phone: row['phone'] as String? ?? '',
+      governorateAr: row['governorate_ar'] as String? ?? '',
+      addressOrCenter: row['address_or_center'] as String? ?? '',
+      primaryDetail: row['primary_detail'] as String? ?? '',
+      secondaryDetail: row['secondary_detail'] as String? ?? '',
+      gracePeriodDays: (row['grace_period_days'] as num?)?.toInt() ?? 0,
+      status: RegistrationStatus.values.firstWhere(
+        (status) => status.name == statusName,
+        orElse: () => RegistrationStatus.pendingAdmin,
+      ),
+      createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+      // مسار الصورة المحلي لا يعمل على أجهزة أخرى؛ رفع الصور إلى Storage مرحلة مستقلة.
+      profileImagePath: null,
+      acceptedContract: row['accepted_contract'] as bool? ?? false,
+      contractVersion: row['contract_version'] as String?,
+      acceptedAt: DateTime.tryParse(row['accepted_at'] as String? ?? ''),
+    );
+  }
+
+  static Future<void> refreshRemoteRequests() async {
+    if (!isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final rows = await dughrySupabase
+        .from('registration_requests')
+        .select()
+        .order('created_at', ascending: false);
+    final remoteRecords = (rows as List<dynamic>)
+        .map((row) => _recordFromRemote(Map<String, dynamic>.from(row as Map)))
+        .toList();
+    final remoteIds = remoteRecords.map((record) => record.id).toSet();
+    records.removeWhere((record) =>
+        record.role != UserRoleType.customer && remoteIds.contains(record.id));
+    records.addAll(remoteRecords);
+    records.sort((left, right) => right.createdAt.compareTo(left.createdAt));
+    await _persistRecords();
+  }
+
+  static Future<void> updateRemoteStatus(
+    String id,
+    RegistrationStatus newStatus,
+  ) async {
+    if (!isAdminAuthenticated) {
+      throw StateError('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
+    }
+    final updated = await dughrySupabase
+        .from('registration_requests')
+        .update({'status': newStatus.name})
+        .eq('id', id)
+        .select('id');
+    if ((updated as List).isEmpty) {
+      throw StateError('لم يتم تحديث الطلب على الخادم.');
+    }
+    updateStatus(id, newStatus);
   }
 
   static Future<void> restoreRecords() async {
