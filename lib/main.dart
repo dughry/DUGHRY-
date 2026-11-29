@@ -27,6 +27,7 @@ part 'features/location_picker.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DughryLocationStore.restore();
+  await DughryAppStateStore.restoreCategoryVisibility();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
