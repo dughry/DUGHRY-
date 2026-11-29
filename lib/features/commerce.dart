@@ -67,8 +67,8 @@ class DughryManagedEntry {
   DughryManagedEntry copyWith({
     DughryEntryStatus? status, bool? isAvailable,
     String? title, String? description, double? price,
-    double? offerPrice, List<String>? imagePaths,
-    Map<String, String>? attributes,
+    double? offerPrice, bool clearOfferPrice = false,
+    List<String>? imagePaths, Map<String, String>? attributes,
   }) => DughryManagedEntry(
     id: id, ownerId: ownerId, kind: kind, categoryId: categoryId,
     title: title ?? this.title, description: description ?? this.description,
@@ -134,7 +134,10 @@ class DughryCommerceStore {
     if (i < 0) {
       entries.insert(0, entry);
     } else {
-      entries[i] = entry.copyWith(status: DughryEntryStatus.pending);
+      entries[i] = entry.copyWith(
+        status: DughryEntryStatus.pending,
+        clearOfferPrice: entry.offerPrice == null,
+      );
     }
     await persist();
   }
