@@ -576,11 +576,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            AnimatedCategoryIcon(
-                              category: cat,
-                              size: 49,
-                              phase: index,
-                            ),
+                            SvgPicture.asset('assets/images/category_${cat.id}.svg', width: 49, height: 49, fit: BoxFit.contain),
                             const SizedBox(height: 7),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 1),
