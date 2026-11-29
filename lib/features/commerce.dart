@@ -311,14 +311,14 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
 
   List<DughryCategoryItem> get _categories {
     if (widget.kind == DughryEntryKind.openMarket) {
-      return DughryAppStateStore.categories.where((v) => v.id == 'open_market').toList();
+      return DughryAppStateStore.categories.where((v) => v.id == 'open_market' && DughryAppStateStore.isCategoryAvailable(v.id)).toList();
     }
     if (widget.kind == DughryEntryKind.providerService) {
       return DughryAppStateStore.categories.where((v) =>
-        ['technicians', 'doctor_booking', 'transport'].contains(v.id)).toList();
+        ['technicians', 'doctor_booking', 'transport'].contains(v.id) && DughryAppStateStore.isCategoryAvailable(v.id)).toList();
     }
     return DughryAppStateStore.categories.where((v) =>
-      !['open_market', 'technicians', 'doctor_booking', 'transport'].contains(v.id)).toList();
+      !['open_market', 'technicians', 'doctor_booking', 'transport'].contains(v.id) && DughryAppStateStore.isCategoryAvailable(v.id)).toList();
   }
 
   String get _detailsLabel {
