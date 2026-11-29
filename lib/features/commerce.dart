@@ -497,7 +497,8 @@ class _DughryManagedOrdersScreenState extends State<DughryManagedOrdersScreen> {
           padding: const EdgeInsets.all(12), itemCount: orders.length,
           itemBuilder: (context, index) {
             final order = orders[index];
-            final entry = DughryCommerceStore.entries.where((v) => v.id == order.entryId).firstOrNull;
+            final matches = DughryCommerceStore.entries.where((v) => v.id == order.entryId).toList();
+            final DughryManagedEntry? entry = matches.isEmpty ? null : matches.first;
             return Card(child: ListTile(
               title: Text(entry?.title ?? 'إعلان محذوف'),
               subtitle: Text(order.id + ' • ' + order.status + ' • ' + order.areaLabel),
