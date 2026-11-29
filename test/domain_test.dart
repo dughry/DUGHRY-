@@ -5,6 +5,7 @@ import 'package:dughry/main.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    DughryNotificationStore.items.clear();
     DughryPortalStore.records.clear();
     DughryPortalStore.latestActiveSession = null;
     DughryPortalStore.latestCustomerSession = null;
@@ -38,6 +39,17 @@ void main() {
 
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+  });
+
+  test('in-app notifications persist and can be marked read by their owner', () async {
+    await DughryNotificationStore.add('user-1', 'طلب جديد', 'وصل طلب شراء');
+    final notification = DughryNotificationStore.forUser('user-1').single;
+    expect(DughryNotificationStore.unreadCount('user-1'), 1);
+    await DughryNotificationStore.markRead(notification.id, 'user-1');
+    expect(DughryNotificationStore.unreadCount('user-1'), 0);
+    DughryNotificationStore.items.clear();
+    await DughryNotificationStore.restore();
+    expect(DughryNotificationStore.forUser('user-1').single.isRead, isTrue);
   });
 
   test('registration applications and administrator decisions persist locally', () async {
