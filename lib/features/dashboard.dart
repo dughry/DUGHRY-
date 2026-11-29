@@ -335,6 +335,32 @@ class _HomeTabViewState extends State<_HomeTabView> {
                 assetPath: 'assets/images/ref_header_clean.b64',
                 fit: BoxFit.fill,
               ),
+              // إخفاء الشعار الكبير المطبوع داخل الخلفية واستبداله بشعار أقصر.
+              Positioned(
+                top: 0,
+                left: 70,
+                right: 70,
+                height: 47,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF061A35), Color(0xFF082044)],
+                    ),
+                  ),
+                  child: Center(
+                    child: SizedBox(
+                      width: 170,
+                      height: 43,
+                      child: _DughryReferenceImage(
+                        assetPath: 'assets/images/ref_logo.b64',
+                        fit: BoxFit.fill,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               Positioned(
                 left: 9,
                 top: 8,
