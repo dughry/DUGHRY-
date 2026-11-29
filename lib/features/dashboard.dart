@@ -201,6 +201,13 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
 
 class _HomeTabViewState extends State<_HomeTabView> {
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -356,6 +363,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
           ),
           child: TextField(
             textDirection: TextDirection.rtl,
+            controller: _searchController,
             onChanged: (value) => setState(() => _searchQuery = value),
             decoration: InputDecoration(
               hintText: 'ابحث عن منتج أو خدمة أو قسم...',
@@ -365,7 +373,10 @@ class _HomeTabViewState extends State<_HomeTabView> {
                   ? const Icon(Icons.tune_rounded, color: DughryColors.silverPrimary, size: 20)
                   : IconButton(
                       tooltip: 'مسح البحث',
-                      onPressed: () => setState(() => _searchQuery = ''),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
                       icon: const Icon(Icons.close_rounded, color: DughryColors.silverBright),
                     ),
               filled: true,
