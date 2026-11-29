@@ -9,6 +9,7 @@ void main() {
     DughryLocationStore.selectedCenter = 'مدينة نصر';
     DughryLocationStore.isGpsSynced = false;
     DughryLocationStore.centerAvailabilityOverrides.clear();
+    DughryLocationStore.availabilityOverrides.clear();
     DughryAppStateStore.hiddenCategoryIds.clear();
   });
 
@@ -72,9 +73,20 @@ void main() {
     expect(DughryLocationStore.isCenterAvailable('cairo', 'مدينة نصر'), isTrue);
     expect(DughryLocationStore.isCenterAvailable('giza', 'الدقي'), isTrue);
     expect(DughryLocationStore.isCenterAvailable('minya', 'مركز العدوة'), isTrue);
+    expect(DughryLocationStore.isGovernorateAvailable(DughryLocationStore.currentGovernorate), isTrue);
     expect(DughryLocationStore.isCenterAvailable('minya', 'العدوة'), isTrue);
     expect(DughryLocationStore.isCenterAvailable('minya', 'مغاغة'), isFalse);
     expect(DughryLocationStore.isCenterAvailable('alexandria', 'سموحة'), isFalse);
+  });
+
+  test('closing a governorate closes its otherwise enabled centers', () {
+    DughryLocationStore.selectedGovernorateId = 'minya';
+    DughryLocationStore.selectedCenter = 'مركز العدوة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+    DughryLocationStore.availabilityOverrides['minya'] = false;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.availabilityOverrides['minya'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
   });
 
   test('admin center overrides control current area availability', () {
