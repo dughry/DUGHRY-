@@ -175,7 +175,7 @@ class DughryCommerceStore {
   }
 
   static Future<DughryManagedOrder?> requestPurchase(DughryManagedEntry entry, String buyerId) async {
-    if (entry.ownerId == buyerId || entry.status != DughryEntryStatus.approved || !entry.isAvailable) return null;
+    if (entry.ownerId == buyerId || entry.status != DughryEntryStatus.approved || !entry.isAvailable || !DughryPortalStore.isAccountActive(buyerId)) return null;
     final order = DughryManagedOrder(
       id: 'BUY-' + DateTime.now().microsecondsSinceEpoch.toString(),
       entryId: entry.id, buyerId: buyerId, sellerId: entry.ownerId,
@@ -195,7 +195,7 @@ class DughryCommerceStore {
 
   static Future<void> updateOrderStatus(String orderId, String sellerId, String status) async {
     final i = orders.indexWhere((v) => v.id == orderId && v.sellerId == sellerId);
-    if (i < 0) throw StateError('الطلب غير موجود أو لا يتبع حسابك.');
+    if (i < 0 || !DughryPortalStore.isAccountActive(sellerId)) throw StateError('الطلب غير موجود أو الحساب غير مفعل.');
     final old = orders[i];
     orders[i] = DughryManagedOrder(
       id: old.id, entryId: old.entryId, buyerId: old.buyerId,
@@ -212,6 +212,7 @@ class DughryCommerceStore {
 
   static List<DughryManagedEntry> visibleInArea(String govId, String area) => entries.where((v) =>
     v.status == DughryEntryStatus.approved && v.isAvailable &&
+    DughryPortalStore.isAccountActive(v.ownerId) &&
     v.governorateId == govId && (v.areaName == area || v.areaName == 'كل المنطقة')).toList();
 
   static List<DughryManagedEntry> ownedBy(String ownerId) => entries.where((v) => v.ownerId == ownerId).toList();
