@@ -267,6 +267,16 @@ class DughryLocationStore {
   static double? currentLatitude;
   static double? currentLongitude;
   static String currentAddress = '';
+  static final Map<String, bool> availabilityOverrides = {};
+
+  static bool isGovernorateAvailable(GovernorateItem gov) =>
+      availabilityOverrides[gov.id] ?? gov.isAvailable;
+
+  static Future<void> setGovernorateAvailability(String id, bool enabled) async {
+    availabilityOverrides[id] = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('governorate_enabled_$id', enabled);
+  }
 
   static Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
@@ -276,6 +286,10 @@ class DughryLocationStore {
     currentLongitude = prefs.getDouble('location_longitude');
     currentAddress = prefs.getString('location_address') ?? '';
     isGpsSynced = currentLatitude != null && currentLongitude != null;
+    for (final gov in governorates) {
+      final saved = prefs.getBool('governorate_enabled_${gov.id}');
+      if (saved != null) availabilityOverrides[gov.id] = saved;
+    }
   }
 
   static Future<void> persist() async {
@@ -287,7 +301,7 @@ class DughryLocationStore {
     await prefs.setString('location_address', currentAddress);
   }
 
-  static bool get isCurrentAreaAvailable => currentGovernorate.isAvailable || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
+  static bool get isCurrentAreaAvailable => isGovernorateAvailable(currentGovernorate) || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
 
   static GovernorateItem get currentGovernorate {
     return governorates.firstWhere(
