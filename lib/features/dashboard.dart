@@ -24,6 +24,76 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     _activeRole = widget.initialRole;
   }
 
+  Future<void> _showAdminLoginDialog() async {
+    final controller = TextEditingController();
+    var hasError = false;
+    final authenticated = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: DughryColors.royalNavyCard,
+          title: const Text(
+            'دخول لوحة إدارة دوجري',
+            style: TextStyle(color: DughryColors.silverBright),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'أدخل الرقم السري للمالك للمتابعة.',
+                style: TextStyle(color: DughryColors.textLight),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                obscureText: true,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                style: const TextStyle(color: DughryColors.silverBright),
+                decoration: InputDecoration(
+                  labelText: 'الرقم السري',
+                  errorText: hasError ? 'الرقم السري غير صحيح' : null,
+                ),
+                onSubmitted: (_) {
+                  if (DughryPortalStore.verifyAdminPasscode(controller.text)) {
+                    Navigator.pop(dialogContext, true);
+                  } else {
+                    setDialogState(() => hasError = true);
+                  }
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (DughryPortalStore.verifyAdminPasscode(controller.text)) {
+                  Navigator.pop(dialogContext, true);
+                } else {
+                  setDialogState(() => hasError = true);
+                }
+              },
+              child: const Text('دخول'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (authenticated == true && mounted) {
+      setState(() {
+        _activeRole = UserRoleType.admin;
+        _bottomNavIndex = 4;
+      });
+    }
+  }
+
   Widget _buildCurrentTabBody(GovernorateItem gov) {
     switch (_bottomNavIndex) {
       case 0:
@@ -222,26 +292,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       floatingActionButton: _bottomNavIndex == 0
           ? FloatingActionButton.extended(
               heroTag: 'dughry-gold-admin-entry',
-              onPressed: () {
-                showDialog<void>(
-                  context: context,
-                  builder: (dialogContext) => AlertDialog(
-                    backgroundColor: DughryColors.royalNavyCard,
-                    title: const Text('دخول المالك مقفول حالياً',
-                      style: TextStyle(color: DughryColors.silverBright)),
-                    content: const Text(
-                      'لم يتم ربط مصادقة المالك بخادم آمن حتى الآن. لن نفتح لوحة الإدارة بكلمة مرور محفوظة داخل التطبيق أو بزر متاح للعملاء. بعد إعداد المصادقة الخادمية سيتم تفعيل الدخول والصلاحيات.',
-                      style: TextStyle(color: DughryColors.textLight, height: 1.5),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: const Text('حسناً'),
-                      ),
-                    ],
-                  ),
-                );
-              },
+              onPressed: _showAdminLoginDialog,
               backgroundColor: DughryColors.goldBright,
               foregroundColor: DughryColors.royalNavyDeep,
               icon: const Icon(Icons.admin_panel_settings_rounded),
