@@ -128,7 +128,7 @@ class DughryMarketplaceStore {
     }
     final remote = await dughrySupabase
         .from('market_listings')
-        .select()
+        .select('id,title,description,category,governorate_ar,price,seller_name,created_at,status')
         .order('created_at', ascending: false);
     final remoteListings = (remote as List).map((row) {
       final value = Map<String, dynamic>.from(row as Map);
@@ -140,7 +140,8 @@ class DughryMarketplaceStore {
         governorateAr: value['governorate_ar'] as String? ?? '',
         price: (value['price'] as num).toDouble(),
         sellerName: value['seller_name'] as String? ?? '',
-        sellerPhone: value['seller_phone'] as String? ?? '',
+        // لا نقرأ رقم الهاتف هنا؛ صلاحية القراءة العامة لا تسمح بكشفه.
+        sellerPhone: '',
         createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
         status: MarketListingStatus.values.firstWhere(
           (status) => status.name == (value['status'] as String? ?? 'pending'),
