@@ -113,9 +113,14 @@ void main() {
       status: DughryEntryStatus.approved,
       createdAt: DateTime(2026, 11, 29),
     );
-    final order = await DughryCommerceStore.requestPurchase(entry, 'buyer-1');
+    final order = await DughryCommerceStore.requestPurchase(
+      entry, 'buyer-1', requestDetails: 'التاريخ: 2026-12-01 • الوقت: 10:00',
+    );
     expect(order, isNotNull);
     expect(DughryCommerceStore.orders.single.sellerId, 'seller-2');
+    expect(DughryCommerceStore.orders.single.requestDetails, contains('2026-12-01'));
+    await DughryCommerceStore.updateOrderStatus(order!.id, 'seller-2', 'تم قبول الطلب');
+    expect(DughryCommerceStore.orders.single.requestDetails, contains('10:00'));
     expect(await DughryCommerceStore.requestPurchase(entry, 'seller-2'), isNull);
   });
 
