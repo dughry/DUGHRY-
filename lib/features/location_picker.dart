@@ -193,6 +193,14 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 gov.comingSoonNote,
                 style: const TextStyle(color: DughryColors.textSecondary),
               ),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'مصدر التقسيم الإداري: Open Admin Data — CC BY 4.0',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 9),
+              ),
+            ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
