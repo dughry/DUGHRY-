@@ -648,7 +648,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               border: Border.all(color: DughryColors.borderSubtle),
             ),
             child: const Text(
-              'لوحة الإدارة محجوبة في هذه النسخة التجريبية. سيتم تفعيلها بعد ربط تسجيل دخول آمن وخادم لحفظ طلبات التجار والفنيين والأطباء.',
+              'تم فتح مدخل الإدارة. أدوات إدارة الطلبات واعتماد التجار والفنيين والأطباء تحتاج إلى ربط خادم آمن حتى تعمل على بيانات حقيقية.',
               style: TextStyle(color: DughryColors.textSecondary),
             ),
           ),
