@@ -80,7 +80,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
       orElse: () => DughryLocationStore.governorates[2],
     );
 
-    final centers = DughryLocationStore.majorCities[_tempGovId] ?? gov.availableCenters;
+    final centers = DughryLocationStore.areasForGovernorate(_tempGovId);
     final mapCenter = _pickedPoint ?? LatLng(gov.lat, gov.lng);
 
     return Directionality(
@@ -160,7 +160,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                     onSelected: (_) {
                       setState(() {
                         _tempGovId = item.id;
-                        final cities = DughryLocationStore.majorCities[item.id] ?? item.availableCenters;
+                        final cities = DughryLocationStore.areasForGovernorate(item.id);
                         _tempCenter = cities.isNotEmpty ? cities.first : 'قريباً';
                       });
                     },
