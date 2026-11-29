@@ -32,8 +32,8 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           selectedCategoryId: _selectedCategoryFilterId,
           onSelectCategory: (catId) {
             setState(() {
-              _selectedCategoryFilterId =
-                  (_selectedCategoryFilterId == catId) ? null : catId;
+              _selectedCategoryFilterId = catId;
+              _bottomNavIndex = 1;
             });
           },
           onAddToCart: (prod) {
@@ -51,12 +51,18 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           },
         );
       case 1:
+        if (_selectedCategoryFilterId != null) {
+          return _CatalogResultsTabView(
+            categoryId: _selectedCategoryFilterId!,
+            onClear: () => setState(() => _selectedCategoryFilterId = null),
+          );
+        }
         return _CategoriesTabView(
           selectedCategoryId: _selectedCategoryFilterId,
           onPickCategory: (catId) {
             setState(() {
               _selectedCategoryFilterId = catId;
-              _bottomNavIndex = 0;
+              _bottomNavIndex = 1;
             });
           },
         );
@@ -157,7 +163,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         unselectedFontSize: 10,
         selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900),
         unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-        selectedItemColor: DughryColors.silverBright,
+        selectedItemColor: DughryColors.goldBright,
         unselectedItemColor: DughryColors.silverMuted,
         items: [
           const BottomNavigationBarItem(
@@ -601,254 +607,23 @@ class _HomeTabViewState extends State<_HomeTabView> {
           },
         ),
         const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'العروض والخدمات المتاحة',
-              style: TextStyle(
-                color: DughryColors.silverBright,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            if (widget.selectedCategoryId != null)
-              TextButton(
-                onPressed: () => widget.onSelectCategory(widget.selectedCategoryId!),
-                child: const Text(
-                  'عرض الكل',
-                  style: TextStyle(color: DughryColors.silverBright),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (filteredProducts.isEmpty)
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(top: 4, bottom: 18),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-            decoration: BoxDecoration(
-              color: DughryColors.royalNavyCard.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: DughryColors.silverPrimary.withValues(alpha: 0.24),
-              ),
-            ),
-            child: Column(
-              children: [
-                Icon(
-                  !areaAvailable
-                      ? Icons.location_searching_rounded
-                      : _searchQuery.trim().isNotEmpty
-                          ? Icons.search_off_rounded
-                          : Icons.storefront_outlined,
-                  size: 35,
-                  color: DughryColors.silverPrimary,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  !areaAvailable
-                      ? 'دوجري سيصل إلى منطقتك قريباً'
-                      : _searchQuery.trim().isNotEmpty
-                          ? 'مفيش نتائج مطابقة لبحثك'
-                          : widget.selectedCategoryId != null
-                              ? 'لا توجد عروض في هذا القسم حالياً'
-                              : 'لا توجد عروض مسجلة حالياً',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: DughryColors.silverBright,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  !areaAvailable
-                      ? 'تقدر تتصفح الأقسام لحد ما الخدمة توصل لمنطقتك.'
-                      : _searchQuery.trim().isNotEmpty
-                          ? 'جرّب كلمة بحث تانية أو امسح البحث لعرض كل المنتجات.'
-                          : 'تابعنا، هنضيف منتجات وخدمات جديدة باستمرار.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: DughryColors.textSecondary,
-                    fontSize: 11,
-                    height: 1.5,
-                  ),
-                ),
-                if (_searchQuery.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                      icon: const Icon(Icons.refresh_rounded, size: 17),
-                      label: const Text('عرض كل المنتجات'),
-                      style: TextButton.styleFrom(
-                        foregroundColor: DughryColors.silverBright,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: DughryColors.royalNavyCard,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: 0.55)),
           ),
-        ...filteredProducts.map(
-          (prod) => Container(
-            margin: const EdgeInsets.only(bottom: 11),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  DughryColors.royalNavyCard,
-                  DughryColors.royalNavyDeep,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(
-                color: DughryColors.silverPrimary.withValues(alpha: 0.38),
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x26000000),
-                  blurRadius: 10,
-                  offset: Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(11),
-              child: Row(
-                children: [
-                  Container(
-                    width: 76,
-                    height: 82,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(15),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xFF294B70),
-                          DughryColors.royalNavySurface,
-                        ],
-                      ),
-                      border: Border.all(
-                        color: DughryColors.silverPrimary
-                            .withValues(alpha: 0.48),
-                      ),
-                    ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Positioned(
-                          top: 5,
-                          right: 6,
-                          child: Icon(
-                            Icons.auto_awesome_rounded,
-                            size: 11,
-                            color: DughryColors.silverBright
-                                .withValues(alpha: 0.65),
-                          ),
-                        ),
-                        Icon(
-                          prod.icon,
-                          size: 36,
-                          color: DughryColors.silverBright,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          prod.nameAr,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: DughryColors.textLight,
-                            fontSize: 13,
-                            height: 1.25,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${prod.categoryTitleAr} • ${prod.governorateAr}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: DughryColors.textSecondary,
-                            fontSize: 10,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                '${prod.price.toStringAsFixed(0)} ج.م',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: DughryColors.silverBright,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: DughryColors.silverPrimary
-                                      .withValues(alpha: 0.13),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  prod.badge,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: DughryColors.silverBright,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 7),
-                  SizedBox(
-                    width: 38,
-                    height: 38,
-                    child: IconButton(
-                      tooltip: 'إضافة إلى السلة',
-                      onPressed: () => widget.onAddToCart(prod),
-                      padding: EdgeInsets.zero,
-                      style: IconButton.styleFrom(
-                        backgroundColor: DughryColors.silverPrimary,
-                        foregroundColor: DughryColors.royalNavyDeep,
-                      ),
-                      icon: const Icon(Icons.add_shopping_cart_rounded, size: 19),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          child: const Row(
+            children: [
+              Icon(Icons.explore_rounded, color: DughryColors.goldBright, size: 28),
+              SizedBox(width: 12),
+              Expanded(child: Text(
+                'اختار أي قسم لفتح صفحة النتائج الذكية حسب المحافظة والمنطقة.',
+                style: TextStyle(color: DughryColors.textLight, fontSize: 12, height: 1.5),
+              )),
+            ],
           ),
         ),
       ],
@@ -857,6 +632,67 @@ class _HomeTabViewState extends State<_HomeTabView> {
 }
 
 
+
+class _CatalogResultsTabView extends StatefulWidget {
+  final String categoryId;
+  final VoidCallback onClear;
+  const _CatalogResultsTabView({required this.categoryId, required this.onClear});
+  @override
+  State<_CatalogResultsTabView> createState() => _CatalogResultsTabViewState();
+}
+class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
+  String? _governorateId;
+  @override
+  Widget build(BuildContext context) {
+    final category = DughryAppStateStore.categories.firstWhere(
+      (c) => c.id == widget.categoryId,
+      orElse: () => DughryAppStateStore.categories.first,
+    );
+    final gov = DughryLocationStore.governorates.firstWhere(
+      (g) => g.id == (_governorateId ?? DughryLocationStore.selectedGovernorateId),
+      orElse: () => DughryLocationStore.currentGovernorate,
+    );
+    final products = DughryAppStateStore.sampleProducts.where((p) =>
+      p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Row(children: [
+        IconButton(onPressed: widget.onClear, icon: const Icon(Icons.arrow_forward_rounded, color: DughryColors.goldBright)),
+        Expanded(child: Text(category.titleAr, style: const TextStyle(color: DughryColors.goldBright, fontSize: 20, fontWeight: FontWeight.w900))),
+      ]),
+      DropdownButtonFormField<String>(
+        value: _governorateId ?? DughryLocationStore.selectedGovernorateId,
+        dropdownColor: DughryColors.royalNavyCard,
+        decoration: const InputDecoration(labelText: 'المحافظة', border: OutlineInputBorder()),
+        items: DughryLocationStore.governorates.map((g) => DropdownMenuItem(value: g.id, child: Text(g.nameAr))).toList(),
+        onChanged: (v) => setState(() => _governorateId = v),
+      ),
+      const SizedBox(height: 12),
+      Text('النتائج في ${gov.nameAr} — ${DughryLocationStore.selectedCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
+      const SizedBox(height: 12),
+      if (products.isEmpty) Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
+        child: const Column(children: [
+          Icon(Icons.search_off_rounded, color: DughryColors.goldBright, size: 36),
+          SizedBox(height: 10),
+          Text('لا توجد نتائج مسجلة في هذه المنطقة حالياً', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          SizedBox(height: 5),
+          Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+        ]),
+      ),
+      ...products.map((p) => Card(
+        color: DughryColors.royalNavyCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldPrimary.withValues(alpha: .5))),
+        child: ListTile(
+          leading: CircleAvatar(backgroundColor: DughryColors.royalNavySurface, child: Icon(p.icon, color: DughryColors.goldBright)),
+          title: Text(p.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          subtitle: Text('${p.categoryTitleAr} • ${p.governorateAr}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          trailing: Text('${p.price.toStringAsFixed(0)} ج.م', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+        ),
+      )),
+    ]);
+  }
+}
 
 class _DughryAdsCarousel extends StatefulWidget {
   const _DughryAdsCarousel();
