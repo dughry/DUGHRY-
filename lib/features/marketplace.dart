@@ -212,7 +212,12 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
       style: const TextStyle(color: DughryColors.textLight),
       decoration: InputDecoration(labelText: label),
       validator: requiredField
-          ? (value) => value == null || value.trim().isEmpty ? 'هذا الحقل مطلوب' : null
+          ? (value) {
+              if (value == null || value.trim().isEmpty) return 'هذا الحقل مطلوب';
+              if (numeric && (double.tryParse(value.trim()) == null ||
+                  double.parse(value.trim()) <= 0)) return 'أدخل رقماً صحيحاً أكبر من صفر';
+              return null;
+            }
           : null,
     ),
   );
