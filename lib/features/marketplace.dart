@@ -122,6 +122,39 @@ class DughryMarketplaceStore {
     }
   }
 
+  static Future<void> refreshRemoteAdminListings() async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final remote = await dughrySupabase
+        .from('market_listings')
+        .select()
+        .order('created_at', ascending: false);
+    final remoteListings = (remote as List).map((row) {
+      final value = Map<String, dynamic>.from(row as Map);
+      return DughryMarketListing(
+        id: value['id'] as String,
+        title: value['title'] as String,
+        description: value['description'] as String? ?? '',
+        category: value['category'] as String? ?? 'عام',
+        governorateAr: value['governorate_ar'] as String? ?? '',
+        price: (value['price'] as num).toDouble(),
+        sellerName: value['seller_name'] as String? ?? '',
+        sellerPhone: value['seller_phone'] as String? ?? '',
+        createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
+        status: MarketListingStatus.values.firstWhere(
+          (status) => status.name == (value['status'] as String? ?? 'pending'),
+          orElse: () => MarketListingStatus.pending,
+        ),
+      );
+    }).toList();
+    final remoteIds = remoteListings.map((item) => item.id).toSet();
+    listings.removeWhere((item) => remoteIds.contains(item.id));
+    listings.addAll(remoteListings);
+    listings.sort((left, right) => right.createdAt.compareTo(left.createdAt));
+    await _persist();
+  }
+
   static Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('market_listings_v1',
@@ -165,13 +198,29 @@ class DughryMarketplaceStore {
   }
 
   static Future<void> setStatus(String id, MarketListingStatus status) async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final updated = await dughrySupabase
+        .from('market_listings')
+        .update({'status': status.name})
+        .eq('id', id)
+        .select('id');
+    if ((updated as List).isEmpty) {
+      throw StateError('لم يتم تحديث الإعلان على الخادم.');
+    }
     final index = listings.indexWhere((item) => item.id == id);
-    if (index < 0) return;
-    listings[index] = listings[index].copyWith(status: status);
-    await _persist();
+    if (index >= 0) {
+      listings[index] = listings[index].copyWith(status: status);
+      await _persist();
+    }
   }
 
   static Future<void> delete(String id) async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    await dughrySupabase.from('market_listings').delete().eq('id', id);
     listings.removeWhere((item) => item.id == id);
     await _persist();
   }
