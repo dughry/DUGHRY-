@@ -233,6 +233,8 @@ class DughryLocationStore {
   static String selectedCenter = 'مدينة نصر';
   // اختيار المنطقة لا يعني أن GPS تم تشغيله أو التحقق منه.
   static bool isGpsSynced = false;
+  static double? currentLatitude;
+  static double? currentLongitude;
 
   static bool get isCurrentAreaAvailable => currentGovernorate.isAvailable || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
 
