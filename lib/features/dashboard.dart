@@ -820,8 +820,8 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        SizedBox(
-          height: 124,
+        AspectRatio(
+          aspectRatio: 600 / 186,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _titles.length,
