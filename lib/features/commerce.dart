@@ -141,7 +141,14 @@ class DughryCommerceStore {
 
   static Future<void> moderate(String id, DughryEntryStatus status) async {
     final i = entries.indexWhere((v) => v.id == id);
-    if (i >= 0) entries[i] = entries[i].copyWith(status: status);
+    if (i >= 0) {
+      entries[i] = entries[i].copyWith(status: status);
+      await DughryNotificationStore.add(
+        entries[i].ownerId,
+        'قرار الإدارة بشأن المحتوى',
+        entries[i].title + ' — ' + _statusLabel(status),
+      );
+    }
     await persist();
   }
 
@@ -175,6 +182,11 @@ class DughryCommerceStore {
     );
     orders.insert(0, order);
     await persist();
+    await DughryNotificationStore.add(
+      entry.ownerId,
+      'طلب شراء جديد',
+      'وصلك طلب شراء جديد للإعلان: ' + entry.title,
+    );
     return order;
   }
 
@@ -188,6 +200,11 @@ class DughryCommerceStore {
       status: status, createdAt: old.createdAt,
     );
     await persist();
+    await DughryNotificationStore.add(
+      old.buyerId,
+      'تحديث طلب الشراء',
+      'تم تحديث حالة طلبك إلى: ' + status,
+    );
   }
 
   static List<DughryManagedEntry> visibleInArea(String govId, String area) => entries.where((v) =>
