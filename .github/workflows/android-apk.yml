@@ -7,9 +7,11 @@ on:
     branches:
       - main
       - home-first-batch-01
+      - home-visuals-admin-fix
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'assets/images/**'
       - '.github/workflows/android-apk.yml'
 
 permissions:
