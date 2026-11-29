@@ -310,15 +310,19 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
   List<String> _images = [];
 
   List<DughryCategoryItem> get _categories {
-    if (widget.kind == DughryEntryKind.openMarket) {
-      return DughryAppStateStore.categories.where((v) => v.id == 'open_market' && DughryAppStateStore.isCategoryAvailable(v.id)).toList();
+    final available = DughryAppStateStore.categories.where((v) {
+      if (widget.kind == DughryEntryKind.openMarket) return v.id == 'open_market' && DughryAppStateStore.isCategoryAvailable(v.id);
+      if (widget.kind == DughryEntryKind.providerService) {
+        return ['technicians', 'doctor_booking', 'transport'].contains(v.id) && DughryAppStateStore.isCategoryAvailable(v.id);
+      }
+      return !['open_market', 'technicians', 'doctor_booking', 'transport'].contains(v.id) && DughryAppStateStore.isCategoryAvailable(v.id);
+    }).toList();
+    final existingId = widget.existing?.categoryId;
+    if (existingId != null && !available.any((v) => v.id == existingId)) {
+      final existingCategory = DughryAppStateStore.categories.where((v) => v.id == existingId).toList();
+      if (existingCategory.isNotEmpty) available.add(existingCategory.first);
     }
-    if (widget.kind == DughryEntryKind.providerService) {
-      return DughryAppStateStore.categories.where((v) =>
-        ['technicians', 'doctor_booking', 'transport'].contains(v.id) && DughryAppStateStore.isCategoryAvailable(v.id)).toList();
-    }
-    return DughryAppStateStore.categories.where((v) =>
-      !['open_market', 'technicians', 'doctor_booking', 'transport'].contains(v.id) && DughryAppStateStore.isCategoryAvailable(v.id)).toList();
+    return available;
   }
 
   String get _detailsLabel {
@@ -347,7 +351,7 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
       _details.text = old.attributes.entries.where((v) => v.key != 'حالة المنتج').map((v) => v.value).join('، ');
       _condition.text = old.attributes['حالة المنتج'] ?? '';
     } else {
-      _category = _categories.first.id;
+      _category = _categories.isEmpty ? '' : _categories.first.id;
     }
   }
 
@@ -384,6 +388,12 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
   @override
   Widget build(BuildContext context) {
     final areas = DughryLocationStore.majorCities[_gov] ?? <String>[];
+    if (_categories.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('إضافة محتوى جديد')),
+        body: const Center(child: Text('لا توجد أقسام مفعلة لهذا النوع حالياً. راجع الإدارة.')),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.existing == null ? 'إضافة محتوى جديد' : 'تعديل المحتوى')),
       body: Form(
