@@ -51,10 +51,12 @@ class DughryPortalStore {
 
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
-  // لا توجد كلمات مرور تجريبية مضمنة؛ يجب ربط الإدارة بمصادقة خادمية آمنة.
+  // رمز دخول المالك للنسخة التجريبية الحالية.
+  // يجب استبداله بمصادقة خادمية قبل نشر التطبيق للعامة.
+  static const String _adminPreviewPasscode = '1234';
 
   static bool verifyAdminPasscode(String input) {
-    return false; // لوحة الإدارة مقفولة حتى تنفيذ المصادقة الآمنة على الخادم.
+    return input.trim() == _adminPreviewPasscode;
   }
 
   static void addRequest(RegistrationRequestRecord record) {
