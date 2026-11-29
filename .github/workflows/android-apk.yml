@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -46,13 +46,13 @@ jobs:
       - name: Run tests
         run: flutter test
 
-      - name: Build installable debug APK
-        run: flutter build apk --debug
+      - name: Build installable release APK
+        run: flutter build apk --release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-debug-APK
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: DUGHRY-release-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
