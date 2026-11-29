@@ -1658,7 +1658,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     final sessionMatchesRole = session != null &&
         session.role == _formRole &&
         session.status == RegistrationStatus.active;
-    final customerId = DughryPortalStore.latestCustomerSession?.id ?? 'customer-local';
+    final customerSession = DughryPortalStore.latestCustomerSession;
+    final customerId = customerSession?.id ?? 'customer-local';
+    final customerAllowed = customerSession == null || customerSession.status == RegistrationStatus.active;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1798,7 +1800,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             },
           ),
           const SizedBox(height: 12),
-          if (_formRole == UserRoleType.customer)
+          if (_formRole == UserRoleType.customer && customerAllowed)
             OutlinedButton.icon(
               onPressed: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => DughryMyContentScreen(
@@ -1808,6 +1810,12 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               )).then((_) { if (mounted) setState(() {}); }),
               icon: const Icon(Icons.storefront_rounded),
               label: const Text('إعلاناتي في سوق دوجري المفتوح'),
+            ),
+          if (_formRole == UserRoleType.customer && !customerAllowed)
+            const ListTile(
+              leading: Icon(Icons.block_rounded, color: DughryColors.crimsonRed),
+              title: Text('هذا الحساب موقوف حالياً', style: TextStyle(color: DughryColors.crimsonRed)),
+              subtitle: Text('تواصل مع إدارة دوجري لمراجعة حالة الحساب.'),
             ),
           if (_formRole == UserRoleType.merchant && sessionMatchesRole)
             OutlinedButton.icon(
