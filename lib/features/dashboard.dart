@@ -706,9 +706,14 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     final products = DughryAppStateStore.sampleProducts.where((p) =>
       p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
     final isOpenMarket = widget.categoryId == 'open_market';
-    final marketEntries = isOpenMarket
-        ? DughryCommerceStore.visibleInArea(gov.id, DughryLocationStore.selectedCenter)
-        : <DughryManagedEntry>[];
+    final managedEntries = DughryCommerceStore.visibleInArea(
+      gov.id, DughryLocationStore.selectedCenter,
+    ).where((entry) =>
+      entry.categoryId == widget.categoryId &&
+      (isOpenMarket
+          ? entry.kind == DughryEntryKind.openMarket
+          : entry.kind != DughryEntryKind.openMarket)
+    ).toList();
     final buyerId = DughryPortalStore.latestCustomerSession?.id ?? 'customer-local';
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
@@ -745,7 +750,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         ),
       ],
       const SizedBox(height: 12),
-      if (products.isEmpty && marketEntries.isEmpty) Container(
+      if (products.isEmpty && managedEntries.isEmpty) Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
         child: const Column(children: [
@@ -756,7 +761,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
-      ...marketEntries.map((entry) => Card(
+      ...managedEntries.map((entry) => Card(
         color: DughryColors.royalNavyCard,
         child: ListTile(
           leading: entry.imagePaths.isNotEmpty && File(entry.imagePaths.first).existsSync()
@@ -777,7 +782,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                 ));
                 setState(() {});
               },
-              child: const Text('اطلب الشراء'),
+              child: Text(isOpenMarket ? 'اطلب الشراء' : 'اطلب الخدمة / المنتج'),
             ),
           ]),
         ),
