@@ -59,6 +59,7 @@ void main() {
     expect(DughryLocationStore.isCenterAvailable('cairo', 'مدينة نصر'), isTrue);
     expect(DughryLocationStore.isCenterAvailable('giza', 'الدقي'), isTrue);
     expect(DughryLocationStore.isCenterAvailable('minya', 'مركز العدوة'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'العدوة'), isTrue);
     expect(DughryLocationStore.isCenterAvailable('minya', 'مغاغة'), isFalse);
     expect(DughryLocationStore.isCenterAvailable('alexandria', 'سموحة'), isFalse);
   });
