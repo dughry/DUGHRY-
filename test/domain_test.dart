@@ -82,6 +82,18 @@ void main() {
     expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
   });
 
+  test('checkout rejects an unavailable delivery area', () {
+    DughryLocationStore.selectedGovernorateId = 'alexandria';
+    DughryLocationStore.selectedCenter = 'سموحة';
+    final product = DughryAppStateStore.sampleProducts.firstWhere(
+      (item) => item.governorateAr == 'القاهرة',
+    );
+    DughryAppStateStore.addToCart(product);
+    expect(DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
+    expect(DughryAppStateStore.cartItems, hasLength(1));
+    expect(DughryAppStateStore.orders, isEmpty);
+  });
+
   test('checkout rejects a cart item from another governorate', () {
     final gizaProduct = DughryAppStateStore.sampleProducts.firstWhere(
       (product) => product.governorateAr == 'الجيزة',
