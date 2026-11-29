@@ -13,6 +13,23 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
   late String _tempGovId;
   late String _tempCenter;
   bool _gpsBusy = false;
+  LatLng? _pickedPoint;
+
+  Future<void> _setPoint(double lat, double lng) async {
+    DughryLocationStore.currentLatitude = lat;
+    DughryLocationStore.currentLongitude = lng;
+    _pickedPoint = LatLng(lat, lng);
+    try {
+      final marks = await placemarkFromCoordinates(lat, lng);
+      if (marks.isNotEmpty) {
+        final mark = marks.first;
+        DughryLocationStore.currentAddress = [mark.street, mark.subLocality, mark.locality, mark.administrativeArea].where((v) => v != null && v.trim().isNotEmpty).join('، ');
+      }
+    } catch (_) {
+      DughryLocationStore.currentAddress = 'إحداثيات الموقع: \${lat.toStringAsFixed(5)}, \${lng.toStringAsFixed(5)}';
+    }
+    if (mounted) setState(() {});
+  }
 
   Future<void> _detectGps() async {
     setState(() => _gpsBusy = true);
@@ -28,8 +45,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
         throw Exception('إذن تحديد الموقع غير متاح. يمكنك اختيار المحافظة يدويًا.');
       }
       final position = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)));
-      DughryLocationStore.currentLatitude = position.latitude;
-      DughryLocationStore.currentLongitude = position.longitude;
+      await _setPoint(position.latitude, position.longitude);
       final nearest = DughryLocationStore.governorates.reduce((a, b) {
         final da = math.pow(a.lat - position.latitude, 2) + math.pow(a.lng - position.longitude, 2);
         final db = math.pow(b.lat - position.latitude, 2) + math.pow(b.lng - position.longitude, 2);
@@ -52,6 +68,9 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
     super.initState();
     _tempGovId = DughryLocationStore.selectedGovernorateId;
     _tempCenter = DughryLocationStore.selectedCenter;
+    if (DughryLocationStore.currentLatitude != null && DughryLocationStore.currentLongitude != null) {
+      _pickedPoint = LatLng(DughryLocationStore.currentLatitude!, DughryLocationStore.currentLongitude!);
+    }
   }
 
   @override
@@ -86,6 +105,28 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
               label: Text(_gpsBusy ? 'جارٍ تحديد الموقع...' : 'تحديد موقعي الحالي GPS'),
               style: OutlinedButton.styleFrom(foregroundColor: DughryColors.goldBright, side: const BorderSide(color: DughryColors.goldPrimary)),
             ),
+            const SizedBox(height: 10),
+            if (_pickedPoint != null)
+              Container(
+                height: 185,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: DughryColors.silverPrimary)),
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCenter: _pickedPoint!,
+                    initialZoom: 14,
+                    onTap: (_, point) => _setPoint(point.latitude, point.longitude),
+                  ),
+                  children: [
+                    TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.dughry.dughry.preview'),
+                    MarkerLayer(markers: [Marker(point: _pickedPoint!, width: 44, height: 44, child: const Icon(Icons.location_pin, color: Colors.red, size: 42))]),
+                  ],
+                ),
+              )
+            else
+              const Text('بعد تحديد GPS ستظهر الخريطة هنا، ويمكنك لمس الخريطة لتصحيح موقع التسليم.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+            if (DughryLocationStore.currentAddress.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('العنوان التقريبي: ${DughryLocationStore.currentAddress}', style: const TextStyle(color: DughryColors.silverBright, fontSize: 11))),
             const SizedBox(height: 12),
             const Text(
               'كل محافظات مصر',
@@ -164,6 +205,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 DughryLocationStore.selectedGovernorateId = _tempGovId;
                 DughryLocationStore.selectedCenter = _tempCenter;
                 DughryLocationStore.isGpsSynced = DughryLocationStore.currentLatitude != null && DughryLocationStore.currentLongitude != null;
+                DughryLocationStore.persist();
                 widget.onLocationChanged();
                 Navigator.pop(context);
               },

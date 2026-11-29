@@ -266,6 +266,26 @@ class DughryLocationStore {
   static bool isGpsSynced = false;
   static double? currentLatitude;
   static double? currentLongitude;
+  static String currentAddress = '';
+
+  static Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    selectedGovernorateId = prefs.getString('location_governorate') ?? selectedGovernorateId;
+    selectedCenter = prefs.getString('location_center') ?? selectedCenter;
+    currentLatitude = prefs.getDouble('location_latitude');
+    currentLongitude = prefs.getDouble('location_longitude');
+    currentAddress = prefs.getString('location_address') ?? '';
+    isGpsSynced = currentLatitude != null && currentLongitude != null;
+  }
+
+  static Future<void> persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('location_governorate', selectedGovernorateId);
+    await prefs.setString('location_center', selectedCenter);
+    if (currentLatitude != null) await prefs.setDouble('location_latitude', currentLatitude!);
+    if (currentLongitude != null) await prefs.setDouble('location_longitude', currentLongitude!);
+    await prefs.setString('location_address', currentAddress);
+  }
 
   static bool get isCurrentAreaAvailable => currentGovernorate.isAvailable || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
 
