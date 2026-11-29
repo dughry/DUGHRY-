@@ -339,6 +339,9 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
   final _picker = ImagePicker();
   String _category = 'open_market';
   String _gov = DughryLocationStore.selectedGovernorateId;
+  String _districtId = '';
+  String _districtName = '';
+  String _areaId = '';
   String _area = DughryLocationStore.selectedCenter;
   List<String> _images = [];
 
@@ -379,12 +382,25 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
       _offer.text = old.offerPrice?.toString() ?? '';
       _category = old.categoryId;
       _gov = old.governorateId;
+      _districtId = old.districtId;
+      _districtName = old.districtName;
+      _areaId = old.areaId;
       _area = old.areaName;
       _images = List.of(old.imagePaths);
       _details.text = old.attributes.entries.where((v) => v.key != 'حالة المنتج').map((v) => v.value).join('، ');
       _condition.text = old.attributes['حالة المنتج'] ?? '';
     } else {
       _category = _categories.isEmpty ? '' : _categories.first.id;
+      final districts = DughryGeoCatalog.districtsForGovernorate(_gov);
+      if (districts.isNotEmpty) {
+        _districtId = districts.first.id;
+        _districtName = districts.first.nameAr;
+        final areas = DughryGeoCatalog.shiyakhasForDistrict(_districtId);
+        if (areas.isNotEmpty) {
+          _areaId = areas.first.id;
+          _area = areas.first.nameAr;
+        }
+      }
     }
   }
 
@@ -409,7 +425,9 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
       title: _title.text.trim(), description: _description.text.trim(),
       price: double.parse(_price.text.trim()),
       offerPrice: _offer.text.trim().isEmpty ? null : double.tryParse(_offer.text.trim()),
-      governorateId: _gov, areaName: _area, imagePaths: _images,
+      governorateId: _gov, districtId: _districtId,
+      districtName: _districtName, areaId: _areaId, areaName: _area,
+      imagePaths: _images,
       attributes: {_detailsLabel: _details.text.trim(), if (_condition.text.trim().isNotEmpty) 'حالة المنتج': _condition.text.trim()},
       status: DughryEntryStatus.pending, isAvailable: old?.isAvailable ?? true,
       createdAt: old?.createdAt ?? DateTime.now(),
@@ -420,7 +438,9 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final areas = DughryLocationStore.majorCities[_gov] ?? <String>[];
+    final districts = DughryGeoCatalog.districtsForGovernorate(_gov);
+    final areas = DughryGeoCatalog.shiyakhasForDistrict(_districtId);
+    final fallbackAreas = DughryLocationStore.majorCities[_gov] ?? <String>[];
     if (_categories.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: const Text('إضافة محتوى جديد')),
@@ -460,17 +480,48 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
             items: DughryLocationStore.governorates.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nameAr))).toList(),
             onChanged: (v) { if (v != null) setState(() {
               _gov = v;
-              final list = DughryLocationStore.majorCities[v] ?? <String>[];
-              _area = list.isEmpty ? 'كل المنطقة' : list.first;
+              final list = DughryGeoCatalog.districtsForGovernorate(v);
+              _districtId = list.isEmpty ? '' : list.first.id;
+              _districtName = list.isEmpty ? '' : list.first.nameAr;
+              final localAreas = DughryGeoCatalog.shiyakhasForDistrict(_districtId);
+              _areaId = localAreas.isEmpty ? '' : localAreas.first.id;
+              _area = localAreas.isEmpty ? 'كل المنطقة' : localAreas.first.nameAr;
             }); },
           ),
           const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            value: areas.contains(_area) ? _area : (areas.isEmpty ? null : areas.first),
-            decoration: const InputDecoration(labelText: 'المدينة أو المنطقة'),
-            items: areas.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-            onChanged: (v) { if (v != null) setState(() => _area = v); },
-          ),
+          if (districts.isNotEmpty)
+            DropdownButtonFormField<String>(
+              value: districts.any((v) => v.id == _districtId) ? _districtId : districts.first.id,
+              decoration: const InputDecoration(labelText: 'المركز أو الحي / القسم'),
+              items: districts.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nameAr))).toList(),
+              onChanged: (v) { if (v != null) setState(() {
+                _districtId = v;
+                _districtName = DughryGeoCatalog.findDistrict(v)?.nameAr ?? '';
+                final localAreas = DughryGeoCatalog.shiyakhasForDistrict(v);
+                _areaId = localAreas.isEmpty ? '' : localAreas.first.id;
+                _area = localAreas.isEmpty ? _districtName : localAreas.first.nameAr;
+              }); },
+            )
+          else
+            const Text('لا توجد تقسيمات تفصيلية مسجلة لهذه المحافظة بعد.'),
+          const SizedBox(height: 10),
+          if (areas.isNotEmpty)
+            DropdownButtonFormField<String>(
+              value: areas.any((v) => v.id == _areaId) ? _areaId : areas.first.id,
+              decoration: const InputDecoration(labelText: 'القرية أو الشياخة أو المنطقة'),
+              items: areas.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nameAr))).toList(),
+              onChanged: (v) { if (v != null) setState(() {
+                _areaId = v;
+                _area = DughryGeoCatalog.shiyakhas.where((item) => item.id == v).first.nameAr;
+              }); },
+            )
+          else
+            DropdownButtonFormField<String>(
+              value: fallbackAreas.contains(_area) ? _area : (fallbackAreas.isEmpty ? null : fallbackAreas.first),
+              decoration: const InputDecoration(labelText: 'المدينة أو المنطقة'),
+              items: fallbackAreas.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) { if (v != null) setState(() => _area = v); },
+            ),
           const SizedBox(height: 12),
           OutlinedButton.icon(onPressed: _pickImages, icon: const Icon(Icons.photo_library_outlined),
             label: Text('اختيار صور متعددة (' + _images.length.toString() + ')')),
