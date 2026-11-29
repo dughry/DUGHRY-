@@ -3,7 +3,9 @@ part of dughry;
 enum RegistrationStatus {
   active('نشط ومفعل فوراً'),
   pendingAdmin('بانتظار موافقة الإدارة'),
-  rejected('مرفوض - يرجى مراجعة البيانات');
+  rejected('مرفوض - يرجى مراجعة البيانات'),
+  suspended('موقوف بواسطة الإدارة'),
+  removed('محذوف من العرض بواسطة الإدارة');
 
   final String labelAr;
   const RegistrationStatus(this.labelAr);
@@ -25,6 +27,7 @@ class RegistrationRequestRecord {
   final bool acceptedContract;
   final String? contractVersion;
   final DateTime? acceptedAt;
+  final String? adminNote;
 
   RegistrationRequestRecord({
     required this.id,
@@ -42,6 +45,7 @@ class RegistrationRequestRecord {
     this.acceptedContract = false,
     this.contractVersion,
     this.acceptedAt,
+    this.adminNote,
   }) : createdAt = createdAt ?? DateTime.now();
 }
 
@@ -64,7 +68,7 @@ class DughryPortalStore {
     }
   }
 
-  static void updateStatus(String id, RegistrationStatus newStatus) {
+  static void updateStatus(String id, RegistrationStatus newStatus, {String? adminNote}) {
     final idx = records.indexWhere((r) => r.id == id);
     if (idx != -1) {
       final old = records[idx];
@@ -84,7 +88,14 @@ class DughryPortalStore {
         acceptedContract: old.acceptedContract,
         contractVersion: old.contractVersion,
         acceptedAt: old.acceptedAt,
+        adminNote: adminNote == null || adminNote.isEmpty ? old.adminNote : adminNote,
       );
+      if (latestActiveSession?.id == id && newStatus != RegistrationStatus.active) {
+        latestActiveSession = null;
+      }
+      if (latestCustomerSession?.id == id && newStatus == RegistrationStatus.removed) {
+        latestCustomerSession = null;
+      }
     }
   }
 }
