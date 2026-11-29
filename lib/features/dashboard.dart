@@ -373,7 +373,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
             onChanged: (value) => setState(() => _searchQuery = value),
             decoration: InputDecoration(
               hintText: 'ابحث عن منتج أو خدمة أو قسم...',
-              hintStyle: const TextStyle(color: DughryColors.textMuted, fontSize: 13),
+              hintStyle: const TextStyle(color: DughryColors.textSecondary, fontSize: 13),
               prefixIcon: const Icon(Icons.search_rounded, color: DughryColors.silverBright),
               suffixIcon: _searchQuery.isEmpty
                   ? const Icon(Icons.tune_rounded, color: DughryColors.silverPrimary, size: 20)
