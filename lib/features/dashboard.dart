@@ -1749,6 +1749,7 @@ class _AdminPreviewPanel extends StatefulWidget {
 }
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
+  String _areaGovId = 'cairo';
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
     final imagePath = record.profileImagePath;
     final hasImage = imagePath != null && File(imagePath).existsSync();
@@ -1886,6 +1887,48 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   );
                 },
               ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
+              child: DropdownButtonFormField<String>(
+                value: _areaGovId,
+                dropdownColor: DughryColors.royalNavyCard,
+                decoration: const InputDecoration(
+                  labelText: 'اختر المحافظة لإدارة مراكزها ومناطقها',
+                  labelStyle: TextStyle(color: DughryColors.textSecondary),
+                  filled: true,
+                  fillColor: DughryColors.royalNavyCard,
+                ),
+                items: DughryLocationStore.governorates.map((gov) =>
+                  DropdownMenuItem(value: gov.id, child: Text(gov.nameAr))).toList(),
+                onChanged: (value) {
+                  if (value != null) setState(() => _areaGovId = value);
+                },
+              ),
+            ),
+            SizedBox(
+              height: 190,
+              child: Builder(builder: (context) {
+                final centers = DughryLocationStore.majorCities[_areaGovId] ??
+                    DughryLocationStore.governorates.firstWhere((g) => g.id == _areaGovId).availableCenters;
+                if (centers.isEmpty) {
+                  return const Center(child: Text('لا توجد مراكز مسجلة لهذه المحافظة حالياً', style: TextStyle(color: DughryColors.textSecondary)));
+                }
+                return ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  children: centers.map((center) => SwitchListTile(
+                    dense: true,
+                    activeColor: DughryColors.goldBright,
+                    title: Text(center, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                    subtitle: Text(DughryLocationStore.isCenterAvailable(_areaGovId, center) ? 'متاحة للعملاء' : 'مغلقة / قريباً', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    value: DughryLocationStore.isCenterAvailable(_areaGovId, center),
+                    onChanged: (enabled) async {
+                      await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
+                      if (mounted) setState(() {});
+                    },
+                  )).toList(),
+                );
+              }),
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
