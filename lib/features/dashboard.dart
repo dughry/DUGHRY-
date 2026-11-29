@@ -2039,6 +2039,125 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     }
   }
 
+  Future<void> _showPendingListingsDialog() async {
+    final pending = DughryMarketplaceStore.listings
+        .where((item) => item.status == MarketListingStatus.pending)
+        .toList();
+    if (pending.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا توجد إعلانات معلقة للمراجعة.')),
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('إعلانات السوق المعلقة',
+            style: TextStyle(color: DughryColors.silverBright)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: pending.length,
+            separatorBuilder: (_, __) => const Divider(color: Colors.white24),
+            itemBuilder: (context, index) {
+              final item = pending[index];
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(item.title,
+                    style: const TextStyle(color: DughryColors.textLight)),
+                subtitle: Text(
+                  '${item.sellerName} • ${item.governorateAr} • ${item.price.toStringAsFixed(0)} ج.م',
+                  style: const TextStyle(color: DughryColors.textSecondary),
+                ),
+                trailing: const Icon(Icons.chevron_left,
+                    color: DughryColors.silverBright),
+                onTap: () {
+                  Navigator.of(dialogContext).pop();
+                  _showListingReviewDialog(item);
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('إغلاق'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showListingReviewDialog(DughryMarketListing item) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: Text(item.title,
+            style: const TextStyle(color: DughryColors.silverBright)),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _applicantInfo('الوصف', item.description),
+              _applicantInfo('صاحب الإعلان', item.sellerName),
+              _applicantInfo('المحافظة', item.governorateAr),
+              _applicantInfo('السعر', '${item.price.toStringAsFixed(0)} ج.م'),
+              const Text(
+                'رقم هاتف البائع غير متاح في شاشة المراجعة الحالية.',
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('إغلاق'),
+          ),
+          TextButton(
+            onPressed: () async {
+              try {
+                await DughryMarketplaceStore.setStatus(
+                    item.id, MarketListingStatus.rejected);
+                if (mounted) setState(() {});
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              } catch (error) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('تعذر رفض الإعلان: $error')),
+                  );
+                }
+              }
+            },
+            child: const Text('رفض'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              try {
+                await DughryMarketplaceStore.setStatus(
+                    item.id, MarketListingStatus.approved);
+                if (mounted) setState(() {});
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              } catch (error) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('تعذر اعتماد الإعلان: $error')),
+                  );
+                }
+              }
+            },
+            child: const Text('اعتماد'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showPendingApplicantsDialog() async {
     final pending = DughryPortalStore.records
         .where((record) => record.status == RegistrationStatus.pendingAdmin)
@@ -2182,7 +2301,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   Row(children: [
                     _adminMetric('طلبات الانضمام', '${pending.length}', onTap: _showPendingApplicantsDialog),
                     const SizedBox(width: 6),
-                    _adminMetric('إعلانات معلقة', '${pendingListings.length}'),
+                    _adminMetric('إعلانات معلقة', '${pendingListings.length}', onTap: _showPendingListingsDialog),
                     const SizedBox(width: 6),
                     _adminMetric('طلبات العملاء', '${orders.length}'),
                   ]),
