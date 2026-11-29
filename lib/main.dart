@@ -23,11 +23,14 @@ part 'features/accounts.dart';
 part 'features/catalog.dart';
 part 'features/dashboard.dart';
 part 'features/location_picker.dart';
+part 'features/marketplace.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DughryLocationStore.restore();
   await DughryAppStateStore.restoreCommerceState();
+  await DughryPortalStore.restoreRecords();
+  await DughryMarketplaceStore.restore();
   await DughryAppStateStore.restoreCategoryVisibility();
   await DughryAppStateStore.restoreCategories();
   SystemChrome.setPreferredOrientations([
