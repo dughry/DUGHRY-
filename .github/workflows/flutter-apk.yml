@@ -2,8 +2,12 @@ name: Build DUGHRY Flutter APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "prototype-wow-preview", "gold-113-home-images-admin", "fix-build-125-cart-orders-search-images", "fix-build-126-profile-cart-reference", "fix-golden-128-logo-only" ]
   workflow_dispatch:
+
+concurrency:
+  group: dughry-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -32,16 +36,81 @@ jobs:
           flutter create --org com.dughry --project-name dughry --platforms=android .
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
-          sed -i 's/gradle-[0-9.]*-[a-z]*.zip/gradle-8.9-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          # Current Android plugins (location, image picker, shared preferences) require compileSdk 36.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
+          fi
+          sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          # Work around an Android Lint crash in image_picker_android during release builds.
+          if [ -f android/build.gradle.kts ]; then
+            cat >> android/build.gradle.kts <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
+          elif [ -f android/build.gradle ]; then
+            cat >> android/build.gradle <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
+          fi
+          # Keep the preview installable beside the existing DUGHRY app.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/com\\.dughry\\.dughry/com.dughry.dughry.preview/g' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/com\\.dughry\\.dughry/com.dughry.dughry.preview/g' android/app/build.gradle
+          fi
+          sed -i 's/android:label="dughry"/android:label="DUGHRY تجربة"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />#' android/app/src/main/AndroidManifest.xml
+
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build release APK
+      - name: Align Android plugin compile SDK versions
+        run: |
+          # Some Flutter plugins (notably geocoding_android) pin their own
+          # Android library compile SDK. Align cached plugin projects with app SDK 36.
+          find "$HOME/.pub-cache" -type f -name "build.gradle*" -print0 |
+          while IFS= read -r -d '' gradle_file; do
+            sed -i -E \
+              -e 's/compileSdkVersion[[:space:]]*=?[[:space:]]*[0-9]+/compileSdkVersion 36/g' \
+              -e 's/compileSdk[[:space:]]*=?[[:space:]]*[0-9]+/compileSdk = 36/g' \
+              "$gradle_file"
+          done
+          echo "Checking geocoding_android compile SDK:"
+          grep -R -n -E 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+' "$HOME/.pub-cache/hosted"/*/geocoding_android-*/android || true
+          if grep -R -n -E 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*33' "$HOME/.pub-cache/hosted"/*/geocoding_android-*/android; then
+            echo "ERROR: geocoding_android is still pinned to compileSdk 33"
+            exit 1
+          fi
+
+      - name: Format Dart sources
+        run: dart format lib
+
+      - name: Build full universal release APK
         run: flutter build apk --release
+
+      - name: Report APK size
+        run: ls -lh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dughry-release-apk
+          name: DUGHRY-preview-release-universal
           path: build/app/outputs/flutter-apk/app-release.apk

@@ -1,22 +1,39 @@
 library dughry;
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 // ignore: deprecated_member_use
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 part 'core/theme.dart';
 part 'core/location.dart';
+part 'core/geography.dart';
 part 'app/shell.dart';
 part 'features/accounts.dart';
 part 'features/catalog.dart';
+part 'features/commerce.dart';
 part 'features/dashboard.dart';
 part 'features/location_picker.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await DughryGeoCatalog.restore();
+  await DughryLocationStore.restore();
+  await DughryPortalStore.restore();
+  await DughryCommerceStore.restore();
+  await DughryAppStateStore.restoreCategories();
+  await DughryNotificationStore.restore();
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

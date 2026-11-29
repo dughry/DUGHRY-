@@ -1,54 +1,47 @@
-name: Build DUGHRY Android APK
+name: Validate DUGHRY Feature Branch
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - feature/complete-marketplace-admin-services
     paths:
       - 'lib/**'
+      - 'test/**'
       - 'pubspec.yaml'
-      - '.github/workflows/android-apk.yml'
+      - '.github/workflows/feature-validation.yml'
 
 permissions:
   contents: read
 
 jobs:
-  build-debug-apk:
+  validate-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - name: Checkout repository
+      - name: Checkout feature branch
         uses: actions/checkout@v4
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.dughry --project-name dughry .
-
-      - name: Get Flutter packages
+      - name: Get packages
         run: flutter pub get
-
-      - name: Check Dart formatting
-        run: dart format --output=none lib test
-
-      - name: Analyze Flutter code
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
         run: flutter analyze --no-fatal-infos
-
       - name: Run tests
         run: flutter test
-
-      - name: Build installable debug APK
+      - name: Build debug APK
         run: flutter build apk --debug
-
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-debug-APK
+          name: DUGHRY-feature-debug-APK
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14

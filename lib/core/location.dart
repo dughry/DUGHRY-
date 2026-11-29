@@ -229,12 +229,115 @@ class DughryLocationStore {
     ),
   ];
 
+
+  static const Map<String, List<String>> majorCities = {
+    'cairo': ['مدينة نصر','مصر الجديدة','المعادي','حلوان','شبرا','عين شمس','المطرية','التجمع الخامس','الشروق','بدر','وسط البلد','الزمالك','المقطم','المرج','السلام'],
+    'giza': ['الدقي','العجوزة','المهندسين','الهرم','فيصل','بولاق الدكرور','إمبابة','الوراق','6 أكتوبر','الشيخ زايد','الحوامدية','البدرشين','الصف','أطفيح','أوسيم','كرداسة','أبو النمرس'],
+    'alexandria': ['المنتزه','شرق','وسط','غرب','الجمرك','العجمي','العامرية','برج العرب','سيدي جابر','سموحة','محرم بك','العصافرة','ميامي'],
+    'qalyubia': ['بنها','شبرا الخيمة','قليوب','القناطر الخيرية','الخانكة','كفر شكر','طوخ','قها','شبين القناطر','الخصوص','العبور'],
+    'sharqia': ['الزقازيق','بلبيس','منيا القمح','فاقوس','أبو كبير','الحسينية','ديرب نجم','ههيا','أبو حماد','الإبراهيمية','كفر صقر','أولاد صقر','مشتول السوق','الصالحية الجديدة'],
+    'dakahlia': ['المنصورة','طلخا','ميت غمر','دكرنس','أجا','السنبلاوين','منية النصر','بلقاس','شربين','نبروه','الجمالية','تمي الأمديد','بني عبيد','ميت سلسيل','المطرية'],
+    'gharbia': ['طنطا','المحلة الكبرى','كفر الزيات','زفتى','سمنود','قطور','بسيون','السنطة'],
+    'monufia': ['شبين الكوم','منوف','السادات','أشمون','قويسنا','تلا','بركة السبع','الباجور','الشهداء','سرس الليان'],
+    'beheira': ['دمنهور','كفر الدوار','رشيد','إدكو','أبو حمص','أبو المطامير','الدلنجات','المحمودية','حوش عيسى','شبراخيت','إيتاي البارود','كوم حمادة','بدر','وادي النطرون'],
+    'kafr_el_sheikh': ['كفر الشيخ','دسوق','فوه','مطوبس','بلطيم','الحامول','بيلا','سيدي سالم','قلين','الرياض','سيدي غازي','برج البرلس'],
+    'damietta': ['دمياط','دمياط الجديدة','فارسكور','الزرقا','كفر سعد','كفر البطيخ','رأس البر','عزبة البرج'],
+    'port_said': ['بورفؤاد','حي الشرق','حي العرب','حي المناخ','حي الضواحي','حي الزهور','حي الجنوب','حي الغرب'],
+    'ismailia': ['الإسماعيلية','فايد','القنطرة شرق','القنطرة غرب','التل الكبير','أبو صوير','القصاصين الجديدة'],
+    'suez': ['حي السويس','الأربعين','عتاقة','فيصل','الجناين'],
+    'north_sinai': ['العريش','بئر العبد','الشيخ زويد','رفح','الحسنة','نخل'],
+    'south_sinai': ['الطور','شرم الشيخ','دهب','نويبع','طابا','سانت كاترين','أبو رديس','أبو زنيمة','رأس سدر'],
+    'new_valley': ['الخارجة','الداخلة','الفرافرة','باريس','بلاط'],
+    'matrouh': ['مرسى مطروح','الحمام','العلمين','الضبعة','سيدي براني','النجيلة','السلوم','سيوة'],
+    'fayoum': ['الفيوم','سنورس','إطسا','طامية','أبشواي','يوسف الصديق'],
+    'beni_suef': ['بني سويف','الواسطى','ناصر','إهناسيا','ببا','سمسطا','الفشن'],
+    'minya': ['مغاغة','بني مزار','مطاي','سمالوط','المنيا','أبو قرقاص','ملوي','دير مواس','العدوة'],
+    'assiut': ['أسيوط','ديروط','القوصية','منفلوط','أبنوب','الفتح','ساحل سليم','البداري','صدفا','الغنايم','أبو تيج'],
+    'sohag': ['سوهاج','أخميم','ساقلته','المراغة','طهطا','طما','جرجا','البلينا','المنشأة','دار السلام'],
+    'qena': ['قنا','نجع حمادي','دشنا','أبو تشت','فرشوط','قفط','قوص','نقادة','الوقف'],
+    'luxor': ['الأقصر','القرنة','الزينية','البياضية','الطود','أرمنت','إسنا'],
+    'aswan': ['أسوان','دراو','كوم أمبو','نصر النوبة','إدفو','أبو سمبل'],
+    'red_sea': ['الغردقة','رأس غارب','سفاجا','القصير','مرسى علم','الشلاتين','حلايب']
+  };
+
   static String selectedGovernorateId = 'cairo';
   static String selectedCenter = 'مدينة نصر';
   // اختيار المنطقة لا يعني أن GPS تم تشغيله أو التحقق منه.
   static bool isGpsSynced = false;
+  static double? currentLatitude;
+  static double? currentLongitude;
+  static String currentAddress = '';
+  static final Map<String, bool> availabilityOverrides = {};
+  static final Map<String, bool> areaAvailabilityOverrides = {};
 
-  static bool get isCurrentAreaAvailable => currentGovernorate.isAvailable || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
+  static bool isGovernorateAvailable(GovernorateItem gov) =>
+      availabilityOverrides[gov.id] ?? gov.isAvailable;
+
+  static String _canonicalAreaName(String areaName) =>
+      areaName.replaceFirst(RegExp(r'^مركز\s+'), '').trim();
+
+  static bool isAreaAvailable(String governorateId, String areaName) {
+    final canonicalArea = _canonicalAreaName(areaName);
+    final key = governorateId + '::' + canonicalArea;
+    final override = areaAvailabilityOverrides[key];
+    if (override != null) return override;
+    if (governorateId == 'cairo' || governorateId == 'giza') return true;
+    if (governorateId == 'minya' &&
+        canonicalArea.contains('العدوة')) return true;
+    return false;
+  }
+
+  static Future<void> setAreaAvailability(
+      String governorateId, String areaName, bool enabled) async {
+    final canonicalArea = _canonicalAreaName(areaName);
+    final key = governorateId + '::' + canonicalArea;
+    areaAvailabilityOverrides[key] = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('area_enabled_' + governorateId + '::' + canonicalArea, enabled);
+  }
+
+  static Future<void> setGovernorateAvailability(String id, bool enabled) async {
+    availabilityOverrides[id] = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('governorate_enabled_$id', enabled);
+  }
+
+  static Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    selectedGovernorateId = prefs.getString('location_governorate') ?? selectedGovernorateId;
+    selectedCenter = prefs.getString('location_center') ?? selectedCenter;
+    currentLatitude = prefs.getDouble('location_latitude');
+    currentLongitude = prefs.getDouble('location_longitude');
+    currentAddress = prefs.getString('location_address') ?? '';
+    isGpsSynced = currentLatitude != null && currentLongitude != null;
+    for (final gov in governorates) {
+      final saved = prefs.getBool('governorate_enabled_${gov.id}');
+      if (saved != null) availabilityOverrides[gov.id] = saved;
+    }
+    for (final key in prefs.getKeys().where((key) => key.startsWith('area_enabled_'))) {
+      final value = prefs.getBool(key);
+      if (value == null) continue;
+      final encoded = key.substring('area_enabled_'.length);
+      final splitAt = encoded.indexOf('::');
+      if (splitAt <= 0) continue;
+      final govId = encoded.substring(0, splitAt);
+      final areaName = encoded.substring(splitAt + 2);
+      areaAvailabilityOverrides[govId + '::' + areaName] = value;
+    }
+  }
+
+  static Future<void> persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('location_governorate', selectedGovernorateId);
+    await prefs.setString('location_center', selectedCenter);
+    if (currentLatitude != null) await prefs.setDouble('location_latitude', currentLatitude!);
+    if (currentLongitude != null) await prefs.setDouble('location_longitude', currentLongitude!);
+    await prefs.setString('location_address', currentAddress);
+  }
+
+  static bool get isCurrentAreaAvailable =>
+      isGovernorateAvailable(currentGovernorate) && isAreaAvailable(selectedGovernorateId, selectedCenter) ||
+      (currentGovernorate.id == 'minya' && isAreaAvailable(selectedGovernorateId, selectedCenter));
 
   static GovernorateItem get currentGovernorate {
     return governorates.firstWhere(
