@@ -431,46 +431,81 @@ class _HomeTabViewState extends State<_HomeTabView> {
                   onTap: () => widget.onSelectCategory(cat.id),
                   borderRadius: BorderRadius.circular(14),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: const EdgeInsets.fromLTRB(3, 8, 3, 7),
+                    duration: const Duration(milliseconds: 240),
+                    padding: const EdgeInsets.fromLTRB(3, 7, 3, 7),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? DughryColors.royalNavySurface
-                          : DughryColors.royalNavyCard,
-                      borderRadius: BorderRadius.circular(14),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: isSelected
+                            ? [
+                                DughryColors.royalNavySurface,
+                                DughryColors.royalNavyDeep,
+                              ]
+                            : [
+                                DughryColors.royalNavyCard,
+                                DughryColors.royalNavyDeep,
+                              ],
+                      ),
+                      borderRadius: BorderRadius.circular(15),
                       border: Border.all(
                         color: isSelected
-                            ? DughryColors.silverPrimary
-                            : DughryColors.silverPrimary.withValues(alpha: 0.28),
+                            ? DughryColors.silverBright
+                            : DughryColors.silverPrimary.withValues(alpha: 0.42),
+                        width: isSelected ? 1.35 : 0.9,
                       ),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x22000000),
-                          blurRadius: 7,
-                          offset: Offset(0, 3),
+                          color: Colors.black.withValues(alpha: 0.20),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
+                        if (isSelected)
+                          BoxShadow(
+                            color: DughryColors.silverPrimary
+                                .withValues(alpha: 0.13),
+                            blurRadius: 10,
+                            spreadRadius: 1,
+                          ),
                       ],
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Stack(
                       children: [
-                        AnimatedCategoryIcon(
-                          category: cat,
-                          size: 47,
-                          phase: index,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          cat.titleAr,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: DughryColors.textLight,
-                            fontSize: 9.5,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
+                        Positioned(
+                          top: 2,
+                          right: 4,
+                          child: Icon(
+                            Icons.auto_awesome_rounded,
+                            size: 10,
+                            color: DughryColors.silverBright
+                                .withValues(alpha: 0.48),
                           ),
+                        ),
+                        Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedCategoryIcon(
+                              category: cat,
+                              size: 49,
+                              phase: index,
+                            ),
+                            const SizedBox(height: 7),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 1),
+                              child: Text(
+                                cat.titleAr,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: DughryColors.textLight,
+                                  fontSize: 9.5,
+                                  height: 1.18,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -926,31 +961,61 @@ class _AnimatedCategoryIconState extends State<AnimatedCategoryIcon>
       child: Container(
         width: widget.size,
         height: widget.size,
+        padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white,
-          border: Border.all(
-            color: DughryColors.silverPrimary.withValues(alpha: 0.85),
-            width: 1.2,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              DughryColors.silverBright,
+              DughryColors.silverPrimary,
+              Color(0xFF8A929D),
+            ],
           ),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color(0x33000000),
-              blurRadius: 9,
-              offset: Offset(0, 5),
+              color: widget.category.accentColor.withValues(alpha: 0.22),
+              blurRadius: 10,
+              spreadRadius: 1,
             ),
-            BoxShadow(
-              color: Color(0x66FFFFFF),
-              blurRadius: 3,
-              offset: Offset(-2, -2),
+            const BoxShadow(
+              color: Color(0x44000000),
+              blurRadius: 8,
+              offset: Offset(0, 4),
             ),
           ],
         ),
-        child: Center(
-          child: Icon(
-            widget.category.icon,
-            color: widget.category.accentColor,
-            size: widget.size * 0.43,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white,
+                const Color(0xFFF0F2F5),
+                widget.category.accentColor.withValues(alpha: 0.10),
+              ],
+            ),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.92),
+              width: 1,
+            ),
+          ),
+          child: Center(
+            child: Icon(
+              widget.category.icon,
+              color: widget.category.accentColor,
+              size: widget.size * 0.44,
+              shadows: const [
+                Shadow(
+                  color: Color(0x22000000),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
           ),
         ),
       ),
