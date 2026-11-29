@@ -724,7 +724,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
                 leading: Icon(item.isRead ? Icons.notifications_none : Icons.notifications_active,
                   color: item.isRead ? DughryColors.silverMuted : DughryColors.goldBright),
                 title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(item.body + '\\n' + item.createdAt.toString()),
+                subtitle: Text(item.body + '\n' + item.createdAt.toString()),
                 onTap: () async {
                   await DughryNotificationStore.markRead(item.id, widget.userId);
                   if (mounted) setState(() {});
