@@ -1712,6 +1712,22 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        OutlinedButton.icon(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: DughryColors.royalNavyDeep,
+            builder: (_) => const _AdminPreviewPanel(),
+          ),
+          icon: const Icon(Icons.admin_panel_settings_rounded),
+          label: const Text('معاينة لوحة الإدارة'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: DughryColors.goldBright,
+            side: const BorderSide(color: DughryColors.goldPrimary),
+            padding: const EdgeInsets.symmetric(vertical: 13),
+          ),
+        ),
+        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
@@ -1841,4 +1857,110 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
       ],
     );
   }
+}
+
+class _AdminPreviewPanel extends StatefulWidget {
+  const _AdminPreviewPanel();
+
+  @override
+  State<_AdminPreviewPanel> createState() => _AdminPreviewPanelState();
+}
+
+class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
+  @override
+  Widget build(BuildContext context) {
+    final records = DughryPortalStore.records;
+    final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
+    final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
+    final technicians = records.where((r) => r.role == UserRoleType.technician).length;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * .88,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  const Icon(Icons.admin_panel_settings_rounded, color: DughryColors.goldBright, size: 28),
+                  const SizedBox(width: 10),
+                  const Expanded(child: Text('لوحة إدارة دوجري', style: TextStyle(color: DughryColors.silverBright, fontSize: 18, fontWeight: FontWeight.w900))),
+                  IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, color: Colors.white)),
+                ],
+              ),
+            ),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: const Color(0xFF493967).withValues(alpha: .35), borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55))),
+              child: const Text('معاينة تشغيلية محلية: الطلبات المعروضة محفوظة على هذا الجهاز فقط. يلزم ربط خادم ومصادقة مدير قبل اعتمادها كإدارة فعلية.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  _adminMetric('طلبات المراجعة', '${pending.length}'),
+                  const SizedBox(width: 8),
+                  _adminMetric('التجار', '${merchants}'),
+                  const SizedBox(width: 8),
+                  _adminMetric('الفنيون', '${technicians}'),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 18),
+              child: Align(alignment: Alignment.centerRight, child: Text('طلبات الانضمام', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 15))),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: pending.isEmpty
+                  ? const Center(child: Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary)))
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: pending.length,
+                      itemBuilder: (context, index) {
+                        final record = pending[index];
+                        return Card(
+                          color: DughryColors.royalNavyCard,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 4),
+                                Text('${record.role.labelAr} • ${record.phone}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                                Text('${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(child: FilledButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); }, child: const Text('قبول'))),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: OutlinedButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.rejected); setState(() {}); }, child: const Text('رفض'))),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _adminMetric(String title, String value) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
+      decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.borderSubtle)),
+      child: Column(children: [
+        Text(value, style: const TextStyle(color: DughryColors.goldBright, fontSize: 21, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(title, textAlign: TextAlign.center, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+      ]),
+    ),
+  );
 }
