@@ -68,11 +68,7 @@ class _DughryHomeShowcaseState extends State<_DughryHomeShowcase> {
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          SizedBox(
-            width: double.infinity,
-            height: 148,
-            child: const _DughryAtlasCrop(left: 0, top: 0, sourceWidth: 240, sourceHeight: 79),
-          ),
+          const _DughryAtlasCrop(left: 0, top: 0, sourceWidth: 240, sourceHeight: 79),
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: Container(
