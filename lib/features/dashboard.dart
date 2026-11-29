@@ -337,9 +337,13 @@ class _HomeTabViewState extends State<_HomeTabView> {
                       ),
                       const Expanded(
                         child: Center(
-                          child: _DughryReferenceImage(
-                            assetPath: 'assets/images/ref_logo.b64',
-                            fit: BoxFit.contain,
+                          child: SizedBox(
+                            width: 180,
+                            height: 56,
+                            child: _DughryReferenceImage(
+                              assetPath: 'assets/images/ref_logo.b64',
+                              fit: BoxFit.contain,
+                            ),
                           ),
                         ),
                       ),
@@ -783,7 +787,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 158,
+          height: 124,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _titles.length,
@@ -793,7 +797,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Container(
                   clipBehavior: Clip.antiAlias,
-                  padding: const EdgeInsets.all(15),
+                  padding: EdgeInsets.zero,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(23),
                     gradient: LinearGradient(
@@ -819,7 +823,6 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                   child: Stack(
                     children: [
                       Positioned.fill(child: _DughryReferenceImage(assetPath: 'assets/images/ref_ad.b64', fit: BoxFit.cover)),
-                      const SizedBox.expand(),
                     ],
                   ),
                 ),
