@@ -2,7 +2,7 @@ name: Build DUGHRY Flutter APK
 
 on:
   push:
-    branches: [ "main", "prototype-wow-preview", "gold-113-home-images-admin" ]
+    branches: [ "main", "prototype-wow-preview", "gold-113-home-images-admin", "fix-build-125-cart-orders-search-images" ]
   workflow_dispatch:
 
 concurrency:
