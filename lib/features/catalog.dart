@@ -75,7 +75,7 @@ class DughryOrderRecord {
 }
 
 class DughryAppStateStore {
-  static const List<DughryCategoryItem> categories = [
+  static final List<DughryCategoryItem> categories = [
     DughryCategoryItem(
       id: 'restaurants',
       titleAr: 'مطاعم',
@@ -147,6 +147,27 @@ class DughryAppStateStore {
       groupType: 'سوق مفتوح',
     ),
   ];
+
+  static final Set<String> hiddenCategoryIds = {};
+
+  static bool isCategoryVisible(String id) => !hiddenCategoryIds.contains(id);
+
+  static Future<void> setCategoryVisibility(String id, bool visible) async {
+    if (visible) {
+      hiddenCategoryIds.remove(id);
+    } else {
+      hiddenCategoryIds.add(id);
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('hidden_category_ids', hiddenCategoryIds.toList());
+  }
+
+  static Future<void> restoreCategoryVisibility() async {
+    final prefs = await SharedPreferences.getInstance();
+    hiddenCategoryIds
+      ..clear()
+      ..addAll(prefs.getStringList('hidden_category_ids') ?? const []);
+  }
 
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
