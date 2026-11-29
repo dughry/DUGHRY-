@@ -43,52 +43,85 @@ class RegistrationRequestRecord {
     this.contractVersion,
     this.acceptedAt,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'role': role.name, 'fullName': fullName, 'phone': phone,
+    'governorateAr': governorateAr, 'addressOrCenter': addressOrCenter,
+    'primaryDetail': primaryDetail, 'secondaryDetail': secondaryDetail,
+    'gracePeriodDays': gracePeriodDays, 'status': status.name,
+    'createdAt': createdAt.toIso8601String(), 'profileImagePath': profileImagePath,
+    'acceptedContract': acceptedContract, 'contractVersion': contractVersion,
+    'acceptedAt': acceptedAt?.toIso8601String(),
+  };
+
+  factory RegistrationRequestRecord.fromJson(Map<String, dynamic> json) =>
+      RegistrationRequestRecord(
+        id: json['id'] as String,
+        role: UserRoleType.values.firstWhere((v) => v.name == json['role'], orElse: () => UserRoleType.customer),
+        fullName: json['fullName'] as String? ?? '',
+        phone: json['phone'] as String? ?? '',
+        governorateAr: json['governorateAr'] as String? ?? '',
+        addressOrCenter: json['addressOrCenter'] as String? ?? '',
+        primaryDetail: json['primaryDetail'] as String? ?? '',
+        secondaryDetail: json['secondaryDetail'] as String? ?? '',
+        gracePeriodDays: json['gracePeriodDays'] as int? ?? 0,
+        status: RegistrationStatus.values.firstWhere((v) => v.name == json['status'], orElse: () => RegistrationStatus.pendingAdmin),
+        createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+        profileImagePath: json['profileImagePath'] as String?,
+        acceptedContract: json['acceptedContract'] as bool? ?? false,
+        contractVersion: json['contractVersion'] as String?,
+        acceptedAt: DateTime.tryParse(json['acceptedAt'] as String? ?? ''),
+      );
 }
 
 class DughryPortalStore {
+  static const _storageKey = 'dughry_registration_records_v1';
   static final List<RegistrationRequestRecord> records = [];
-
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
-  // لا توجد كلمات مرور تجريبية مضمنة؛ يجب ربط الإدارة بمصادقة خادمية آمنة.
+  // Local prototype only. Real administrator authentication must be server-backed.
 
-  static bool verifyAdminPasscode(String input) {
-    return false; // لوحة الإدارة مقفولة حتى تنفيذ المصادقة الآمنة على الخادم.
+  static bool verifyAdminPasscode(String input) => false;
+
+  static Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = jsonDecode(prefs.getString(_storageKey) ?? '[]') as List;
+    records
+      ..clear()
+      ..addAll(raw.map((v) => RegistrationRequestRecord.fromJson(Map<String, dynamic>.from(v as Map))));
+    latestActiveSession = records.isEmpty ? null : records.first;
+    latestCustomerSession = records.where((v) => v.role == UserRoleType.customer).firstOrNull;
   }
 
-  static void addRequest(RegistrationRequestRecord record) {
+  static Future<void> persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_storageKey, jsonEncode(records.map((v) => v.toJson()).toList()));
+  }
+
+  static Future<void> addRequest(RegistrationRequestRecord record) async {
     records.insert(0, record);
     latestActiveSession = record;
-    if (record.role == UserRoleType.customer) {
-      latestCustomerSession = record;
-    }
+    if (record.role == UserRoleType.customer) latestCustomerSession = record;
+    await persist();
   }
 
-  static void updateStatus(String id, RegistrationStatus newStatus) {
+  static Future<void> updateStatus(String id, RegistrationStatus newStatus) async {
     final idx = records.indexWhere((r) => r.id == id);
-    if (idx != -1) {
-      final old = records[idx];
-      final updated = RegistrationRequestRecord(
-        id: old.id,
-        role: old.role,
-        fullName: old.fullName,
-        phone: old.phone,
-        governorateAr: old.governorateAr,
-        addressOrCenter: old.addressOrCenter,
-        primaryDetail: old.primaryDetail,
-        secondaryDetail: old.secondaryDetail,
-        gracePeriodDays: old.gracePeriodDays,
-        status: newStatus,
-        createdAt: old.createdAt,
-        profileImagePath: old.profileImagePath,
-        acceptedContract: old.acceptedContract,
-        contractVersion: old.contractVersion,
-        acceptedAt: old.acceptedAt,
-      );
-      records[idx] = updated;
-      if (latestActiveSession?.id == id) latestActiveSession = updated;
-      if (latestCustomerSession?.id == id) latestCustomerSession = updated;
-    }
+    if (idx == -1) return;
+    final old = records[idx];
+    final updated = RegistrationRequestRecord(
+      id: old.id, role: old.role, fullName: old.fullName, phone: old.phone,
+      governorateAr: old.governorateAr, addressOrCenter: old.addressOrCenter,
+      primaryDetail: old.primaryDetail, secondaryDetail: old.secondaryDetail,
+      gracePeriodDays: old.gracePeriodDays, status: newStatus,
+      createdAt: old.createdAt, profileImagePath: old.profileImagePath,
+      acceptedContract: old.acceptedContract, contractVersion: old.contractVersion,
+      acceptedAt: old.acceptedAt,
+    );
+    records[idx] = updated;
+    if (latestActiveSession?.id == id) latestActiveSession = updated;
+    if (latestCustomerSession?.id == id) latestCustomerSession = updated;
+    await persist();
   }
 }
 
@@ -188,7 +221,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     }
   }
 
-  void _submitForm() {
+  Future<void> _submitForm() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final isCustomer = widget.role == UserRoleType.customer;
@@ -244,7 +277,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       acceptedAt: isCustomer ? null : DateTime.now(),
     );
 
-    DughryPortalStore.addRequest(record);
+    await DughryPortalStore.addRequest(record);
     widget.onSubmitted();
 
     ScaffoldMessenger.of(context).showSnackBar(
