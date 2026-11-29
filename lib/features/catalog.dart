@@ -288,6 +288,7 @@ class DughryAppStateStore {
 
   static DughryOrderRecord? checkoutCart(String locationLabel) {
     if (cartItems.isEmpty) return null;
+    if (!DughryLocationStore.isCurrentAreaAvailable) return null;
     final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
     if (cartItems.any((entry) => entry.product.governorateAr != selectedGovernorate)) {
       return null;
