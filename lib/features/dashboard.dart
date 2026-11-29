@@ -218,57 +218,125 @@ class _HomeTabViewState extends State<_HomeTabView> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: DughryColors.silverGradient,
-                boxShadow: [
-                  BoxShadow(
-                    color: DughryColors.silverPrimary.withValues(alpha: 0.18),
-                    blurRadius: 14,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.storefront_rounded,
-                color: DughryColors.royalNavyDeep,
-                size: 25,
-              ),
+        Container(
+          height: 154,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Color(0xFF173B68),
+                DughryColors.royalNavyDeep,
+                Color(0xFF101D35),
+              ],
             ),
-            const SizedBox(width: 11),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            border: Border.all(
+              color: DughryColors.silverPrimary.withValues(alpha: 0.62),
+              width: 1.2,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x44000000),
+                blurRadius: 18,
+                offset: Offset(0, 7),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                left: -8,
+                bottom: -24,
+                child: Icon(
+                  Icons.landscape_rounded,
+                  size: 132,
+                  color: DughryColors.silverBright.withValues(alpha: 0.10),
+                ),
+              ),
+              Positioned(
+                right: 4,
+                bottom: -13,
+                child: Icon(
+                  Icons.location_city_rounded,
+                  size: 105,
+                  color: DughryColors.silverBright.withValues(alpha: 0.12),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'دوجري | DUGHRY',
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.diamond_rounded,
+                        color: DughryColors.silverPrimary,
+                        size: 23,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'دوجري | DUGHRY',
+                          style: TextStyle(
+                            color: DughryColors.silverBright,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: DughryColors.silverPrimary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: DughryColors.silverPrimary.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: const Text(
+                          'مصر',
+                          style: TextStyle(
+                            color: DughryColors.silverBright,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  const Text(
+                    'كل احتياجاتك في مكان واحد',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: DughryColors.silverBright,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  Text(
-                    'كل احتياجاتك في مكان واحد',
-                    style: TextStyle(
-                      color: DughryColors.textSecondary,
-                      fontSize: 11,
-                    ),
+                  const SizedBox(height: 5),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.account_balance_rounded,
+                          size: 22, color: DughryColors.silverPrimary),
+                      const SizedBox(width: 12),
+                      Icon(Icons.landscape_rounded,
+                          size: 27, color: DughryColors.silverBright),
+                      const SizedBox(width: 12),
+                      Icon(Icons.location_city_rounded,
+                          size: 25, color: DughryColors.silverPrimary),
+                    ],
                   ),
                 ],
               ),
-            ),
-            const Icon(
-              Icons.auto_awesome_rounded,
-              color: DughryColors.silverPrimary,
-              size: 23,
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 14),
         TextField(
@@ -327,50 +395,88 @@ class _HomeTabViewState extends State<_HomeTabView> {
           ),
         ),
         const SizedBox(height: 10),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: DughryAppStateStore.categories.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.45,
-          ),
-          itemBuilder: (_, index) {
-            final cat = DughryAppStateStore.categories[index];
-            final isSelected = widget.selectedCategoryId == cat.id;
-            return InkWell(
-              onTap: () => widget.onSelectCategory(cat.id),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: isSelected ? DughryColors.royalNavySurface : DughryColors.royalNavyCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isSelected ? DughryColors.silverPrimary : DughryColors.borderSubtle,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    AnimatedCategoryIcon(category: cat, size: 42, phase: index),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        cat.titleAr,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: DughryColors.textLight,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+        Builder(
+          builder: (context) {
+            const homeOrder = [
+              'hotels',
+              'doctor_booking',
+              'transport',
+              'home_tools',
+              'technicians',
+              'spare_parts',
+              'electrical_appliances',
+              'clothing',
+              'restaurants',
+              'open_market',
+            ];
+            final homeCategories = homeOrder
+                .map((id) => DughryAppStateStore.categories.firstWhere(
+                      (category) => category.id == id,
+                    ))
+                .toList();
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: homeCategories.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 5,
+                mainAxisSpacing: 9,
+                crossAxisSpacing: 7,
+                childAspectRatio: 0.76,
               ),
+              itemBuilder: (_, index) {
+                final cat = homeCategories[index];
+                final isSelected = widget.selectedCategoryId == cat.id;
+                return InkWell(
+                  onTap: () => widget.onSelectCategory(cat.id),
+                  borderRadius: BorderRadius.circular(14),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.fromLTRB(3, 8, 3, 7),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? DughryColors.royalNavySurface
+                          : DughryColors.royalNavyCard,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isSelected
+                            ? DughryColors.silverPrimary
+                            : DughryColors.silverPrimary.withValues(alpha: 0.28),
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x22000000),
+                          blurRadius: 7,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AnimatedCategoryIcon(
+                          category: cat,
+                          size: 47,
+                          phase: index,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          cat.titleAr,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: DughryColors.textLight,
+                            fontSize: 9.5,
+                            height: 1.15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             );
           },
         ),
