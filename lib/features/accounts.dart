@@ -173,6 +173,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _secondaryCtrl = TextEditingController();
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
+  String _selectedCenter = '';
   String _merchantCategory = 'مواد غذائية وسوبر ماركت';
   int _graceDays = 15;
   int _experienceYears = 3;
@@ -208,7 +209,14 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   @override
   void initState() {
     super.initState();
-    _addressCtrl.text = DughryLocationStore.selectedCenter;
+    final initialGov = DughryLocationStore.governorates.firstWhere(
+      (gov) => gov.nameAr == _selectedGov,
+      orElse: () => DughryLocationStore.governorates.first,
+    );
+    final initialAreas = DughryLocationStore.areasForGovernorate(initialGov.id);
+    _selectedCenter = initialAreas.contains(DughryLocationStore.selectedCenter)
+        ? DughryLocationStore.selectedCenter
+        : (initialAreas.isNotEmpty ? initialAreas.first : '');
     if (widget.role == UserRoleType.doctor) {
       _activityOrSpecCtrl.text = _medicalSpecialties.first;
     } else if (widget.role == UserRoleType.technician) {
@@ -277,7 +285,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           ? 'قيد نقابة الأطباء'
           : _secondaryCtrl.text.trim(),
       UserRoleType.technician =>
-        'خبرة $_experienceYears سنوات - ${_secondaryCtrl.text.trim().isEmpty ? _addressCtrl.text.trim() : _secondaryCtrl.text.trim()}',
+        'خبرة $_experienceYears سنوات - ${_secondaryCtrl.text.trim().isEmpty ? _selectedCenter : _secondaryCtrl.text.trim()}',
       UserRoleType.customer => _secondaryCtrl.text.trim(),
       UserRoleType.admin => _secondaryCtrl.text.trim(),
     };
@@ -288,7 +296,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       fullName: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
       governorateAr: _selectedGov,
-      addressOrCenter: _addressCtrl.text.trim(),
+      addressOrCenter: '$_selectedCenter${_addressCtrl.text.trim().isEmpty ? '' : ' - ${_addressCtrl.text.trim()}'}',
       primaryDetail: primaryDetail,
       secondaryDetail: secondaryDetail,
       gracePeriodDays: widget.role == UserRoleType.merchant ? _graceDays : 0,
@@ -443,19 +451,52 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                 .toList(),
             onChanged: (val) {
-              if (val != null) setState(() => _selectedGov = val);
+              if (val != null) {
+                final selected = DughryLocationStore.governorates.firstWhere(
+                  (gov) => gov.nameAr == val,
+                  orElse: () => DughryLocationStore.governorates.first,
+                );
+                final areas = DughryLocationStore.areasForGovernorate(selected.id);
+                setState(() {
+                  _selectedGov = val;
+                  _selectedCenter = areas.isNotEmpty ? areas.first : '';
+                });
+              }
             },
           ),
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final selected = DughryLocationStore.governorates.firstWhere(
+              (gov) => gov.nameAr == _selectedGov,
+              orElse: () => DughryLocationStore.governorates.first,
+            );
+            final areas = DughryLocationStore.areasForGovernorate(selected.id);
+            return DropdownButtonFormField<String>(
+              value: areas.contains(_selectedCenter) ? _selectedCenter : null,
+              dropdownColor: DughryColors.royalNavyCard,
+              decoration: const InputDecoration(
+                labelText: 'اختر المركز أو المدينة',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+              items: areas.map((area) =>
+                DropdownMenuItem(value: area, child: Text(area))).toList(),
+              onChanged: areas.isEmpty ? null : (value) {
+                if (value != null) setState(() => _selectedCenter = value);
+              },
+              validator: (value) =>
+                value == null || value.isEmpty ? 'اختر المركز أو المدينة' : null,
+            );
+          }),
           const SizedBox(height: 10),
           TextFormField(
             controller: _addressCtrl,
             decoration: const InputDecoration(
-              labelText: 'المركز أو العنوان التفصيلي',
+              labelText: 'العنوان التفصيلي (اختياري)',
+              hintText: 'اسم الشارع ورقم العقار وأي علامة مميزة',
               filled: true,
               fillColor: DughryColors.royalNavyCard,
             ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'يرجى إدخال العنوان' : null,
           ),
           if (widget.role == UserRoleType.merchant) ...[
             const SizedBox(height: 10),
