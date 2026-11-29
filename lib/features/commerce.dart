@@ -216,7 +216,7 @@ class _DughryMyContentScreenState extends State<DughryMyContentScreen> {
     final items = DughryCommerceStore.ownedBy(widget.ownerId)
         .where((v) => v.kind == widget.kind).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(_title)),
+      appBar: AppBar(title: Text(_title), actions: [IconButton(tooltip: 'طلبات العملاء', icon: const Icon(Icons.receipt_long_rounded), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DughryManagedOrdersScreen(userId: widget.ownerId, sellerMode: true))))]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(), icon: const Icon(Icons.add),
         label: const Text('إضافة جديد'),
@@ -304,7 +304,7 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
         ['technicians', 'doctor_booking', 'transport'].contains(v.id)).toList();
     }
     return DughryAppStateStore.categories.where((v) =>
-      !['open_market', 'technicians', 'doctor_booking', 'transport', 'hotels'].contains(v.id)).toList();
+      !['open_market', 'technicians', 'doctor_booking', 'transport'].contains(v.id)).toList();
   }
 
   String get _detailsLabel {
@@ -358,7 +358,7 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
       price: double.parse(_price.text.trim()),
       offerPrice: _offer.text.trim().isEmpty ? null : double.tryParse(_offer.text.trim()),
       governorateId: _gov, areaName: _area, imagePaths: _images,
-      attributes: {_detailsLabel: _details.text.trim()},
+      attributes: {_detailsLabel: _details.text.trim(), if (_condition.text.trim().isNotEmpty) 'حالة المنتج': _condition.text.trim()},
       status: DughryEntryStatus.pending, isAvailable: old?.isAvailable ?? true,
       createdAt: old?.createdAt ?? DateTime.now(),
     );
@@ -471,6 +471,54 @@ class _DughryAdminContentReviewScreenState extends State<DughryAdminContentRevie
               ],
             )));
           }),
+    );
+  }
+}
+
+
+class DughryManagedOrdersScreen extends StatefulWidget {
+  final String userId;
+  final bool sellerMode;
+  const DughryManagedOrdersScreen({super.key, required this.userId, required this.sellerMode});
+  @override
+  State<DughryManagedOrdersScreen> createState() => _DughryManagedOrdersScreenState();
+}
+
+class _DughryManagedOrdersScreenState extends State<DughryManagedOrdersScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final orders = DughryCommerceStore.orders.where((v) =>
+      widget.sellerMode ? v.sellerId == widget.userId : v.buyerId == widget.userId).toList();
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.sellerMode ? 'طلبات العملاء الواردة' : 'طلبات الشراء الخاصة بي')),
+      body: orders.isEmpty
+        ? const Center(child: Text('لا توجد طلبات حتى الآن'))
+        : ListView.builder(
+          padding: const EdgeInsets.all(12), itemCount: orders.length,
+          itemBuilder: (context, index) {
+            final order = orders[index];
+            final entry = DughryCommerceStore.entries.where((v) => v.id == order.entryId).firstOrNull;
+            return Card(child: ListTile(
+              title: Text(entry?.title ?? 'إعلان محذوف'),
+              subtitle: Text(order.id + ' • ' + order.status + ' • ' + order.areaLabel),
+              trailing: widget.sellerMode
+                ? PopupMenuButton<String>(
+                    onSelected: (status) async {
+                      await DughryCommerceStore.updateOrderStatus(order.id, widget.userId, status);
+                      if (mounted) setState(() {});
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'تم قبول الطلب', child: Text('قبول الطلب')),
+                      PopupMenuItem(value: 'جارٍ التجهيز', child: Text('جارٍ التجهيز')),
+                      PopupMenuItem(value: 'جاهز للتسليم', child: Text('جاهز للتسليم')),
+                      PopupMenuItem(value: 'تم التسليم', child: Text('تم التسليم')),
+                      PopupMenuItem(value: 'مرفوض / ملغي', child: Text('رفض / إلغاء')),
+                    ],
+                  )
+                : Text(order.amount.toStringAsFixed(0) + ' ج.م'),
+            ));
+          },
+        ),
     );
   }
 }
