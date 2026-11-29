@@ -580,37 +580,43 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
 
   static const List<String> _titles = [
     'كل احتياجات بيتك في مكان واحد',
-    'اطلب فني موثوق بسهولة',
-    'اكتشف عروض دوجري الجديدة',
+    'فنيين وخدمات تثق فيهم',
+    'سوق دوجري المفتوح',
   ];
 
   static const List<String> _subtitles = [
-    'تسوق المنتجات والخدمات من أقسام دوجري',
+    'تسوق المنتجات والخدمات بسهولة من أقسام دوجري',
     'صيانة وكهرباء وسباكة وخدمات منزلية',
-    'مساحة إعلانية تجريبية قابلة للتحكم من الإدارة',
+    'اكتشف الجديد والمستعمل واعرض منتجاتك',
   ];
 
   static const List<IconData> _icons = [
     Icons.shopping_bag_rounded,
     Icons.home_repair_service_rounded,
+    Icons.storefront_rounded,
+  ];
+
+  static const List<IconData> _smallIcons = [
     Icons.local_offer_rounded,
+    Icons.handyman_rounded,
+    Icons.sell_rounded,
   ];
 
   static const List<Color> _colors = [
-    Color(0xFF174477),
-    Color(0xFF17615F),
-    Color(0xFF59447F),
+    Color(0xFF173F70),
+    Color(0xFF155653),
+    Color(0xFF493967),
   ];
 
   @override
   void initState() {
     super.initState();
     _rotationTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!_pageController.hasClients) return;
+      if (!mounted || !_pageController.hasClients) return;
       _activePage = (_activePage + 1) % _titles.length;
       _pageController.animateToPage(
         _activePage,
-        duration: const Duration(milliseconds: 550),
+        duration: const Duration(milliseconds: 600),
         curve: Curves.easeInOutCubic,
       );
     });
@@ -628,7 +634,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 148,
+          height: 158,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _titles.length,
@@ -637,9 +643,10 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Container(
-                  padding: const EdgeInsets.all(17),
+                  clipBehavior: Clip.antiAlias,
+                  padding: const EdgeInsets.all(15),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(23),
                     gradient: LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
@@ -649,12 +656,13 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                       ],
                     ),
                     border: Border.all(
-                      color: DughryColors.silverPrimary.withValues(alpha: 0.24),
+                      color: DughryColors.silverPrimary.withValues(alpha: 0.72),
+                      width: 1.15,
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x33000000),
-                        blurRadius: 14,
+                        color: Color(0x26000000),
+                        blurRadius: 15,
                         offset: Offset(0, 6),
                       ),
                     ],
@@ -662,77 +670,149 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                   child: Stack(
                     children: [
                       Positioned(
-                        left: -12,
-                        bottom: -35,
+                        left: -42,
+                        top: -68,
+                        child: Container(
+                          width: 190,
+                          height: 190,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: DughryColors.silverBright
+                                  .withValues(alpha: 0.10),
+                              width: 18,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 15,
+                        bottom: -44,
                         child: Icon(
                           _icons[index],
-                          size: 150,
-                          color: Colors.white.withValues(alpha: 0.07),
+                          size: 145,
+                          color: Colors.white.withValues(alpha: 0.055),
                         ),
                       ),
                       Row(
                         children: [
                           Expanded(
+                            flex: 6,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: DughryColors.silverPrimary
-                                        .withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: const Text(
-                                    'إعلان تجريبي',
-                                    style: TextStyle(
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.auto_awesome_rounded,
                                       color: DughryColors.silverBright,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                                      size: 13,
                                     ),
-                                  ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'دوجري  |  DUGHRY',
+                                      style: TextStyle(
+                                        color: DughryColors.silverBright
+                                            .withValues(alpha: 0.96),
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 9),
+                                const SizedBox(height: 10),
                                 Text(
                                   _titles[index],
                                   maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 16,
+                                    height: 1.25,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
-                                const SizedBox(height: 5),
+                                const SizedBox(height: 6),
                                 Text(
                                   _subtitles[index],
                                   maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: DughryColors.textSecondary,
                                     fontSize: 10,
+                                    height: 1.35,
+                                  ),
+                                ),
+                                const SizedBox(height: 9),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 11,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: DughryColors.silverPrimary,
+                                    borderRadius: BorderRadius.circular(16),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x33000000),
+                                        blurRadius: 7,
+                                        offset: Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Text(
+                                    'اكتشف الآن  ←',
+                                    style: TextStyle(
+                                      color: DughryColors.royalNavyDeep,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 8),
-                          Container(
-                            width: 76,
-                            height: 76,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.12),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.2),
+                          Expanded(
+                            flex: 4,
+                            child: SizedBox(
+                              height: 112,
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Container(
+                                    width: 88,
+                                    height: 88,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Colors.white.withValues(alpha: 0.10),
+                                      border: Border.all(
+                                        color: DughryColors.silverBright
+                                            .withValues(alpha: 0.65),
+                                        width: 1.4,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      _icons[index],
+                                      color: DughryColors.silverBright,
+                                      size: 43,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 2,
+                                    right: 4,
+                                    child: _adMiniIcon(_smallIcons[index]),
+                                  ),
+                                  Positioned(
+                                    bottom: 3,
+                                    left: 1,
+                                    child: _adMiniIcon(Icons.star_rounded),
+                                  ),
+                                ],
                               ),
-                            ),
-                            child: Icon(
-                              _icons[index],
-                              color: DughryColors.silverBright,
-                              size: 39,
                             ),
                           ),
                         ],
@@ -750,8 +830,8 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
           children: List.generate(
             _titles.length,
             (index) => AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: _activePage == index ? 19 : 6,
+              duration: const Duration(milliseconds: 240),
+              width: _activePage == index ? 21 : 6,
               height: 6,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               decoration: BoxDecoration(
@@ -764,6 +844,32 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _adMiniIcon(IconData icon) {
+    return Container(
+      width: 31,
+      height: 31,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: DughryColors.royalNavyDeep,
+        border: Border.all(
+          color: DughryColors.silverPrimary.withValues(alpha: 0.8),
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 7,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Icon(
+        icon,
+        size: 16,
+        color: DughryColors.silverBright,
+      ),
     );
   }
 }
