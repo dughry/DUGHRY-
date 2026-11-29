@@ -13,6 +13,9 @@ class DughryManagedEntry {
   final double price;
   final double? offerPrice;
   final String governorateId;
+  final String districtId;
+  final String districtName;
+  final String areaId;
   final String areaName;
   final List<String> imagePaths;
   final Map<String, String> attributes;
@@ -24,6 +27,7 @@ class DughryManagedEntry {
     required this.id, required this.ownerId, required this.kind,
     required this.categoryId, required this.title, required this.description,
     required this.price, this.offerPrice, required this.governorateId,
+    this.districtId = '', this.districtName = '', this.areaId = '',
     required this.areaName, this.imagePaths = const [],
     this.attributes = const {}, this.status = DughryEntryStatus.pending,
     this.isAvailable = true, required this.createdAt,
@@ -33,7 +37,8 @@ class DughryManagedEntry {
     'id': id, 'ownerId': ownerId, 'kind': kind.name,
     'categoryId': categoryId, 'title': title, 'description': description,
     'price': price, 'offerPrice': offerPrice,
-    'governorateId': governorateId, 'areaName': areaName,
+    'governorateId': governorateId, 'districtId': districtId,
+    'districtName': districtName, 'areaId': areaId, 'areaName': areaName,
     'imagePaths': imagePaths, 'attributes': attributes,
     'status': status.name, 'isAvailable': isAvailable,
     'createdAt': createdAt.toIso8601String(),
@@ -53,6 +58,9 @@ class DughryManagedEntry {
         price: (json['price'] as num?)?.toDouble() ?? 0,
         offerPrice: (json['offerPrice'] as num?)?.toDouble(),
         governorateId: json['governorateId'] as String? ?? 'cairo',
+        districtId: json['districtId'] as String? ?? '',
+        districtName: json['districtName'] as String? ?? '',
+        areaId: json['areaId'] as String? ?? '',
         areaName: json['areaName'] as String? ?? '',
         imagePaths: (json['imagePaths'] as List<dynamic>? ?? const []).whereType<String>().toList(),
         attributes: (json['attributes'] as Map<String, dynamic>? ?? const {}).map((k, v) => MapEntry(k, v.toString())),
@@ -73,7 +81,8 @@ class DughryManagedEntry {
     id: id, ownerId: ownerId, kind: kind, categoryId: categoryId,
     title: title ?? this.title, description: description ?? this.description,
     price: price ?? this.price, offerPrice: clearOfferPrice ? null : offerPrice ?? this.offerPrice,
-    governorateId: governorateId, areaName: areaName,
+    governorateId: governorateId, districtId: districtId,
+    districtName: districtName, areaId: areaId, areaName: areaName,
     imagePaths: imagePaths ?? this.imagePaths,
     attributes: attributes ?? this.attributes,
     status: status ?? this.status, isAvailable: isAvailable ?? this.isAvailable,
