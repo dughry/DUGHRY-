@@ -151,7 +151,13 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         onTap: (idx) => setState(() => _bottomNavIndex = idx),
         type: BottomNavigationBarType.fixed,
         backgroundColor: DughryColors.royalNavyDeep,
-        selectedItemColor: DughryColors.silverPrimary,
+        elevation: 14,
+        showUnselectedLabels: true,
+        selectedFontSize: 11,
+        unselectedFontSize: 10,
+        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        selectedItemColor: DughryColors.silverBright,
         unselectedItemColor: DughryColors.silverMuted,
         items: [
           const BottomNavigationBarItem(
@@ -618,14 +624,74 @@ class _HomeTabViewState extends State<_HomeTabView> {
         ),
         const SizedBox(height: 8),
         if (filteredProducts.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: Text(
-                areaAvailable ? 'لا توجد عروض مسجلة في هذا القسم حالياً.' : 'دوجري سيصل إلى منطقتك قريباً. يمكنك تصفح الأقسام الآن.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: DughryColors.textSecondary),
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(top: 4, bottom: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+            decoration: BoxDecoration(
+              color: DughryColors.royalNavyCard.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: DughryColors.silverPrimary.withValues(alpha: 0.24),
               ),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  !areaAvailable
+                      ? Icons.location_searching_rounded
+                      : _searchQuery.trim().isNotEmpty
+                          ? Icons.search_off_rounded
+                          : Icons.storefront_outlined,
+                  size: 35,
+                  color: DughryColors.silverPrimary,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  !areaAvailable
+                      ? 'دوجري سيصل إلى منطقتك قريباً'
+                      : _searchQuery.trim().isNotEmpty
+                          ? 'مفيش نتائج مطابقة لبحثك'
+                          : widget.selectedCategoryId != null
+                              ? 'لا توجد عروض في هذا القسم حالياً'
+                              : 'لا توجد عروض مسجلة حالياً',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: DughryColors.silverBright,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  !areaAvailable
+                      ? 'تقدر تتصفح الأقسام لحد ما الخدمة توصل لمنطقتك.'
+                      : _searchQuery.trim().isNotEmpty
+                          ? 'جرّب كلمة بحث تانية أو امسح البحث لعرض كل المنتجات.'
+                          : 'تابعنا، هنضيف منتجات وخدمات جديدة باستمرار.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: DughryColors.textSecondary,
+                    fontSize: 11,
+                    height: 1.5,
+                  ),
+                ),
+                if (_searchQuery.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      label: const Text('عرض كل المنتجات'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: DughryColors.silverBright,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ...filteredProducts.map(
