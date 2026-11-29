@@ -274,7 +274,7 @@ class DughryLocationStore {
       availabilityOverrides[gov.id] ?? gov.isAvailable;
 
   static String _canonicalAreaName(String areaName) =>
-      areaName.replaceFirst(RegExp(r'^مركز\\s+'), '').trim();
+      areaName.replaceFirst(RegExp(r'^مركز\s+'), '').trim();
 
   static bool isAreaAvailable(String governorateId, String areaName) {
     final canonicalArea = _canonicalAreaName(areaName);
