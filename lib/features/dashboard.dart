@@ -718,6 +718,11 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     );
     final products = DughryAppStateStore.sampleProducts.where((p) =>
       p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
+    final isOpenMarket = widget.categoryId == 'open_market';
+    final marketEntries = isOpenMarket
+        ? DughryCommerceStore.visibleInArea(gov.id, DughryLocationStore.selectedCenter)
+        : <DughryManagedEntry>[];
+    final buyerId = DughryPortalStore.latestCustomerSession?.id ?? 'customer-local';
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         IconButton(onPressed: widget.onClear, icon: const Icon(Icons.arrow_forward_rounded, color: DughryColors.goldBright)),
@@ -732,8 +737,21 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       ),
       const SizedBox(height: 12),
       Text('النتائج في ${gov.nameAr} — ${DughryLocationStore.selectedCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
+      if (isOpenMarket) ...[
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => DughryMyContentScreen(
+              ownerId: buyerId,
+              kind: DughryEntryKind.openMarket,
+            ),
+          )).then((_) { if (mounted) setState(() {}); }),
+          icon: const Icon(Icons.add_a_photo_rounded),
+          label: const Text('اعرض حاجة للبيع في السوق المفتوح'),
+        ),
+      ],
       const SizedBox(height: 12),
-      if (products.isEmpty) Container(
+      if (products.isEmpty && marketEntries.isEmpty) Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
         child: const Column(children: [
@@ -744,6 +762,32 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
+      ...marketEntries.map((entry) => Card(
+        color: DughryColors.royalNavyCard,
+        child: ListTile(
+          leading: entry.imagePaths.isNotEmpty && File(entry.imagePaths.first).existsSync()
+              ? Image.file(File(entry.imagePaths.first), width: 54, height: 54, fit: BoxFit.cover)
+              : const Icon(Icons.sell_rounded, color: DughryColors.goldBright),
+          title: Text(entry.title, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          subtitle: Text(entry.description + ' • ' + entry.areaName, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text((entry.offerPrice ?? entry.price).toStringAsFixed(0) + ' ج.م',
+                style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+            TextButton(
+              onPressed: () async {
+                final order = await DughryCommerceStore.requestPurchase(entry, buyerId);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text(order == null ? 'تعذر إرسال طلب الشراء' : 'تم تسجيل طلب الشراء التجريبي ' + order.id),
+                ));
+                setState(() {});
+              },
+              child: const Text('اطلب الشراء'),
+            ),
+          ]),
+        ),
+      )),
       ...products.map((p) => Card(
         color: DughryColors.royalNavyCard,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldPrimary.withValues(alpha: .5))),
