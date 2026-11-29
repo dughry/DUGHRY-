@@ -265,6 +265,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
           ),
           child: Stack(
             children: [
+              Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(24), child: SvgPicture.asset('assets/images/hero.svg', fit: BoxFit.cover))),
               Positioned(
                 left: -8,
                 bottom: -24,
@@ -798,6 +799,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                   ),
                   child: Stack(
                     children: [
+                      Positioned.fill(child: SvgPicture.asset('assets/images/ad_${index + 1}.svg', fit: BoxFit.cover)),
                       Positioned(
                         left: -42,
                         top: -68,
