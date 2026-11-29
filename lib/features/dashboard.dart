@@ -339,48 +339,116 @@ class _HomeTabViewState extends State<_HomeTabView> {
           ),
         ),
         const SizedBox(height: 14),
-        TextField(
-          textDirection: TextDirection.rtl,
-          onChanged: (value) => setState(() => _searchQuery = value),
-          decoration: InputDecoration(
-            hintText: 'ابحث عن منتج أو خدمة أو قسم...',
-            prefixIcon: const Icon(Icons.search_rounded, color: DughryColors.silverPrimary),
-            filled: true,
-            fillColor: DughryColors.royalNavyCard,
-            contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: DughryColors.borderSubtle)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: DughryColors.borderSubtle)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: DughryColors.silverPrimary)),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(
+              colors: [DughryColors.royalNavyCard, DughryColors.royalNavyDeep],
+            ),
+            border: Border.all(color: DughryColors.silverPrimary.withValues(alpha: 0.42)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.16),
+                blurRadius: 12,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
-          style: const TextStyle(color: DughryColors.textLight),
+          child: TextField(
+            textDirection: TextDirection.rtl,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            decoration: InputDecoration(
+              hintText: 'ابحث عن منتج أو خدمة أو قسم...',
+              hintStyle: const TextStyle(color: DughryColors.textMuted, fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, color: DughryColors.silverBright),
+              suffixIcon: _searchQuery.isEmpty
+                  ? const Icon(Icons.tune_rounded, color: DughryColors.silverPrimary, size: 20)
+                  : IconButton(
+                      tooltip: 'مسح البحث',
+                      onPressed: () => setState(() => _searchQuery = ''),
+                      icon: const Icon(Icons.close_rounded, color: DughryColors.silverBright),
+                    ),
+              filled: true,
+              fillColor: Colors.transparent,
+              contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: const BorderSide(color: DughryColors.silverBright, width: 1.2),
+              ),
+            ),
+            style: const TextStyle(color: DughryColors.textLight, fontSize: 14),
+          ),
         ),
         const SizedBox(height: 17),
         const _DughryAdsCarousel(),
         const SizedBox(height: 18),
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: DughryColors.borderSubtle),
+            gradient: LinearGradient(
+              colors: areaAvailable
+                  ? [
+                      const Color(0xFF173D3A),
+                      DughryColors.royalNavyCard,
+                    ]
+                  : [
+                      const Color(0xFF3A3020),
+                      DughryColors.royalNavyCard,
+                    ],
+            ),
+            border: Border.all(
+              color: areaAvailable
+                  ? const Color(0xFF75C9A4).withValues(alpha: 0.55)
+                  : DughryColors.silverPrimary.withValues(alpha: 0.45),
+            ),
           ),
           child: Row(
             children: [
-              const Icon(
-                Icons.verified_rounded,
-                color: DughryColors.silverPrimary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  areaAvailable
-                      ? 'متاح الآن في ${widget.gov.nameAr} (${DughryLocationStore.selectedCenter})'
-                      : 'الخدمات في ${widget.gov.nameAr} - ${DughryLocationStore.selectedCenter} ستتاح قريباً',
-                  style: const TextStyle(
-                    color: DughryColors.textLight,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: DughryColors.silverPrimary.withValues(alpha: 0.13),
                 ),
+                child: Icon(
+                  areaAvailable ? Icons.location_on_rounded : Icons.schedule_rounded,
+                  color: areaAvailable ? const Color(0xFF8FE0B8) : DughryColors.silverBright,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      areaAvailable ? 'دوجري متاح في منطقتك' : 'دوجري قريباً في منطقتك',
+                      style: const TextStyle(
+                        color: DughryColors.silverBright,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${widget.gov.nameAr} • ${DughryLocationStore.selectedCenter}',
+                      style: const TextStyle(
+                        color: DughryColors.textLight,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                areaAvailable ? Icons.verified_rounded : Icons.info_outline_rounded,
+                color: areaAvailable ? const Color(0xFF8FE0B8) : DughryColors.silverPrimary,
+                size: 22,
               ),
             ],
           ),
