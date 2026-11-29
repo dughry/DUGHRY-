@@ -617,3 +617,105 @@ class _DughryAdminCategoriesScreenState extends State<DughryAdminCategoriesScree
     );
   }
 }
+
+
+class DughryLocalNotification {
+  final String id, userId, title, body;
+  final DateTime createdAt;
+  final bool isRead;
+  const DughryLocalNotification({
+    required this.id, required this.userId, required this.title,
+    required this.body, required this.createdAt, this.isRead = false,
+  });
+  Map<String, dynamic> toJson() => {
+    'id': id, 'userId': userId, 'title': title, 'body': body,
+    'createdAt': createdAt.toIso8601String(), 'isRead': isRead,
+  };
+  factory DughryLocalNotification.fromJson(Map<String, dynamic> j) =>
+      DughryLocalNotification(
+        id: j['id'] as String, userId: j['userId'] as String,
+        title: j['title'] as String? ?? '', body: j['body'] as String? ?? '',
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
+        isRead: j['isRead'] as bool? ?? false,
+      );
+}
+
+class DughryNotificationStore {
+  static const _key = 'dughry_local_notifications_v1';
+  static final List<DughryLocalNotification> items = [];
+
+  static Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = jsonDecode(prefs.getString(_key) ?? '[]') as List;
+    items
+      ..clear()
+      ..addAll(raw.map((v) => DughryLocalNotification.fromJson(Map<String, dynamic>.from(v as Map))));
+  }
+
+  static Future<void> _persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(items.map((v) => v.toJson()).toList()));
+  }
+
+  static Future<void> add(String userId, String title, String body) async {
+    items.insert(0, DughryLocalNotification(
+      id: 'NTF-' + DateTime.now().microsecondsSinceEpoch.toString(),
+      userId: userId, title: title, body: body, createdAt: DateTime.now(),
+    ));
+    await _persist();
+  }
+
+  static Future<void> markRead(String id, String userId) async {
+    final index = items.indexWhere((v) => v.id == id && v.userId == userId);
+    if (index < 0) return;
+    final old = items[index];
+    items[index] = DughryLocalNotification(
+      id: old.id, userId: old.userId, title: old.title, body: old.body,
+      createdAt: old.createdAt, isRead: true,
+    );
+    await _persist();
+  }
+
+  static List<DughryLocalNotification> forUser(String userId) =>
+      items.where((v) => v.userId == userId).toList();
+
+  static int unreadCount(String userId) =>
+      items.where((v) => v.userId == userId && !v.isRead).length;
+}
+
+class DughryNotificationsScreen extends StatefulWidget {
+  final String userId;
+  const DughryNotificationsScreen({super.key, required this.userId});
+  @override
+  State<DughryNotificationsScreen> createState() => _DughryNotificationsScreenState();
+}
+
+class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final notifications = DughryNotificationStore.forUser(widget.userId);
+    return Scaffold(
+      appBar: AppBar(title: const Text('إشعارات دوجري')),
+      body: notifications.isEmpty
+        ? const Center(child: Text('لا توجد إشعارات حتى الآن'))
+        : ListView.builder(
+          padding: const EdgeInsets.all(12), itemCount: notifications.length,
+          itemBuilder: (context, index) {
+            final item = notifications[index];
+            return Card(
+              child: ListTile(
+                leading: Icon(item.isRead ? Icons.notifications_none : Icons.notifications_active,
+                  color: item.isRead ? DughryColors.silverMuted : DughryColors.goldBright),
+                title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: Text(item.body + '\\n' + item.createdAt.toString()),
+                onTap: () async {
+                  await DughryNotificationStore.markRead(item.id, widget.userId);
+                  if (mounted) setState(() {});
+                },
+              ),
+            );
+          },
+        ),
+    );
+  }
+}
