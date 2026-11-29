@@ -1458,66 +1458,156 @@ class _CartTabView extends StatelessWidget {
             itemCount: items.length,
             itemBuilder: (_, i) {
               final entry = items[i];
-              return Card(
-                color: DughryColors.royalNavyCard,
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  title: Text(
-                    entry.product.nameAr,
-                    style: const TextStyle(
-                      color: DughryColors.textLight,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '${entry.lineTotal.toStringAsFixed(0)} ج.م (الكمية: ${entry.quantity})',
-                    style: const TextStyle(color: DughryColors.silverBright),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        onPressed: () {
-                          DughryAppStateStore.decrementOrRemove(entry.product.id);
-                          onChanged();
-                        },
-                        icon: const Icon(
-                          Icons.remove_circle_outline,
-                          color: DughryColors.crimsonRed,
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () {
-                          DughryAppStateStore.addToCart(entry.product);
-                          onChanged();
-                        },
-                        icon: const Icon(
-                          Icons.add_circle_outline,
-                          color: DughryColors.successGreen,
-                        ),
-                      ),
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: [
+                      Color(0xFF203F61),
+                      DughryColors.royalNavyCard,
+                      DughryColors.royalNavyDeep,
                     ],
                   ),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: DughryColors.silverPrimary.withValues(alpha: 0.42),
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 11,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: DughryColors.silverPrimary.withValues(alpha: 0.13),
+                        border: Border.all(
+                          color: DughryColors.silverPrimary.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.shopping_bag_rounded,
+                        color: DughryColors.silverBright,
+                        size: 27,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.product.nameAr,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: DughryColors.textLight,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${entry.lineTotal.toStringAsFixed(0)} ج.م',
+                            style: const TextStyle(
+                              color: DughryColors.silverBright,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'الكمية: ${entry.quantity}',
+                            style: const TextStyle(
+                              color: DughryColors.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    Column(
+                      children: [
+                        _cartQuantityButton(
+                          icon: Icons.add_rounded,
+                          color: DughryColors.successGreen,
+                          onPressed: () {
+                            DughryAppStateStore.addToCart(entry.product);
+                            onChanged();
+                          },
+                        ),
+                        const SizedBox(height: 7),
+                        _cartQuantityButton(
+                          icon: Icons.remove_rounded,
+                          color: DughryColors.crimsonRed,
+                          onPressed: () {
+                            DughryAppStateStore.decrementOrRemove(entry.product.id);
+                            onChanged();
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               );
             },
           ),
         ),
         Container(
-          padding: const EdgeInsets.all(16),
-          color: DughryColors.royalNavyCard,
+          padding: const EdgeInsets.fromLTRB(18, 15, 18, 18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF203F61), DughryColors.royalNavyDeep],
+            ),
+            border: Border(
+              top: BorderSide(
+                color: DughryColors.silverPrimary.withValues(alpha: 0.48),
+              ),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x44000000),
+                blurRadius: 14,
+                offset: Offset(0, -4),
+              ),
+            ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'الإجمالي: ${DughryAppStateStore.cartSubtotal.toStringAsFixed(0)} ج.م',
-                style: const TextStyle(
-                  color: DughryColors.silverBright,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'إجمالي السلة',
+                    style: TextStyle(
+                      color: DughryColors.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '${DughryAppStateStore.cartSubtotal.toStringAsFixed(0)} ج.م',
+                    style: const TextStyle(
+                      color: DughryColors.silverBright,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: () {
                   final created = DughryAppStateStore.checkoutCart(locationLabel);
@@ -1554,6 +1644,27 @@ class _CartTabView extends StatelessWidget {
       ],
     );
   }
+}
+
+Widget _cartQuantityButton({
+  required IconData icon,
+  required Color color,
+  required VoidCallback onPressed,
+}) {
+  return InkWell(
+    onTap: onPressed,
+    borderRadius: BorderRadius.circular(20),
+    child: Container(
+      width: 31,
+      height: 31,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: 0.13),
+        border: Border.all(color: color.withValues(alpha: 0.65)),
+      ),
+      child: Icon(icon, color: color, size: 18),
+    ),
+  );
 }
 
 class _OrdersTabView extends StatelessWidget {
@@ -1615,22 +1726,118 @@ class _OrdersTabView extends StatelessWidget {
       itemCount: orders.length,
       itemBuilder: (_, i) {
         final o = orders[i];
-        return Card(
-          color: DughryColors.royalNavyCard,
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            title: Text(
-              'طلب #${o.orderId} • ${o.statusText}',
-              style: const TextStyle(
-                color: DughryColors.silverBright,
-                fontWeight: FontWeight.bold,
+        return Container(
+          margin: const EdgeInsets.only(bottom: 13),
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                Color(0xFF203F61),
+                DughryColors.royalNavyCard,
+                DughryColors.royalNavyDeep,
+              ],
+            ),
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(
+              color: DughryColors.silverPrimary.withValues(alpha: 0.42),
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
-            ),
-            subtitle: Text(
-              '${o.summaryText}\n${o.governorateAr} • الإجمالي: ${o.totalAmount.toStringAsFixed(0)} ج.م',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12),
-            ),
-            isThreeLine: true,
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.receipt_long_rounded,
+                    color: DughryColors.silverBright,
+                    size: 21,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'طلب #${o.orderId}',
+                      style: const TextStyle(
+                        color: DughryColors.textLight,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: DughryColors.silverPrimary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: DughryColors.silverPrimary.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: Text(
+                      o.statusText,
+                      style: const TextStyle(
+                        color: DughryColors.silverBright,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                o.summaryText,
+                style: const TextStyle(
+                  color: DughryColors.textLight,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                height: 1,
+                color: DughryColors.silverPrimary.withValues(alpha: 0.22),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: DughryColors.silverPrimary,
+                    size: 17,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      o.governorateAr,
+                      style: const TextStyle(
+                        color: DughryColors.textSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${o.totalAmount.toStringAsFixed(0)} ج.م',
+                    style: const TextStyle(
+                      color: DughryColors.silverBright,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         );
       },
