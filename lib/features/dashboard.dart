@@ -1804,12 +1804,83 @@ class _AdminPreviewPanel extends StatefulWidget {
 }
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
+  Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
+    final imagePath = record.profileImagePath;
+    final hasImage = imagePath != null && File(imagePath).existsSync();
+    final decision = await showDialog<RegistrationStatus>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900)),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (hasImage)
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.file(File(imagePath), width: 112, height: 112, fit: BoxFit.cover),
+                  ),
+                ),
+              if (hasImage) const SizedBox(height: 12),
+              _applicantInfo('نوع الحساب', record.role.labelAr),
+              _applicantInfo('رقم الهاتف', record.phone),
+              _applicantInfo('المحافظة', record.governorateAr),
+              _applicantInfo('المركز / العنوان', record.addressOrCenter),
+              _applicantInfo('النشاط / التخصص', record.primaryDetail),
+              _applicantInfo('التفاصيل الإضافية', record.secondaryDetail),
+              _applicantInfo('تاريخ التقديم', record.createdAt.toString()),
+              if (record.role != UserRoleType.customer) ...[
+                _applicantInfo('العقد', record.acceptedContract ? 'موافق عليه' : 'لم تتم الموافقة'),
+                _applicantInfo('إصدار العقد', record.contractVersion ?? 'غير محدد'),
+                _applicantInfo('فترة السماح', '${record.gracePeriodDays} يوم'),
+                _applicantInfo('تاريخ الموافقة', record.acceptedAt?.toString() ?? 'غير مسجل'),
+              ],
+              if (!hasImage && imagePath != null)
+                const Text('تعذر عرض الصورة المرفوعة من هذا الجهاز.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.rejected),
+            child: const Text('رفض', style: TextStyle(color: Colors.redAccent)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.active),
+            child: const Text('اعتماد'),
+          ),
+        ],
+      ),
+    );
+    if (decision != null) {
+      DughryPortalStore.updateStatus(record.id, decision);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _applicantInfo(String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        SelectableText(value.isEmpty ? 'غير مسجل' : value, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
     final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
     final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
     final technicians = records.where((r) => r.role == UserRoleType.technician).length;
+    final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
     return SafeArea(
       child: SizedBox(
         height: MediaQuery.of(context).size.height * .88,
@@ -1830,17 +1901,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: const Color(0xFF493967).withValues(alpha: .35), borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55))),
-              child: const Text('معاينة تشغيلية محلية: الطلبات المعروضة محفوظة على هذا الجهاز فقط. يلزم ربط خادم ومصادقة مدير قبل اعتمادها كإدارة فعلية.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
+              child: const Text('معاينة تشغيلية محلية فقط: البيانات والقرارات على هذا الجهاز. لا تعتمد موافقات حقيقية قبل ربط خادم ومصادقة المالك.', style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
                   _adminMetric('طلبات المراجعة', '${pending.length}'),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   _adminMetric('التجار', '${merchants}'),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   _adminMetric('الفنيون', '${technicians}'),
+                  const SizedBox(width: 6),
+                  _adminMetric('الأطباء', '${doctors}'),
                 ],
               ),
             ),
@@ -1849,7 +1922,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: Align(alignment: Alignment.centerRight, child: Text('إدارة المحافظات — فتح وإغلاق', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
             ),
             SizedBox(
-              height: 150,
+              height: 142,
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 itemCount: DughryLocationStore.governorates.length,
@@ -1871,9 +1944,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
-              child: Align(alignment: Alignment.centerRight, child: Text('طلبات الانضمام', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 15))),
+              child: Align(alignment: Alignment.centerRight, child: Text('طلبات الانضمام — افتح الطلب لمراجعة كل البيانات', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold, fontSize: 14))),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Expanded(
               child: pending.isEmpty
                   ? const Center(child: Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary)))
@@ -1884,25 +1957,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         final record = pending[index];
                         return Card(
                           color: DughryColors.royalNavyCard,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                                const SizedBox(height: 4),
-                                Text('${record.role.labelAr} • ${record.phone}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                                Text('${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(child: FilledButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); }, child: const Text('قبول'))),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: OutlinedButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.rejected); setState(() {}); }, child: const Text('رفض'))),
-                                  ],
-                                ),
-                              ],
-                            ),
+                          child: ListTile(
+                            onTap: () => _reviewApplicant(record),
+                            title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                            subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
+                            isThreeLine: true,
+                            trailing: const Icon(Icons.visibility_rounded, color: DughryColors.goldBright),
                           ),
                         );
                       },
@@ -1916,10 +1976,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
 
   Widget _adminMetric(String title, String value) => Expanded(
     child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 5),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
       decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(12), border: Border.all(color: DughryColors.borderSubtle)),
       child: Column(children: [
-        Text(value, style: const TextStyle(color: DughryColors.goldBright, fontSize: 21, fontWeight: FontWeight.w900)),
+        Text(value, style: const TextStyle(color: DughryColors.goldBright, fontSize: 20, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
         Text(title, textAlign: TextAlign.center, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
       ]),
