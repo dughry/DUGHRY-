@@ -262,12 +262,12 @@ class _DughryMyContentScreenState extends State<DughryMyContentScreen> {
                         }
                         if (mounted) setState(() {});
                       },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                        PopupMenuItem(value: 'toggle', child: Text('تغيير الإتاحة')),
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                        const PopupMenuItem(value: 'toggle', child: Text('تغيير الإتاحة')),
                         if (widget.kind == DughryEntryKind.openMarket)
-                          PopupMenuItem(value: 'sold', child: Text('تم البيع')),
-                        PopupMenuItem(value: 'delete', child: Text('حذف')),
+                          const PopupMenuItem(value: 'sold', child: Text('تم البيع')),
+                        const PopupMenuItem(value: 'delete', child: Text('حذف')),
                       ],
                     ),
                   ),
