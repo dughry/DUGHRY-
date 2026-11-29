@@ -152,6 +152,77 @@ class DughryAppStateStore {
 
   static bool isCategoryVisible(String id) => !hiddenCategoryIds.contains(id);
 
+  static Future<void> saveCategories() async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = categories.map((category) => {
+      'id': category.id,
+      'titleAr': category.titleAr,
+      'groupType': category.groupType,
+      'accentColor': category.accentColor.value,
+    }).toList();
+    await prefs.setString('custom_categories_v1', jsonEncode(payload));
+  }
+
+  static Future<void> restoreCategories() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('custom_categories_v1');
+    if (raw == null) return;
+    try {
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final restored = decoded.map((item) {
+        final value = Map<String, dynamic>.from(item as Map);
+        return DughryCategoryItem(
+          id: value['id'] as String,
+          titleAr: value['titleAr'] as String,
+          icon: Icons.category_rounded,
+          accentColor: Color(value['accentColor'] as int),
+          groupType: value['groupType'] as String? ?? 'عام',
+        );
+      }).toList();
+      if (restored.isNotEmpty) {
+        categories
+          ..clear()
+          ..addAll(restored);
+      }
+    } catch (_) {
+      // Keep the built-in catalogue if a saved customization is malformed.
+    }
+  }
+
+  static Future<void> addCategory(String title, String groupType) async {
+    final id = 'custom_${DateTime.now().microsecondsSinceEpoch}';
+    categories.add(DughryCategoryItem(
+      id: id,
+      titleAr: title,
+      icon: Icons.category_rounded,
+      accentColor: const Color(0xFF94A3B8),
+      groupType: groupType,
+    ));
+    await saveCategories();
+  }
+
+  static Future<void> renameCategory(String id, String title, String groupType) async {
+    final index = categories.indexWhere((category) => category.id == id);
+    if (index < 0) return;
+    final old = categories[index];
+    categories[index] = DughryCategoryItem(
+      id: old.id,
+      titleAr: title,
+      icon: old.icon,
+      accentColor: old.accentColor,
+      groupType: groupType,
+    );
+    await saveCategories();
+  }
+
+  static Future<void> deleteCategory(String id) async {
+    categories.removeWhere((category) => category.id == id);
+    hiddenCategoryIds.remove(id);
+    await saveCategories();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('hidden_category_ids', hiddenCategoryIds.toList());
+  }
+
   static Future<void> setCategoryVisibility(String id, bool visible) async {
     if (visible) {
       hiddenCategoryIds.remove(id);
