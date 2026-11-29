@@ -75,7 +75,7 @@ class DughryOrderRecord {
 }
 
 class DughryAppStateStore {
-  static const List<DughryCategoryItem> categories = [
+  static final List<DughryCategoryItem> categories = [
     DughryCategoryItem(
       id: 'restaurants',
       titleAr: 'مطاعم',
@@ -147,6 +147,65 @@ class DughryAppStateStore {
       groupType: 'سوق مفتوح',
     ),
   ];
+
+  static const _customCategoriesKey = 'dughry_custom_categories_v1';
+  static const _categoryVisibilityKey = 'dughry_category_visibility_v1';
+  static final Map<String, bool> categoryVisibility = {};
+
+  static bool isCategoryAvailable(String id) => categoryVisibility[id] ?? true;
+
+  static Future<void> restoreCategories() async {
+    final prefs = await SharedPreferences.getInstance();
+    final rawCustom = jsonDecode(prefs.getString(_customCategoriesKey) ?? '[]') as List;
+    categories.removeWhere((item) => item.id.startsWith('custom_'));
+    for (final raw in rawCustom) {
+      final value = Map<String, dynamic>.from(raw as Map);
+      categories.add(DughryCategoryItem(
+        id: value['id'] as String,
+        titleAr: value['titleAr'] as String,
+        icon: IconData((value['iconCodePoint'] as num?)?.toInt() ?? Icons.category.codePoint, fontFamily: 'MaterialIcons'),
+        accentColor: Color((value['color'] as num?)?.toInt() ?? 0xFF64748B),
+        groupType: value['groupType'] as String? ?? 'عام',
+      ));
+    }
+    final rawVisibility = jsonDecode(prefs.getString(_categoryVisibilityKey) ?? '{}') as Map;
+    categoryVisibility
+      ..clear()
+      ..addAll(rawVisibility.map((key, value) => MapEntry(key.toString(), value as bool)));
+  }
+
+  static Future<void> _persistCategories() async {
+    final prefs = await SharedPreferences.getInstance();
+    final custom = categories.where((item) => item.id.startsWith('custom_')).map((item) => {
+      'id': item.id, 'titleAr': item.titleAr, 'iconCodePoint': item.icon.codePoint,
+      'color': item.accentColor.value, 'groupType': item.groupType,
+    }).toList();
+    await prefs.setString(_customCategoriesKey, jsonEncode(custom));
+    await prefs.setString(_categoryVisibilityKey, jsonEncode(categoryVisibility));
+  }
+
+  static Future<void> setCategoryAvailability(String id, bool enabled) async {
+    categoryVisibility[id] = enabled;
+    await _persistCategories();
+  }
+
+  static Future<void> addCustomCategory(String title, String groupType) async {
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) throw ArgumentError('اكتب اسم القسم.');
+    final id = 'custom_' + DateTime.now().microsecondsSinceEpoch.toString();
+    categories.add(DughryCategoryItem(
+      id: id, titleAr: cleanTitle, icon: Icons.category_rounded,
+      accentColor: const Color(0xFF64748B), groupType: groupType.trim().isEmpty ? 'عام' : groupType.trim(),
+    ));
+    await _persistCategories();
+  }
+
+  static Future<void> removeCustomCategory(String id) async {
+    if (!id.startsWith('custom_')) return;
+    categories.removeWhere((item) => item.id == id);
+    categoryVisibility.remove(id);
+    await _persistCategories();
+  }
 
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
