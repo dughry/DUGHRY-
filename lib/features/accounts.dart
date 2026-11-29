@@ -60,6 +60,9 @@ class DughryPortalStore {
     required String email,
     required String password,
   }) async {
+    if (email.trim().isEmpty || password.isEmpty) {
+      throw StateError('أدخل البريد الإلكتروني وكلمة المرور.');
+    }
     final response = await dughrySupabase.auth.signInWithPassword(
       email: email.trim(),
       password: password,
