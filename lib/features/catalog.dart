@@ -244,6 +244,67 @@ class DughryAppStateStore {
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
 
+  static Future<void> restoreCommerceState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final productById = {for (final product in sampleProducts) product.id: product};
+    try {
+      final savedCart = jsonDecode(prefs.getString('cart_items_v1') ?? '[]') as List<dynamic>;
+      cartItems
+        ..clear()
+        ..addAll(savedCart.map((raw) {
+          final value = Map<String, dynamic>.from(raw as Map);
+          final product = productById[value['productId']];
+          final quantity = (value['quantity'] as num?)?.toInt() ?? 1;
+          if (product == null || quantity < 1) return null;
+          return DughryCartEntry(product: product, quantity: quantity);
+        }).whereType<DughryCartEntry>());
+    } catch (_) {
+      cartItems.clear();
+    }
+    try {
+      final savedOrders = jsonDecode(prefs.getString('orders_v1') ?? '[]') as List<dynamic>;
+      orders
+        ..clear()
+        ..addAll(savedOrders.map((raw) {
+          final value = Map<String, dynamic>.from(raw as Map);
+          return DughryOrderRecord(
+            orderId: value['orderId'] as String,
+            createdAt: DateTime.parse(value['createdAt'] as String),
+            governorateAr: value['governorateAr'] as String,
+            summaryText: value['summaryText'] as String,
+            totalAmount: (value['totalAmount'] as num).toDouble(),
+            statusText: value['statusText'] as String,
+            latitude: (value['latitude'] as num?)?.toDouble(),
+            longitude: (value['longitude'] as num?)?.toDouble(),
+          );
+        }));
+    } catch (_) {
+      orders.clear();
+    }
+  }
+
+  static Future<void> _persistCart() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('cart_items_v1', jsonEncode(cartItems.map((entry) => {
+      'productId': entry.product.id,
+      'quantity': entry.quantity,
+    }).toList()));
+  }
+
+  static Future<void> _persistOrders() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('orders_v1', jsonEncode(orders.map((order) => {
+      'orderId': order.orderId,
+      'createdAt': order.createdAt.toIso8601String(),
+      'governorateAr': order.governorateAr,
+      'summaryText': order.summaryText,
+      'totalAmount': order.totalAmount,
+      'statusText': order.statusText,
+      'latitude': order.latitude,
+      'longitude': order.longitude,
+    }).toList()));
+  }
+
   static int get totalCartCount {
     int total = 0;
     for (final item in cartItems) {
@@ -260,18 +321,20 @@ class DughryAppStateStore {
     return sum;
   }
 
-  static void addToCart(DughryCatalogProduct? product) {
+  static Future<void> addToCart(DughryCatalogProduct? product) async {
     if (product == null) return;
     for (final item in cartItems) {
       if (item.product.id == product.id) {
         item.quantity += 1;
+        await _persistCart();
         return;
       }
     }
     cartItems.add(DughryCartEntry(product: product, quantity: 1));
+    await _persistCart();
   }
 
-  static void decrementOrRemove(String? productId) {
+  static Future<void> decrementOrRemove(String? productId) async {
     if (productId == null) return;
     for (int i = 0; i < cartItems.length; i++) {
       final item = cartItems[i];
@@ -281,12 +344,13 @@ class DughryAppStateStore {
         } else {
           cartItems.removeAt(i);
         }
+        await _persistCart();
         return;
       }
     }
   }
 
-  static DughryOrderRecord? checkoutCart(String locationLabel) {
+  static Future<DughryOrderRecord?> checkoutCart(String locationLabel) async {
     if (cartItems.isEmpty) return null;
     if (!DughryLocationStore.isCurrentAreaAvailable) return null;
     final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
@@ -308,6 +372,8 @@ class DughryAppStateStore {
     );
     orders.insert(0, record);
     cartItems.clear();
+    await _persistCart();
+    await _persistOrders();
     return record;
   }
 
