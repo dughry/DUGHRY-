@@ -268,9 +268,28 @@ class DughryLocationStore {
   static double? currentLongitude;
   static String currentAddress = '';
   static final Map<String, bool> availabilityOverrides = {};
+  static final Map<String, bool> areaAvailabilityOverrides = {};
 
   static bool isGovernorateAvailable(GovernorateItem gov) =>
       availabilityOverrides[gov.id] ?? gov.isAvailable;
+
+  static bool isAreaAvailable(String governorateId, String areaName) {
+    final key = governorateId + '::' + areaName;
+    final override = areaAvailabilityOverrides[key];
+    if (override != null) return override;
+    if (governorateId == 'cairo' || governorateId == 'giza') return true;
+    if (governorateId == 'minya' &&
+        (areaName.contains('العدوة') || areaName == 'مركز العدوة')) return true;
+    return false;
+  }
+
+  static Future<void> setAreaAvailability(
+      String governorateId, String areaName, bool enabled) async {
+    final key = governorateId + '::' + areaName;
+    areaAvailabilityOverrides[key] = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('area_enabled_' + governorateId + '_' + areaName, enabled);
+  }
 
   static Future<void> setGovernorateAvailability(String id, bool enabled) async {
     availabilityOverrides[id] = enabled;
@@ -290,6 +309,16 @@ class DughryLocationStore {
       final saved = prefs.getBool('governorate_enabled_${gov.id}');
       if (saved != null) availabilityOverrides[gov.id] = saved;
     }
+    for (final key in prefs.getKeys().where((key) => key.startsWith('area_enabled_'))) {
+      final value = prefs.getBool(key);
+      if (value == null) continue;
+      final encoded = key.substring('area_enabled_'.length);
+      final splitAt = encoded.indexOf('_');
+      if (splitAt <= 0) continue;
+      final govId = encoded.substring(0, splitAt);
+      final areaName = encoded.substring(splitAt + 1);
+      areaAvailabilityOverrides[govId + '::' + areaName] = value;
+    }
   }
 
   static Future<void> persist() async {
@@ -301,7 +330,9 @@ class DughryLocationStore {
     await prefs.setString('location_address', currentAddress);
   }
 
-  static bool get isCurrentAreaAvailable => isGovernorateAvailable(currentGovernorate) || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
+  static bool get isCurrentAreaAvailable =>
+      isGovernorateAvailable(currentGovernorate) && isAreaAvailable(selectedGovernorateId, selectedCenter) ||
+      (currentGovernorate.id == 'minya' && isAreaAvailable(selectedGovernorateId, selectedCenter));
 
   static GovernorateItem get currentGovernorate {
     return governorates.firstWhere(
