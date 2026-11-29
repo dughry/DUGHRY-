@@ -27,7 +27,9 @@ void main() {
     expect(app.DughryAppStateStore.totalCartCount, 2);
     expect(app.DughryAppStateStore.cartItems.single.product.id, product.id);
 
-    final order = await app.DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر');
+    final order = await app.DughryAppStateStore.checkoutCart(
+      'القاهرة - مدينة نصر',
+    );
     expect(order, isNotNull);
     expect(app.DughryAppStateStore.cartItems, isEmpty);
 
@@ -35,6 +37,9 @@ void main() {
     await app.DughryAppStateStore.restoreCommerceState();
     expect(app.DughryAppStateStore.orders, hasLength(1));
     expect(app.DughryAppStateStore.orders.single.orderId, order!.orderId);
-    expect(app.DughryAppStateStore.orders.single.totalAmount, product.price * 2);
+    expect(
+      app.DughryAppStateStore.orders.single.totalAmount,
+      product.price * 2,
+    );
   });
 }
