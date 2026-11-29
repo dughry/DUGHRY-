@@ -268,6 +268,26 @@ class DughryLocationStore {
   static double? currentLongitude;
   static String currentAddress = '';
   static final Map<String, bool> availabilityOverrides = {};
+  static final Map<String, bool> centerAvailabilityOverrides = {};
+
+  static bool isCenterAvailable(String governorateId, String center) {
+    final key = '$governorateId::$center';
+    final saved = centerAvailabilityOverrides[key];
+    if (saved != null) return saved;
+    if (governorateId == 'cairo' || governorateId == 'giza') return true;
+    return governorateId == 'minya' && center == 'مركز العدوة';
+  }
+
+  static Future<void> setCenterAvailability(
+    String governorateId,
+    String center,
+    bool enabled,
+  ) async {
+    final key = '$governorateId::$center';
+    centerAvailabilityOverrides[key] = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('center_enabled_$key', enabled);
+  }
 
   static bool isGovernorateAvailable(GovernorateItem gov) =>
       availabilityOverrides[gov.id] ?? gov.isAvailable;
@@ -289,6 +309,13 @@ class DughryLocationStore {
     for (final gov in governorates) {
       final saved = prefs.getBool('governorate_enabled_${gov.id}');
       if (saved != null) availabilityOverrides[gov.id] = saved;
+      final centers = majorCities[gov.id] ?? gov.availableCenters;
+      for (final center in centers) {
+        final centerSaved = prefs.getBool('center_enabled_${gov.id}::$center');
+        if (centerSaved != null) {
+          centerAvailabilityOverrides['${gov.id}::$center'] = centerSaved;
+        }
+      }
     }
   }
 
@@ -301,7 +328,7 @@ class DughryLocationStore {
     await prefs.setString('location_address', currentAddress);
   }
 
-  static bool get isCurrentAreaAvailable => isGovernorateAvailable(currentGovernorate) || (currentGovernorate.id == 'minya' && selectedCenter == 'مركز العدوة');
+  static bool get isCurrentAreaAvailable => isGovernorateAvailable(currentGovernorate) && isCenterAvailable(selectedGovernorateId, selectedCenter);
 
   static GovernorateItem get currentGovernorate {
     return governorates.firstWhere(
