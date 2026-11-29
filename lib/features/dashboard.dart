@@ -191,21 +191,6 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'الإشعارات',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد إشعارات جديدة'))),
-            icon: const Icon(Icons.notifications_active_rounded, color: DughryColors.goldBright),
-          ),          IconButton(
-            tooltip: 'صورة الحساب',
-            onPressed: () => setState(() => _bottomNavIndex = 4),
-            icon: CircleAvatar(
-              radius: 18,
-              backgroundColor: DughryColors.royalNavyCard,
-              backgroundImage: hasProfileImage ? FileImage(File(profilePath!)) : null,
-              child: hasProfileImage ? null : const Icon(Icons.person_rounded, color: DughryColors.silverBright, size: 20),
-            ),
-          ),
-
-          IconButton(
             tooltip: 'تغيير المحافظة والمنطقة',
             onPressed: () {
               showModalBottomSheet(
@@ -324,110 +309,84 @@ class _HomeTabViewState extends State<_HomeTabView> {
       padding: const EdgeInsets.all(16),
       children: [
         Container(
-          height: 176,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          height: (MediaQuery.sizeOf(context).width - 32) / 3.03,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [
-                Color(0xFF173B68),
-                DughryColors.royalNavyDeep,
-                Color(0xFF101D35),
-              ],
-            ),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(
-              color: DughryColors.silverPrimary.withValues(alpha: 0.62),
+              color: DughryColors.silverPrimary.withValues(alpha: 0.72),
               width: 1.2,
             ),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x44000000),
-                blurRadius: 18,
-                offset: Offset(0, 7),
+                blurRadius: 16,
+                offset: Offset(0, 6),
               ),
             ],
           ),
+          clipBehavior: Clip.antiAlias,
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              Positioned.fill(child: ClipRRect(borderRadius: BorderRadius.circular(24), child: _DughryReferenceImage(assetPath: 'assets/images/ref_header_clean.b64', fit: BoxFit.cover))),
-              Positioned(
-                left: -8,
-                bottom: -24,
-                child: Icon(
-                  Icons.landscape_rounded,
-                  size: 132,
-                  color: DughryColors.silverBright.withValues(alpha: 0.10),
-                ),
+              _DughryReferenceImage(
+                assetPath: 'assets/images/ref_header_clean.b64',
+                fit: BoxFit.fill,
               ),
               Positioned(
-                right: 4,
-                bottom: -13,
-                child: Icon(
-                  Icons.location_city_rounded,
-                  size: 105,
-                  color: DughryColors.silverBright.withValues(alpha: 0.12),
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: DughryColors.royalNavyDeep,
-                        backgroundImage: hasProfileImage ? FileImage(File(profilePath!)) : null,
-                        child: hasProfileImage ? null : const Icon(Icons.person_rounded, color: Colors.white, size: 23),
-                      ),
-                      const Expanded(
-                        child: Center(
-                          child: SizedBox(
-                            width: 180,
-                            height: 56,
-                            child: _DughryReferenceImage(
-                              assetPath: 'assets/images/ref_logo.b64',
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'الإشعارات',
-                        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('لا توجد إشعارات جديدة')),
-                        ),
-                        icon: const Icon(Icons.notifications_active_rounded, color: DughryColors.goldBright, size: 27),
-                      ),
-                    ],
+                left: 9,
+                top: 8,
+                child: Material(
+                  color: DughryColors.royalNavyDeep,
+                  shape: const CircleBorder(
+                    side: BorderSide(color: DughryColors.goldBright, width: 1.5),
                   ),
-                  const Spacer(),
-                  const Text(
-                    'كل احتياجاتك في مكان واحد',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _bottomNavIndex = 4),
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: CircleAvatar(
+                        backgroundColor: DughryColors.royalNavyDeep,
+                        backgroundImage: hasProfileImage
+                            ? FileImage(File(profilePath!))
+                            : null,
+                        child: hasProfileImage
+                            ? null
+                            : const Icon(
+                                Icons.person_rounded,
+                                color: Colors.white,
+                                size: 24,
+                              ),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.account_balance_rounded,
-                          size: 22, color: DughryColors.silverPrimary),
-                      const SizedBox(width: 12),
-                      Icon(Icons.landscape_rounded,
-                          size: 27, color: DughryColors.silverBright),
-                      const SizedBox(width: 12),
-                      Icon(Icons.location_city_rounded,
-                          size: 25, color: DughryColors.silverPrimary),
-                    ],
+                ),
+              ),
+              Positioned(
+                right: 9,
+                top: 7,
+                child: Material(
+                  color: DughryColors.royalNavyDeep,
+                  shape: const CircleBorder(
+                    side: BorderSide(color: DughryColors.goldBright, width: 1.2),
                   ),
-                ],
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('لا توجد إشعارات جديدة')),
+                    ),
+                    child: const SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.notifications_active_rounded,
+                        color: DughryColors.goldBright,
+                        size: 23,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
