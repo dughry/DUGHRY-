@@ -55,6 +55,19 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           return _CatalogResultsTabView(
             categoryId: _selectedCategoryFilterId!,
             onClear: () => setState(() => _selectedCategoryFilterId = null),
+            onAddToCart: (product) {
+              DughryAppStateStore.addToCart(product);
+              setState(() {});
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  backgroundColor: DughryColors.royalNavyCard,
+                  content: Text(
+                    'تمت إضافة ${product.nameAr} إلى السلة',
+                    style: const TextStyle(color: DughryColors.textLight),
+                  ),
+                ),
+              );
+            },
           );
         }
         return _CategoriesTabView(
@@ -142,7 +155,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final gov = DughryLocationStore.currentGovernorate;
-    final profilePath = DughryPortalStore.latestCustomerSession?.profileImagePath;
+    final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
     final hasProfileImage = profilePath != null && File(profilePath).existsSync();
 
     return Scaffold(
@@ -178,6 +191,10 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد إشعارات جديدة'))),
+            icon: const Icon(Icons.notifications_active_rounded, color: DughryColors.goldBright),
+          ),          IconButton(
             tooltip: 'صورة الحساب',
             onPressed: () => setState(() => _bottomNavIndex = 4),
             icon: CircleAvatar(
@@ -187,11 +204,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               child: hasProfileImage ? null : const Icon(Icons.person_rounded, color: DughryColors.silverBright, size: 20),
             ),
           ),
-          IconButton(
-            tooltip: 'الإشعارات',
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد إشعارات جديدة'))),
-            icon: const Icon(Icons.notifications_active_rounded, color: DughryColors.goldBright),
-          ),
+
           IconButton(
             tooltip: 'تغيير المحافظة والمنطقة',
             onPressed: () {
@@ -295,7 +308,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
   @override
   Widget build(BuildContext context) {
     final areaAvailable = DughryLocationStore.isCurrentAreaAvailable;
-    final profilePath = DughryPortalStore.latestCustomerSession?.profileImagePath;
+    final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
     final hasProfileImage = profilePath != null && File(profilePath).existsSync();
     final filteredProducts = !areaAvailable
         ? <DughryCatalogProduct>[]
@@ -694,7 +707,12 @@ class _HomeTabViewState extends State<_HomeTabView> {
 class _CatalogResultsTabView extends StatefulWidget {
   final String categoryId;
   final VoidCallback onClear;
-  const _CatalogResultsTabView({required this.categoryId, required this.onClear});
+  final ValueChanged<DughryCatalogProduct> onAddToCart;
+  const _CatalogResultsTabView({
+    required this.categoryId,
+    required this.onClear,
+    required this.onAddToCart,
+  });
   @override
   State<_CatalogResultsTabView> createState() => _CatalogResultsTabViewState();
 }
@@ -745,7 +763,27 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           leading: CircleAvatar(backgroundColor: DughryColors.royalNavySurface, child: Icon(p.icon, color: DughryColors.goldBright)),
           title: Text(p.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
           subtitle: Text('${p.categoryTitleAr} • ${p.governorateAr}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-          trailing: Text('${p.price.toStringAsFixed(0)} ج.م', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${p.price.toStringAsFixed(0)} ج.م',
+                style: const TextStyle(
+                  color: DughryColors.goldBright,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                tooltip: 'إضافة إلى السلة',
+                onPressed: () => widget.onAddToCart(p),
+                icon: const Icon(
+                  Icons.add_shopping_cart_rounded,
+                  color: DughryColors.goldBright,
+                ),
+              ),
+            ],
+          ),
         ),
       )),
     ]);
