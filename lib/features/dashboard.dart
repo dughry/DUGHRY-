@@ -1995,9 +1995,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 const SizedBox(height: 10),
                                 Row(
                                   children: [
-                                    Expanded(child: FilledButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); }, child: const Text('قبول'))),
+                                    Expanded(child: FilledButton(onPressed: () async { await DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); if (mounted) setState(() {}); }, child: const Text('قبول'))),
                                     const SizedBox(width: 8),
-                                    Expanded(child: OutlinedButton(onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.rejected); setState(() {}); }, child: const Text('رفض'))),
+                                    Expanded(child: OutlinedButton(onPressed: () async { await DughryPortalStore.updateStatus(record.id, RegistrationStatus.rejected); if (mounted) setState(() {}); }, child: const Text('رفض'))),
                                   ],
                                 ),
                               ],
