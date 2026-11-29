@@ -552,9 +552,10 @@ class _HomeTabViewState extends State<_HomeTabView> {
               'open_market',
             ];
             final homeCategories = homeOrder
-                .map((id) => DughryAppStateStore.categories.firstWhere(
-                      (category) => category.id == id,
-                    ))
+                .map((id) => DughryAppStateStore.categories.where((category) => category.id == id))
+                .where((matches) => matches.isNotEmpty)
+                .map((matches) => matches.first)
+                .where((category) => DughryAppStateStore.isCategoryVisible(category.id))
                 .toList();
             return GridView.builder(
               shrinkWrap: true,
@@ -1010,6 +1011,9 @@ class _CategoriesTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final visibleCategories = DughryAppStateStore.categories
+        .where((category) => DughryAppStateStore.isCategoryVisible(category.id))
+        .toList();
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1018,9 +1022,9 @@ class _CategoriesTabView extends StatelessWidget {
         mainAxisSpacing: 12,
         childAspectRatio: 1.02,
       ),
-      itemCount: DughryAppStateStore.categories.length,
+      itemCount: visibleCategories.length,
       itemBuilder: (_, index) {
-        final cat = DughryAppStateStore.categories[index];
+        final cat = visibleCategories[index];
         final isSelected = selectedCategoryId == cat.id;
         return InkWell(
           onTap: () => onPickCategory(cat.id),
@@ -1929,6 +1933,27 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   )).toList(),
                 );
               }),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 10, 18, 4),
+              child: Align(alignment: Alignment.centerRight, child: Text('إدارة الأقسام — إظهار وإخفاء', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+            ),
+            SizedBox(
+              height: 190,
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                children: DughryAppStateStore.categories.map((category) => SwitchListTile(
+                  dense: true,
+                  activeColor: DughryColors.goldBright,
+                  title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                  subtitle: Text(DughryAppStateStore.isCategoryVisible(category.id) ? 'ظاهر للعملاء' : 'مخفي عن العملاء', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  value: DughryAppStateStore.isCategoryVisible(category.id),
+                  onChanged: (visible) async {
+                    await DughryAppStateStore.setCategoryVisibility(category.id, visible);
+                    if (mounted) setState(() {});
+                  },
+                )).toList(),
+              ),
             ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 18),
