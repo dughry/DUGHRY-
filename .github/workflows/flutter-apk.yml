@@ -82,6 +82,18 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Align Android plugin compile SDK versions
+        run: |
+          # Some Flutter plugins (notably geocoding_android) pin their own
+          # Android library compile SDK. Align cached plugin projects with app SDK 36.
+          find "$HOME/.pub-cache" -type f \\( -name "build.gradle" -o -name "build.gradle.kts" \\) -print0 |
+          while IFS= read -r -d '' gradle_file; do
+            sed -i -E \
+              -e 's/compileSdkVersion[[:space:]]+[0-9]+/compileSdkVersion 36/g' \
+              -e 's/compileSdk[[:space:]]*=[[:space:]]*[0-9]+/compileSdk = 36/g' \
+              "$gradle_file"
+          done
+
       - name: Format Dart sources
         run: dart format lib
 
