@@ -1893,25 +1893,76 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             ),
             const SizedBox(height: 6),
             Expanded(
-              child: pending.isEmpty
-                  ? const Center(child: Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary)))
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: pending.length,
-                      itemBuilder: (context, index) {
-                        final record = pending[index];
-                        return Card(
-                          color: DughryColors.royalNavyCard,
-                          child: ListTile(
-                            onTap: () => _reviewApplicant(record),
-                            title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                            subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
-                            isThreeLine: true,
-                            trailing: const Icon(Icons.visibility_rounded, color: DughryColors.goldBright),
-                          ),
-                        );
-                      },
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text('طلبات الانضمام المعلقة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                  ),
+                  if (pending.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('لا توجد طلبات جديدة للمراجعة حالياً', style: TextStyle(color: DughryColors.textSecondary)),
+                    )
+                  else
+                    ...pending.map((record) => Card(
+                      color: DughryColors.royalNavyCard,
+                      child: ListTile(
+                        onTap: () => _reviewApplicant(record),
+                        title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                        subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
+                        isThreeLine: true,
+                        trailing: const Icon(Icons.visibility_rounded, color: DughryColors.goldBright),
+                      ),
+                    )),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16, bottom: 8),
+                    child: Text('الحسابات النشطة — إيقاف الحساب عند الحاجة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                  ),
+                  ...records.where((r) => r.status == RegistrationStatus.active && r.role != UserRoleType.customer).map((record) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: ListTile(
+                      title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      isThreeLine: true,
+                      trailing: TextButton(
+                        onPressed: () {
+                          DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
+                          setState(() {});
+                        },
+                        child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent)),
+                      ),
                     ),
+                  )),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16, bottom: 8),
+                    child: Text('الحسابات الموقوفة — إعادة التفعيل', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                  ),
+                  ...records.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: ListTile(
+                      title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      isThreeLine: true,
+                      trailing: TextButton(
+                        onPressed: () {
+                          DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
+                          setState(() {});
+                        },
+                        child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8))),
+                      ),
+                    ),
+                  )),
+                  if (!records.any((r) => r.status == RegistrationStatus.active && r.role != UserRoleType.customer) &&
+                      !records.any((r) => r.status == RegistrationStatus.suspended))
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Text('لا توجد حسابات معتمدة لإدارتها بعد.', style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ],
         ),
