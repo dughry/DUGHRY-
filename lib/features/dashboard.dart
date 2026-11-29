@@ -86,6 +86,59 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     }
   }
 
+  Widget _buildBottomNavItem(
+    int index,
+    IconData icon,
+    String label, {
+    bool showCartBadge = false,
+  }) {
+    final selected = _bottomNavIndex == index;
+    final iconColor = selected ? DughryColors.goldBright : DughryColors.silverMuted;
+    Widget iconWidget = Icon(icon, color: iconColor, size: 23);
+    if (showCartBadge) {
+      iconWidget = Badge(
+        isLabelVisible: DughryAppStateStore.totalCartCount > 0,
+        label: Text('${DughryAppStateStore.totalCartCount}'),
+        child: iconWidget,
+      );
+    }
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              setState(() => _bottomNavIndex = index);
+            },
+            child: SizedBox(
+              height: 66,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  iconWidget,
+                  const SizedBox(height: 4),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: iconColor,
+                      fontSize: selected ? 11 : 10,
+                      fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gov = DughryLocationStore.currentGovernorate;
@@ -189,45 +242,26 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             )
           : null,
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _bottomNavIndex,
-        onTap: (idx) => setState(() => _bottomNavIndex = idx),
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: DughryColors.royalNavyDeep,
-        elevation: 14,
-        showUnselectedLabels: true,
-        selectedFontSize: 11,
-        unselectedFontSize: 10,
-        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-        selectedItemColor: DughryColors.goldBright,
-        unselectedItemColor: DughryColors.silverMuted,
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'الرئيسية',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'الأقسام',
-          ),
-          BottomNavigationBarItem(
-            icon: Badge(
-              isLabelVisible: DughryAppStateStore.totalCartCount > 0,
-              label: Text('${DughryAppStateStore.totalCartCount}'),
-              child: const Icon(Icons.shopping_bag_rounded),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          height: 66,
+          decoration: const BoxDecoration(
+            color: DughryColors.royalNavyDeep,
+            border: Border(
+              top: BorderSide(color: Color(0x557F9BB8), width: 0.8),
             ),
-            label: 'السلة',
           ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.receipt_long_rounded),
-            label: 'طلباتي',
+          child: Row(
+            children: [
+              _buildBottomNavItem(0, Icons.home_rounded, 'الرئيسية'),
+              _buildBottomNavItem(1, Icons.grid_view_rounded, 'الأقسام'),
+              _buildBottomNavItem(2, Icons.shopping_bag_rounded, 'السلة', showCartBadge: true),
+              _buildBottomNavItem(3, Icons.receipt_long_rounded, 'طلباتي'),
+              _buildBottomNavItem(4, Icons.person_outline_rounded, 'حسابي'),
+            ],
           ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline_rounded),
-            label: 'حسابي',
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -407,29 +441,29 @@ class _HomeTabViewState extends State<_HomeTabView> {
             onChanged: (value) => setState(() => _searchQuery = value),
             decoration: InputDecoration(
               hintText: 'ابحث عن منتج أو خدمة أو قسم...',
-              hintStyle: const TextStyle(color: DughryColors.textSecondary, fontSize: 13),
-              prefixIcon: const Icon(Icons.search_rounded, color: DughryColors.silverBright),
+              hintStyle: const TextStyle(color: Color(0xFF755D3C), fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF263B54)),
               suffixIcon: _searchQuery.isEmpty
-                  ? const Icon(Icons.tune_rounded, color: DughryColors.silverPrimary, size: 20)
+                  ? const Icon(Icons.tune_rounded, color: Color(0xFF263B54), size: 20)
                   : IconButton(
                       tooltip: 'مسح البحث',
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
                       },
-                      icon: const Icon(Icons.close_rounded, color: DughryColors.silverBright),
+                      icon: const Icon(Icons.close_rounded, color: Color(0xFF263B54)),
                     ),
               filled: true,
-              fillColor: Colors.transparent,
+              fillColor: const Color(0xFFEAD9B8),
               contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: DughryColors.silverBright, width: 1.2),
+                borderSide: const BorderSide(color: Color(0xFFD6AD62), width: 1.5),
               ),
             ),
-            style: const TextStyle(color: DughryColors.textLight, fontSize: 14),
+            style: const TextStyle(color: Color(0xFF172A42), fontSize: 14),
           ),
         ),
         const SizedBox(height: 17),
