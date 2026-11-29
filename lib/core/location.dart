@@ -275,7 +275,7 @@ class DughryLocationStore {
     final saved = centerAvailabilityOverrides[key];
     if (saved != null) return saved;
     if (governorateId == 'cairo' || governorateId == 'giza') return true;
-    return governorateId == 'minya' && center == 'مركز العدوة';
+    return governorateId == 'minya' && (center == 'مركز العدوة' || center == 'العدوة');
   }
 
   static Future<void> setCenterAvailability(
@@ -328,7 +328,7 @@ class DughryLocationStore {
     await prefs.setString('location_address', currentAddress);
   }
 
-  static bool get isCurrentAreaAvailable => isGovernorateAvailable(currentGovernorate) && isCenterAvailable(selectedGovernorateId, selectedCenter);
+  static bool get isCurrentAreaAvailable => isCenterAvailable(selectedGovernorateId, selectedCenter) && (isGovernorateAvailable(currentGovernorate) || currentGovernorate.id == 'minya');
 
   static GovernorateItem get currentGovernorate {
     return governorates.firstWhere(
