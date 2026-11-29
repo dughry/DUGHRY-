@@ -8,6 +8,8 @@ void main() {
     DughryPortalStore.records.clear();
     DughryPortalStore.latestActiveSession = null;
     DughryPortalStore.latestCustomerSession = null;
+    DughryLocationStore.availabilityOverrides.clear();
+    DughryLocationStore.areaAvailabilityOverrides.clear();
     DughryCommerceStore.entries.clear();
     DughryCommerceStore.orders.clear();
     DughryAppStateStore.cartItems.clear();
@@ -120,6 +122,16 @@ void main() {
       DughryCommerceStore.saveEntry(entry, actorId: 'seller-2'),
       throwsStateError,
     );
+  });
+
+  test('area availability can be switched independently and center aliases match', () async {
+    DughryLocationStore.selectedGovernorateId = 'minya';
+    DughryLocationStore.selectedCenter = 'مركز العدوة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+    await DughryLocationStore.setAreaAvailability('minya', 'العدوة', false);
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    await DughryLocationStore.setAreaAvailability('minya', 'مركز العدوة', true);
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
   });
 
   test('checkout rejects a cart item from another governorate', () {
