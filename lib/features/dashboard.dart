@@ -554,6 +554,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                 .map((id) => DughryAppStateStore.categories.firstWhere(
                       (category) => category.id == id,
                     ))
+                .where((category) => DughryAppStateStore.isCategoryAvailable(category.id))
                 .toList();
             return GridView.builder(
               shrinkWrap: true,
@@ -1066,6 +1067,9 @@ class _CategoriesTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final visibleCategories = DughryAppStateStore.categories
+        .where((category) => DughryAppStateStore.isCategoryAvailable(category.id))
+        .toList();
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -1074,9 +1078,9 @@ class _CategoriesTabView extends StatelessWidget {
         mainAxisSpacing: 12,
         childAspectRatio: 1.02,
       ),
-      itemCount: DughryAppStateStore.categories.length,
+      itemCount: visibleCategories.length,
       itemBuilder: (_, index) {
-        final cat = DughryAppStateStore.categories[index];
+        final cat = visibleCategories[index];
         final isSelected = selectedCategoryId == cat.id;
         return InkWell(
           onTap: () => onPickCategory(cat.id),
