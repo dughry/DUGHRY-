@@ -1828,7 +1828,8 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
 }
 
 class _AdminPreviewPanel extends StatefulWidget {
-  const _AdminPreviewPanel();
+  final VoidCallback onLogout;
+  const _AdminPreviewPanel({required this.onLogout});
 
   @override
   State<_AdminPreviewPanel> createState() => _AdminPreviewPanelState();
@@ -1836,7 +1837,34 @@ class _AdminPreviewPanel extends StatefulWidget {
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String _areaGovId = 'cairo';
+  bool _loadingRemoteRequests = true;
+  String? _remoteRequestsError;
   final TextEditingController _areaSearchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRemoteRequests();
+  }
+
+  Future<void> _loadRemoteRequests() async {
+    try {
+      await DughryPortalStore.refreshRemoteRequests();
+      if (mounted) {
+        setState(() {
+          _loadingRemoteRequests = false;
+          _remoteRequestsError = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loadingRemoteRequests = false;
+          _remoteRequestsError = 'تعذر تحميل الطلبات من الخادم. تحقق من صلاحية حساب الإدارة والاتصال.';
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -1982,8 +2010,21 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       ),
     );
     if (decision != null) {
-      DughryPortalStore.updateStatus(record.id, decision);
-      if (mounted) setState(() {});
+      try {
+        await DughryPortalStore.updateRemoteStatus(record.id, decision);
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم حفظ قرار المراجعة على خادم دوجري.')),
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر حفظ القرار على الخادم. لم يتم اعتماد الطلب.')),
+          );
+        }
+      }
     }
   }
 
@@ -2033,8 +2074,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         fontSize: 18, fontWeight: FontWeight.w900)),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    tooltip: 'تسجيل الخروج من الإدارة',
+                    onPressed: widget.onLogout,
+                    icon: const Icon(Icons.logout_rounded, color: Colors.white),
                   ),
                 ],
               ),
@@ -2043,6 +2085,31 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 22),
                 children: [
+                  if (_loadingRemoteRequests)
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  if (_remoteRequestsError != null)
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF493967).withValues(alpha: .35),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.orangeAccent),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(_remoteRequestsError!, style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                          TextButton.icon(
+                            onPressed: _loadRemoteRequests,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
+                    ),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -2051,7 +2118,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55)),
                     ),
                     child: const Text(
-                      'تنبيه النسخة التجريبية: البيانات محفوظة على هذا الجهاز فقط. المزامنة بين أجهزة العملاء تحتاج ربط الخادم المركزي.',
+                      'طلبات مقدمي الخدمات تُحمّل من قاعدة بيانات دوجري. بعض إعدادات الأقسام والطلبات التجارية ما زالت محلية في هذه المرحلة.',
                       style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5),
                     ),
                   ),
