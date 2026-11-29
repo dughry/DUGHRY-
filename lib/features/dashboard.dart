@@ -338,8 +338,8 @@ class _HomeTabViewState extends State<_HomeTabView> {
                       const Expanded(
                         child: Center(
                           child: SizedBox(
-                            width: 180,
-                            height: 56,
+                            width: 132,
+                            height: 42,
                             child: _DughryReferenceImage(
                               assetPath: 'assets/images/ref_logo.b64',
                               fit: BoxFit.contain,
@@ -822,7 +822,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                   ),
                   child: Stack(
                     children: [
-                      Positioned.fill(child: _DughryReferenceImage(assetPath: 'assets/images/ref_ad.b64', fit: BoxFit.cover)),
+                      Positioned.fill(child: Padding(padding: const EdgeInsets.all(10), child: _DughryReferenceImage(assetPath: 'assets/images/ref_ad.b64', fit: BoxFit.contain))),
                     ],
                   ),
                 ),
