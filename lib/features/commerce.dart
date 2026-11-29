@@ -538,3 +538,72 @@ class _DughryManagedOrdersScreenState extends State<DughryManagedOrdersScreen> {
     );
   }
 }
+
+
+class DughryAdminCategoriesScreen extends StatefulWidget {
+  const DughryAdminCategoriesScreen({super.key});
+  @override
+  State<DughryAdminCategoriesScreen> createState() => _DughryAdminCategoriesScreenState();
+}
+
+class _DughryAdminCategoriesScreenState extends State<DughryAdminCategoriesScreen> {
+  final _title = TextEditingController();
+  final _group = TextEditingController(text: 'عام');
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _group.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    try {
+      await DughryAppStateStore.addCustomCategory(_title.text, _group.text);
+      _title.clear();
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = DughryAppStateStore.categories;
+    return Scaffold(
+      appBar: AppBar(title: const Text('إدارة أقسام دوجري')),
+      body: ListView(padding: const EdgeInsets.all(14), children: [
+        const Text('إظهار أو إخفاء الأقسام للعملاء', style: TextStyle(fontWeight: FontWeight.bold)),
+        ...categories.map((category) => Card(
+          child: SwitchListTile(
+            value: DughryAppStateStore.isCategoryAvailable(category.id),
+            title: Text(category.titleAr),
+            subtitle: Text(category.groupType),
+            onChanged: (enabled) async {
+              await DughryAppStateStore.setCategoryAvailability(category.id, enabled);
+              if (mounted) setState(() {});
+            },
+            secondary: category.id.startsWith('custom_')
+              ? IconButton(
+                  tooltip: 'حذف القسم',
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: () async {
+                    await DughryAppStateStore.removeCustomCategory(category.id);
+                    if (mounted) setState(() {});
+                  },
+                )
+              : const Icon(Icons.category_outlined),
+          ),
+        )),
+        const Divider(),
+        const Text('إضافة قسم جديد', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        TextField(controller: _title, decoration: const InputDecoration(labelText: 'اسم القسم')),
+        const SizedBox(height: 8),
+        TextField(controller: _group, decoration: const InputDecoration(labelText: 'المجموعة / نوع النشاط')),
+        const SizedBox(height: 10),
+        FilledButton.icon(onPressed: _add, icon: const Icon(Icons.add), label: const Text('إضافة القسم')),
+      ]),
+    );
+  }
+}
