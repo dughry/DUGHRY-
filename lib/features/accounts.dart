@@ -105,6 +105,13 @@ class DughryPortalStore {
     latestActiveSession = record;
     if (record.role == UserRoleType.customer) latestCustomerSession = record;
     await persist();
+    await DughryNotificationStore.add(
+      record.id,
+      'تم استلام طلب التسجيل',
+      record.role == UserRoleType.customer
+          ? 'تم إنشاء حساب العميل بنجاح.'
+          : 'تم استلام طلبك وسيظهر قرار الإدارة في إشعاراتك.',
+    );
   }
 
   static Future<void> updateStatus(String id, RegistrationStatus newStatus) async {
@@ -124,6 +131,11 @@ class DughryPortalStore {
     if (latestActiveSession?.id == id) latestActiveSession = updated;
     if (latestCustomerSession?.id == id) latestCustomerSession = updated;
     await persist();
+    await DughryNotificationStore.add(
+      id,
+      'تحديث حالة الحساب',
+      'حالة حسابك الآن: ' + newStatus.labelAr,
+    );
   }
 }
 
