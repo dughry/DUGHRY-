@@ -1754,6 +1754,13 @@ class _AdminPreviewPanel extends StatefulWidget {
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String _areaGovId = 'cairo';
+  final TextEditingController _areaSearchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _areaSearchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _showCategoryEditor([DughryCategoryItem? category]) async {
     final titleController = TextEditingController(text: category?.titleAr ?? '');
@@ -1973,21 +1980,48 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 },
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
+              child: TextField(
+                controller: _areaSearchController,
+                onChanged: (_) => setState(() {}),
+                style: const TextStyle(color: DughryColors.textLight, fontSize: 12),
+                decoration: InputDecoration(
+                  hintText: 'ابحث عن مركز أو مدينة — مثال: العدوة',
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  suffixIcon: _areaSearchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: () {
+                            _areaSearchController.clear();
+                            setState(() {});
+                          },
+                          icon: const Icon(Icons.close, size: 18),
+                        ),
+                  filled: true,
+                  fillColor: DughryColors.royalNavyCard,
+                ),
+              ),
+            ),
             SizedBox(
-              height: 190,
+              height: 220,
               child: Builder(builder: (context) {
-                final centers = DughryLocationStore.majorCities[_areaGovId] ??
-                    DughryLocationStore.governorates.firstWhere((g) => g.id == _areaGovId).availableCenters;
+                final allCenters = DughryLocationStore.areasForGovernorate(_areaGovId);
+                final query = _areaSearchController.text.trim();
+                final centers = query.isEmpty
+                    ? allCenters
+                    : allCenters.where((center) => center.contains(query)).toList();
                 if (centers.isEmpty) {
-                  return const Center(child: Text('لا توجد مراكز مسجلة لهذه المحافظة حالياً', style: TextStyle(color: DughryColors.textSecondary)));
+                  return Center(child: Text(query.isEmpty ? 'لا توجد مراكز مسجلة' : 'لا توجد نتيجة مطابقة للبحث', style: const TextStyle(color: DughryColors.textSecondary)));
                 }
                 return ListView(
+                  key: ValueKey('admin-area-$_areaGovId-$query'),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   children: centers.map((center) => SwitchListTile(
                     dense: true,
                     activeColor: DughryColors.goldBright,
                     title: Text(center, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
-                    subtitle: Text(DughryLocationStore.isCenterAvailable(_areaGovId, center) ? 'متاحة للعملاء' : 'مغلقة / قريباً', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    subtitle: Text(DughryLocationStore.isCenterAvailable(_areaGovId, center) ? 'متاح للعملاء' : 'مغلق / قريباً', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
                     value: DughryLocationStore.isCenterAvailable(_areaGovId, center),
                     onChanged: (enabled) async {
                       await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
