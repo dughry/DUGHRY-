@@ -8,6 +8,8 @@ void main() {
     DughryLocationStore.selectedGovernorateId = 'cairo';
     DughryLocationStore.selectedCenter = 'مدينة نصر';
     DughryLocationStore.isGpsSynced = false;
+    DughryLocationStore.centerAvailabilityOverrides.clear();
+    DughryAppStateStore.hiddenCategoryIds.clear();
   });
 
   tearDown(() {
@@ -51,6 +53,32 @@ void main() {
     DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
     expect(DughryPortalStore.records.single.status, RegistrationStatus.active);
     DughryPortalStore.records.clear();
+  });
+
+  test('center availability defaults match the launch rollout', () {
+    expect(DughryLocationStore.isCenterAvailable('cairo', 'مدينة نصر'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('giza', 'الدقي'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'مركز العدوة'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'مغاغة'), isFalse);
+    expect(DughryLocationStore.isCenterAvailable('alexandria', 'سموحة'), isFalse);
+  });
+
+  test('admin center overrides control current area availability', () {
+    DughryLocationStore.selectedGovernorateId = 'minya';
+    DughryLocationStore.selectedCenter = 'مغاغة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.centerAvailabilityOverrides['minya::مغاغة'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.availabilityOverrides['minya'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+  });
+
+  test('admin can hide and restore a customer category', () {
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
+    DughryAppStateStore.hiddenCategoryIds.add('restaurants');
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isFalse);
+    DughryAppStateStore.hiddenCategoryIds.remove('restaurants');
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
   });
 
   test('checkout rejects a cart item from another governorate', () {
