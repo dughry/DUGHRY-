@@ -186,3 +186,291 @@ class DughryCommerceStore {
 
   static List<DughryManagedEntry> ownedBy(String ownerId) => entries.where((v) => v.ownerId == ownerId).toList();
 }
+
+
+class DughryMyContentScreen extends StatefulWidget {
+  final String ownerId;
+  final DughryEntryKind kind;
+  const DughryMyContentScreen({super.key, required this.ownerId, required this.kind});
+
+  @override
+  State<DughryMyContentScreen> createState() => _DughryMyContentScreenState();
+}
+
+class _DughryMyContentScreenState extends State<DughryMyContentScreen> {
+  String get _title => switch (widget.kind) {
+    DughryEntryKind.merchantProduct => 'إدارة منتجاتي',
+    DughryEntryKind.providerService => 'إدارة خدماتي',
+    DughryEntryKind.openMarket => 'إعلاناتي في السوق المفتوح',
+  };
+
+  Future<void> _edit([DughryManagedEntry? entry]) async {
+    final changed = await Navigator.push<bool>(context, MaterialPageRoute(
+      builder: (_) => DughryEntryEditor(ownerId: widget.ownerId, kind: widget.kind, existing: entry),
+    ));
+    if (changed == true && mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = DughryCommerceStore.ownedBy(widget.ownerId)
+        .where((v) => v.kind == widget.kind).toList();
+    return Scaffold(
+      appBar: AppBar(title: Text(_title)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _edit(), icon: const Icon(Icons.add),
+        label: const Text('إضافة جديد'),
+      ),
+      body: items.isEmpty
+          ? const Center(child: Text('لا يوجد محتوى مضاف حتى الآن'))
+          : ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return Card(
+                  child: ListTile(
+                    leading: item.imagePaths.isNotEmpty && File(item.imagePaths.first).existsSync()
+                        ? Image.file(File(item.imagePaths.first), width: 54, height: 54, fit: BoxFit.cover)
+                        : const Icon(Icons.inventory_2_outlined, size: 36),
+                    title: Text(item.title),
+                    subtitle: Text(
+                      item.price.toStringAsFixed(0) + ' ج.م • ' + item.areaName +
+                      ' • ' + _statusLabel(item.status),
+                    ),
+                    onTap: () => _edit(item),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (action) async {
+                        if (action == 'edit') {
+                          await _edit(item);
+                        } else if (action == 'toggle') {
+                          await DughryCommerceStore.setAvailability(item.id, widget.ownerId, !item.isAvailable);
+                        } else if (action == 'delete') {
+                          await DughryCommerceStore.deleteOwned(item.id, widget.ownerId);
+                        }
+                        if (mounted) setState(() {});
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                        PopupMenuItem(value: 'toggle', child: Text('تغيير الإتاحة')),
+                        PopupMenuItem(value: 'delete', child: Text('حذف')),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+String _statusLabel(DughryEntryStatus status) => switch (status) {
+  DughryEntryStatus.pending => 'بانتظار مراجعة الإدارة',
+  DughryEntryStatus.approved => 'منشور',
+  DughryEntryStatus.rejected => 'مرفوض',
+  DughryEntryStatus.hidden => 'مخفي',
+  DughryEntryStatus.sold => 'تم البيع',
+};
+
+class DughryEntryEditor extends StatefulWidget {
+  final String ownerId;
+  final DughryEntryKind kind;
+  final DughryManagedEntry? existing;
+  const DughryEntryEditor({super.key, required this.ownerId, required this.kind, this.existing});
+  @override
+  State<DughryEntryEditor> createState() => _DughryEntryEditorState();
+}
+
+class _DughryEntryEditorState extends State<DughryEntryEditor> {
+  final _formKey = GlobalKey<FormState>();
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _price = TextEditingController();
+  final _offer = TextEditingController();
+  final _details = TextEditingController();
+  final _condition = TextEditingController();
+  final _picker = ImagePicker();
+  String _category = 'open_market';
+  String _gov = DughryLocationStore.selectedGovernorateId;
+  String _area = DughryLocationStore.selectedCenter;
+  List<String> _images = [];
+
+  List<DughryCategoryItem> get _categories {
+    if (widget.kind == DughryEntryKind.openMarket) {
+      return DughryAppStateStore.categories.where((v) => v.id == 'open_market').toList();
+    }
+    if (widget.kind == DughryEntryKind.providerService) {
+      return DughryAppStateStore.categories.where((v) =>
+        ['technicians', 'doctor_booking', 'transport'].contains(v.id)).toList();
+    }
+    return DughryAppStateStore.categories.where((v) =>
+      !['open_market', 'technicians', 'doctor_booking', 'transport', 'hotels'].contains(v.id)).toList();
+  }
+
+  String get _detailsLabel {
+    if (_category == 'restaurants') return 'الأحجام والإضافات';
+    if (_category == 'clothing') return 'المقاسات والألوان';
+    if (_category == 'electrical_appliances') return 'الموديل والمواصفات';
+    if (_category == 'spare_parts') return 'رقم القطعة والتوافق';
+    if (_category == 'hotels') return 'نوع الغرفة والمرافق';
+    if (widget.kind == DughryEntryKind.providerService) return 'نطاق الخدمة والخبرة';
+    return 'تفاصيل إضافية أو حالة المنتج';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final old = widget.existing;
+    if (old != null) {
+      _title.text = old.title;
+      _description.text = old.description;
+      _price.text = old.price.toString();
+      _offer.text = old.offerPrice?.toString() ?? '';
+      _category = old.categoryId;
+      _gov = old.governorateId;
+      _area = old.areaName;
+      _images = List.of(old.imagePaths);
+      _details.text = old.attributes.values.join('، ');
+    } else {
+      _category = _categories.first.id;
+    }
+  }
+
+  @override
+  void dispose() {
+    _title.dispose(); _description.dispose(); _price.dispose();
+    _offer.dispose(); _details.dispose(); _condition.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImages() async {
+    final files = await _picker.pickMultiImage(imageQuality: 82, maxWidth: 1400);
+    if (files.isNotEmpty && mounted) setState(() => _images = files.map((v) => v.path).toList());
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final old = widget.existing;
+    final item = DughryManagedEntry(
+      id: old?.id ?? 'ENT-' + DateTime.now().microsecondsSinceEpoch.toString(),
+      ownerId: widget.ownerId, kind: widget.kind, categoryId: _category,
+      title: _title.text.trim(), description: _description.text.trim(),
+      price: double.parse(_price.text.trim()),
+      offerPrice: _offer.text.trim().isEmpty ? null : double.tryParse(_offer.text.trim()),
+      governorateId: _gov, areaName: _area, imagePaths: _images,
+      attributes: {_detailsLabel: _details.text.trim()},
+      status: DughryEntryStatus.pending, isAvailable: old?.isAvailable ?? true,
+      createdAt: old?.createdAt ?? DateTime.now(),
+    );
+    await DughryCommerceStore.saveEntry(item, actorId: widget.ownerId);
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final areas = DughryLocationStore.majorCities[_gov] ?? <String>[];
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.existing == null ? 'إضافة محتوى جديد' : 'تعديل المحتوى')),
+      body: Form(
+        key: _formKey,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'الاسم أو العنوان'),
+            validator: (v) => v == null || v.trim().isEmpty ? 'اكتب الاسم' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: _description, maxLines: 3, decoration: const InputDecoration(labelText: 'الوصف والتفاصيل')),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: _category, decoration: const InputDecoration(labelText: 'القسم'),
+            items: _categories.map((v) => DropdownMenuItem(value: v.id, child: Text(v.titleAr))).toList(),
+            onChanged: (v) { if (v != null) setState(() => _category = v); },
+          ),
+          const SizedBox(height: 10),
+          if (widget.kind == DughryEntryKind.openMarket)
+            TextFormField(controller: _condition, decoration: const InputDecoration(labelText: 'حالة المنتج: جديد أم مستعمل')),
+          if (widget.kind == DughryEntryKind.openMarket) const SizedBox(height: 10),
+          TextFormField(controller: _price, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'السعر بالجنيه المصري'),
+            validator: (v) => double.tryParse(v ?? '') == null || double.parse(v!) <= 0 ? 'أدخل سعراً صحيحاً' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: _offer, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'سعر العرض (اختياري)')),
+          const SizedBox(height: 10),
+          TextFormField(controller: _details, decoration: InputDecoration(labelText: _detailsLabel)),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: _gov, decoration: const InputDecoration(labelText: 'المحافظة'),
+            items: DughryLocationStore.governorates.map((v) => DropdownMenuItem(value: v.id, child: Text(v.nameAr))).toList(),
+            onChanged: (v) { if (v != null) setState(() {
+              _gov = v;
+              final list = DughryLocationStore.majorCities[v] ?? <String>[];
+              _area = list.isEmpty ? 'كل المنطقة' : list.first;
+            }); },
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: areas.contains(_area) ? _area : (areas.isEmpty ? null : areas.first),
+            decoration: const InputDecoration(labelText: 'المدينة أو المنطقة'),
+            items: areas.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (v) { if (v != null) setState(() => _area = v); },
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: _pickImages, icon: const Icon(Icons.photo_library_outlined),
+            label: Text('اختيار صور متعددة (' + _images.length.toString() + ')')),
+          if (_images.isNotEmpty)
+            SizedBox(height: 86, child: ListView(scrollDirection: Axis.horizontal, children: _images.map((path) =>
+              Padding(padding: const EdgeInsets.only(left: 7), child: File(path).existsSync()
+                ? Image.file(File(path), width: 82, height: 82, fit: BoxFit.cover)
+                : const Icon(Icons.broken_image_outlined))).toList())),
+          const SizedBox(height: 18),
+          FilledButton(onPressed: _save, child: const Text('حفظ وإرسال للمراجعة')),
+          const SizedBox(height: 12),
+          const Text('سيظل المحتوى غير منشور حتى توافق عليه الإدارة. الحفظ الحالي محلي على هذا الجهاز.',
+            style: TextStyle(fontSize: 11, color: DughryColors.textSecondary)),
+        ]),
+      ),
+    );
+  }
+}
+
+class DughryAdminContentReviewScreen extends StatefulWidget {
+  const DughryAdminContentReviewScreen({super.key});
+  @override
+  State<DughryAdminContentReviewScreen> createState() => _DughryAdminContentReviewScreenState();
+}
+
+class _DughryAdminContentReviewScreenState extends State<DughryAdminContentReviewScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final pending = DughryCommerceStore.entries.where((v) => v.status == DughryEntryStatus.pending).toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('مراجعة المنتجات والخدمات وإعلانات السوق')),
+      body: pending.isEmpty
+        ? const Center(child: Text('لا توجد عناصر بانتظار المراجعة'))
+        : ListView.builder(padding: const EdgeInsets.all(12), itemCount: pending.length,
+          itemBuilder: (context, index) {
+            final item = pending[index];
+            return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text(item.categoryId + ' • ' + item.governorateId + ' • ' + item.areaName),
+                Text(item.description),
+                Text(item.price.toStringAsFixed(0) + ' ج.م'),
+                if (item.imagePaths.isNotEmpty && File(item.imagePaths.first).existsSync())
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Image.file(File(item.imagePaths.first), height: 100)),
+                Row(children: [
+                  Expanded(child: FilledButton(onPressed: () async {
+                    await DughryCommerceStore.moderate(item.id, DughryEntryStatus.approved);
+                    if (mounted) setState(() {});
+                  }, child: const Text('موافقة ونشر'))),
+                  const SizedBox(width: 8),
+                  Expanded(child: OutlinedButton(onPressed: () async {
+                    await DughryCommerceStore.moderate(item.id, DughryEntryStatus.rejected);
+                    if (mounted) setState(() {});
+                  }, child: const Text('رفض'))),
+                ]),
+              ],
+            )));
+          }),
+    );
+  }
+}
