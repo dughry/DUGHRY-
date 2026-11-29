@@ -37,7 +37,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             });
           },
           onOpenAccount: () => setState(() => _bottomNavIndex = 4),
-          onAddToCart: (prod) {
+          onAddToCart: (prod) async {
             await DughryAppStateStore.addToCart(prod);
             setState(() {});
             ScaffoldMessenger.of(context).showSnackBar(
@@ -56,7 +56,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           return _CatalogResultsTabView(
             categoryId: _selectedCategoryFilterId!,
             onClear: () => setState(() => _selectedCategoryFilterId = null),
-            onAddToCart: (product) {
+            onAddToCart: (product) async {
               await DughryAppStateStore.addToCart(product);
               setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
@@ -1274,7 +1274,7 @@ class _CartTabView extends StatelessWidget {
                         _cartQuantityButton(
                           icon: Icons.add_rounded,
                           color: DughryColors.successGreen,
-                          onPressed: () {
+                          onPressed: () async {
                             await DughryAppStateStore.addToCart(entry.product);
                             onChanged();
                           },
@@ -1283,7 +1283,7 @@ class _CartTabView extends StatelessWidget {
                         _cartQuantityButton(
                           icon: Icons.remove_rounded,
                           color: DughryColors.crimsonRed,
-                          onPressed: () {
+                          onPressed: () async {
                             await DughryAppStateStore.decrementOrRemove(entry.product.id);
                             onChanged();
                           },
