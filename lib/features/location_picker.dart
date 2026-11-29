@@ -81,6 +81,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
     );
 
     final centers = DughryLocationStore.majorCities[_tempGovId] ?? gov.availableCenters;
+    final mapCenter = _pickedPoint ?? LatLng(gov.lat, gov.lng);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -107,25 +108,25 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
               style: OutlinedButton.styleFrom(foregroundColor: DughryColors.goldBright, side: const BorderSide(color: DughryColors.goldPrimary)),
             ),
             const SizedBox(height: 10),
-            if (_pickedPoint != null)
-              Container(
-                height: 185,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: DughryColors.silverPrimary)),
-                child: FlutterMap(
-                  options: MapOptions(
-                    initialCenter: _pickedPoint!,
-                    initialZoom: 14,
-                    onTap: (_, point) => _setPoint(point.latitude, point.longitude),
-                  ),
-                  children: [
-                    TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.dughry.dughry.preview'),
-                    MarkerLayer(markers: [Marker(point: _pickedPoint!, width: 44, height: 44, child: const Icon(Icons.location_pin, color: Colors.red, size: 42))]),
-                  ],
+            Container(
+              height: 185,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: DughryColors.silverPrimary)),
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: mapCenter,
+                  initialZoom: 12,
+                  onTap: (_, point) => _setPoint(point.latitude, point.longitude),
                 ),
-              )
-            else
-              const Text('بعد تحديد GPS ستظهر الخريطة هنا، ويمكنك لمس الخريطة لتصحيح موقع التسليم.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                children: [
+                  TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.dughry.dughry.preview'),
+                  MarkerLayer(markers: [Marker(point: mapCenter, width: 44, height: 44, child: const Icon(Icons.location_pin, color: Colors.red, size: 42))]),
+                  Align(alignment: Alignment.bottomLeft, child: Container(margin: const EdgeInsets.all(5), padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), color: Colors.white.withValues(alpha: .85), child: const Text('© OpenStreetMap contributors', style: TextStyle(color: Colors.black, fontSize: 8)))),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            const Text('المس الخريطة لتثبيت نقطة التسليم أو تعديلها.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
             if (DughryLocationStore.currentAddress.isNotEmpty)
               Padding(padding: const EdgeInsets.only(top: 8), child: Text('العنوان التقريبي: ${DughryLocationStore.currentAddress}', style: const TextStyle(color: DughryColors.silverBright, fontSize: 11))),
             const SizedBox(height: 12),
