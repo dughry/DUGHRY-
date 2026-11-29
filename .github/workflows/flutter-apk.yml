@@ -62,6 +62,7 @@ jobs:
             sed -i 's/com\\.dughry\\.dughry/com.dughry.dughry.preview/g' android/app/build.gradle
           fi
           sed -i 's/android:label="dughry"/android:label="DUGHRY تجربة"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />#' android/app/src/main/AndroidManifest.xml
 
       - name: Get dependencies
         run: flutter pub get
