@@ -294,6 +294,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
   Widget build(BuildContext context) {
     final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
     final hasProfileImage = profilePath != null && File(profilePath).existsSync();
+    final areaAvailable = DughryLocationStore.isCurrentAreaAvailable;
 
     return ListView(
       padding: const EdgeInsets.all(16),
