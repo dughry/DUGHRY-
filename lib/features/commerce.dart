@@ -787,6 +787,18 @@ class _DughryPurchaseRequestScreenState extends State<DughryPurchaseRequestScree
   }
 
   Future<void> _submit() async {
+    if (_needsSchedule && _date == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر تاريخ الموعد أو الحجز أولاً.')),
+      );
+      return;
+    }
+    if (['doctor_booking', 'transport'].contains(widget.entry.categoryId) && _time == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('اختر الوقت المناسب أولاً.')),
+      );
+      return;
+    }
     setState(() => _busy = true);
     final details = <String>[
       if (_date != null) 'التاريخ: ' + _date!.toIso8601String().split('T').first,
