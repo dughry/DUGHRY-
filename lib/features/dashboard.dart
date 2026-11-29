@@ -749,6 +749,13 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           icon: const Icon(Icons.add_a_photo_rounded),
           label: const Text('اعرض حاجة للبيع في السوق المفتوح'),
         ),
+        TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(
+            builder: (_) => DughryManagedOrdersScreen(userId: buyerId, sellerMode: false),
+          )),
+          icon: const Icon(Icons.receipt_long_rounded),
+          label: const Text('متابعة طلبات الشراء الخاصة بي'),
+        ),
       ],
       const SizedBox(height: 12),
       if (products.isEmpty && marketEntries.isEmpty) Container(
