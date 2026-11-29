@@ -128,6 +128,9 @@ class DughryCommerceStore {
   static Future<void> saveEntry(DughryManagedEntry entry, {required String actorId}) async {
     if (entry.ownerId != actorId) throw StateError('لا يمكنك تعديل محتوى حساب آخر.');
     final i = entries.indexWhere((v) => v.id == entry.id);
+    if (i >= 0 && entries[i].ownerId != actorId) {
+      throw StateError('هذا المحتوى مملوك لحساب آخر.');
+    }
     if (i < 0) {
       entries.insert(0, entry);
     } else {
@@ -146,6 +149,13 @@ class DughryCommerceStore {
     final i = entries.indexWhere((v) => v.id == id);
     if (i < 0 || entries[i].ownerId != actorId) throw StateError('لا يمكنك تعديل محتوى حساب آخر.');
     entries[i] = entries[i].copyWith(isAvailable: enabled);
+    await persist();
+  }
+
+  static Future<void> markSold(String id, String actorId) async {
+    final i = entries.indexWhere((v) => v.id == id && v.ownerId == actorId);
+    if (i < 0) throw StateError('الإعلان غير موجود أو لا يتبع حسابك.');
+    entries[i] = entries[i].copyWith(status: DughryEntryStatus.sold, isAvailable: false);
     await persist();
   }
 
@@ -245,6 +255,8 @@ class _DughryMyContentScreenState extends State<DughryMyContentScreen> {
                           await _edit(item);
                         } else if (action == 'toggle') {
                           await DughryCommerceStore.setAvailability(item.id, widget.ownerId, !item.isAvailable);
+                        } else if (action == 'sold') {
+                          await DughryCommerceStore.markSold(item.id, widget.ownerId);
                         } else if (action == 'delete') {
                           await DughryCommerceStore.deleteOwned(item.id, widget.ownerId);
                         }
@@ -253,6 +265,8 @@ class _DughryMyContentScreenState extends State<DughryMyContentScreen> {
                       itemBuilder: (_) => const [
                         PopupMenuItem(value: 'edit', child: Text('تعديل')),
                         PopupMenuItem(value: 'toggle', child: Text('تغيير الإتاحة')),
+                        if (widget.kind == DughryEntryKind.openMarket)
+                          PopupMenuItem(value: 'sold', child: Text('تم البيع')),
                         PopupMenuItem(value: 'delete', child: Text('حذف')),
                       ],
                     ),
@@ -330,7 +344,8 @@ class _DughryEntryEditorState extends State<DughryEntryEditor> {
       _gov = old.governorateId;
       _area = old.areaName;
       _images = List.of(old.imagePaths);
-      _details.text = old.attributes.values.join('، ');
+      _details.text = old.attributes.entries.where((v) => v.key != 'حالة المنتج').map((v) => v.value).join('، ');
+      _condition.text = old.attributes['حالة المنتج'] ?? '';
     } else {
       _category = _categories.first.id;
     }
