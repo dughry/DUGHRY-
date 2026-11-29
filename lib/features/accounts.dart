@@ -84,6 +84,11 @@ class DughryPortalStore {
 
   static bool verifyAdminPasscode(String input) => false;
 
+  static bool isAccountActive(String userId) {
+    final matches = records.where((record) => record.id == userId).toList();
+    return matches.isEmpty || matches.first.status == RegistrationStatus.active;
+  }
+
   static Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = jsonDecode(prefs.getString(_storageKey) ?? '[]') as List;
