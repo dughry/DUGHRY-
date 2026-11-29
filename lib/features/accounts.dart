@@ -49,6 +49,7 @@ class DughryPortalStore {
   static final List<RegistrationRequestRecord> records = [];
 
   static RegistrationRequestRecord? latestCustomerSession;
+  static RegistrationRequestRecord? latestActiveSession;
   // لا توجد كلمات مرور تجريبية مضمنة؛ يجب ربط الإدارة بمصادقة خادمية آمنة.
 
   static bool verifyAdminPasscode(String input) {
@@ -57,6 +58,7 @@ class DughryPortalStore {
 
   static void addRequest(RegistrationRequestRecord record) {
     records.insert(0, record);
+    latestActiveSession = record;
     if (record.role == UserRoleType.customer) {
       latestCustomerSession = record;
     }
