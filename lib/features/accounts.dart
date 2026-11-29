@@ -87,8 +87,10 @@ class DughryPortalStore {
             acceptedAt: DateTime.tryParse(value['acceptedAt'] as String? ?? ''),
           );
         }));
-      latestActiveSession = records.where((r) => r.status == RegistrationStatus.active).firstOrNull;
-      latestCustomerSession = records.where((r) => r.role == UserRoleType.customer).firstOrNull;
+      final activeRecords = records.where((r) => r.status == RegistrationStatus.active).toList();
+      final customerRecords = records.where((r) => r.role == UserRoleType.customer).toList();
+      latestActiveSession = activeRecords.isEmpty ? null : activeRecords.first;
+      latestCustomerSession = customerRecords.isEmpty ? null : customerRecords.first;
     } catch (_) {
       records.clear();
     }
