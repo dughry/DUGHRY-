@@ -1754,6 +1754,69 @@ class _AdminPreviewPanel extends StatefulWidget {
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String _areaGovId = 'cairo';
+
+  Future<void> _showCategoryEditor([DughryCategoryItem? category]) async {
+    final titleController = TextEditingController(text: category?.titleAr ?? '');
+    final groupController = TextEditingController(text: category?.groupType ?? 'عام');
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: Text(category == null ? 'إضافة قسم جديد' : 'تعديل القسم',
+          style: const TextStyle(color: DughryColors.silverBright)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: titleController, autofocus: true,
+              style: const TextStyle(color: DughryColors.textLight),
+              decoration: const InputDecoration(labelText: 'اسم القسم')),
+            TextField(controller: groupController,
+              style: const TextStyle(color: DughryColors.textLight),
+              decoration: const InputDecoration(labelText: 'نوع الخدمة / المجموعة')),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حفظ')),
+        ],
+      ),
+    );
+    final title = titleController.text.trim();
+    final group = groupController.text.trim();
+    titleController.dispose();
+    groupController.dispose();
+    if (result != true || title.isEmpty || group.isEmpty) return;
+    if (category == null) {
+      await DughryAppStateStore.addCategory(title, group);
+    } else {
+      await DughryAppStateStore.renameCategory(category.id, title, group);
+    }
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _deleteCategory(DughryCategoryItem category) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('حذف القسم؟', style: TextStyle(color: DughryColors.silverBright)),
+        content: Text('سيتم حذف قسم "${category.titleAr}" من قائمة الأقسام.',
+          style: const TextStyle(color: DughryColors.textLight)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف')),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await DughryAppStateStore.deleteCategory(category.id);
+      if (mounted) setState(() {});
+    }
+  }
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
     final imagePath = record.profileImagePath;
     final hasImage = imagePath != null && File(imagePath).existsSync();
@@ -1934,24 +1997,44 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 );
               }),
             ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 10, 18, 4),
-              child: Align(alignment: Alignment.centerRight, child: Text('إدارة الأقسام — إظهار وإخفاء', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+              child: Row(
+                children: [
+                  const Expanded(child: Text('إدارة الأقسام والخدمات', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+                  TextButton.icon(
+                    onPressed: () => _showCategoryEditor(),
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('إضافة قسم'),
+                  ),
+                ],
+              ),
             ),
             SizedBox(
-              height: 190,
+              height: 210,
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                children: DughryAppStateStore.categories.map((category) => SwitchListTile(
-                  dense: true,
-                  activeColor: DughryColors.goldBright,
-                  title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
-                  subtitle: Text(DughryAppStateStore.isCategoryVisible(category.id) ? 'ظاهر للعملاء' : 'مخفي عن العملاء', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-                  value: DughryAppStateStore.isCategoryVisible(category.id),
-                  onChanged: (visible) async {
-                    await DughryAppStateStore.setCategoryVisibility(category.id, visible);
-                    if (mounted) setState(() {});
-                  },
+                children: DughryAppStateStore.categories.map((category) => Card(
+                  color: DughryColors.royalNavyCard,
+                  child: Row(
+                    children: [
+                      Expanded(child: SwitchListTile(
+                        dense: true,
+                        activeColor: DughryColors.goldBright,
+                        title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                        subtitle: Text(DughryAppStateStore.isCategoryVisible(category.id) ? 'ظاهر للعملاء' : 'مخفي عن العملاء', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                        value: DughryAppStateStore.isCategoryVisible(category.id),
+                        onChanged: (visible) async {
+                          await DughryAppStateStore.setCategoryVisibility(category.id, visible);
+                          if (mounted) setState(() {});
+                        },
+                      )),
+                      IconButton(tooltip: 'تعديل القسم', onPressed: () => _showCategoryEditor(category),
+                        icon: const Icon(Icons.edit_outlined, color: DughryColors.silverBright, size: 19)),
+                      IconButton(tooltip: 'حذف القسم', onPressed: () => _deleteCategory(category),
+                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19)),
+                    ],
+                  ),
                 )).toList(),
               ),
             ),
