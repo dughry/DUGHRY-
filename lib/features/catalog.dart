@@ -291,6 +291,23 @@ class DughryAppStateStore {
     }).toList()));
   }
 
+  static Future<void> updateOrderStatus(String orderId, String status) async {
+    final index = orders.indexWhere((order) => order.orderId == orderId);
+    if (index < 0) return;
+    final old = orders[index];
+    orders[index] = DughryOrderRecord(
+      orderId: old.orderId,
+      createdAt: old.createdAt,
+      governorateAr: old.governorateAr,
+      summaryText: old.summaryText,
+      totalAmount: old.totalAmount,
+      statusText: status,
+      latitude: old.latitude,
+      longitude: old.longitude,
+    );
+    await _persistOrders();
+  }
+
   static Future<void> _persistOrders() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('orders_v1', jsonEncode(orders.map((order) => {
