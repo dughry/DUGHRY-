@@ -36,6 +36,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               _bottomNavIndex = 1;
             });
           },
+          onOpenAccount: () => setState(() => _bottomNavIndex = 4),
           onAddToCart: (prod) {
             DughryAppStateStore.addToCart(prod);
             setState(() {});
@@ -268,12 +269,14 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   final String? selectedCategoryId;
   final ValueChanged<String> onSelectCategory;
   final ValueChanged<DughryCatalogProduct> onAddToCart;
+  final VoidCallback onOpenAccount;
 
   const _HomeTabView({
     required this.gov,
     required this.selectedCategoryId,
     required this.onSelectCategory,
     required this.onAddToCart,
+    required this.onOpenAccount,
   });
 
   @override
@@ -342,7 +345,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                   ),
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () => setState(() => _bottomNavIndex = 4),
+                    onTap: widget.onOpenAccount,
                     child: SizedBox(
                       width: 40,
                       height: 40,
