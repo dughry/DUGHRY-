@@ -743,3 +743,115 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
     );
   }
 }
+
+
+class DughryPurchaseRequestScreen extends StatefulWidget {
+  final DughryManagedEntry entry;
+  final String buyerId;
+  const DughryPurchaseRequestScreen({super.key, required this.entry, required this.buyerId});
+  @override
+  State<DughryPurchaseRequestScreen> createState() => _DughryPurchaseRequestScreenState();
+}
+
+class _DughryPurchaseRequestScreenState extends State<DughryPurchaseRequestScreen> {
+  final _notes = TextEditingController();
+  DateTime? _date;
+  TimeOfDay? _time;
+  bool _busy = false;
+
+  bool get _needsSchedule => ['doctor_booking', 'hotels', 'transport'].contains(widget.entry.categoryId);
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _date ?? now,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (selected != null && mounted) setState(() => _date = selected);
+  }
+
+  Future<void> _pickTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: _time ?? TimeOfDay.now(),
+    );
+    if (selected != null && mounted) setState(() => _time = selected);
+  }
+
+  Future<void> _submit() async {
+    setState(() => _busy = true);
+    final details = <String>[
+      if (_date != null) 'التاريخ: ' + _date!.toIso8601String().split('T').first,
+      if (_time != null) 'الوقت: ' + _time!.format(context),
+      if (_notes.text.trim().isNotEmpty) 'ملاحظات: ' + _notes.text.trim(),
+    ].join(' • ');
+    final order = await DughryCommerceStore.requestPurchase(
+      widget.entry, widget.buyerId, requestDetails: details,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (order == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر إرسال الطلب. راجع حالة الحساب وإتاحة العنصر.')),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تسجيل الطلب التجريبي رقم ' + order.id)),
+    );
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('تأكيد طلبك')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Text(widget.entry.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 6),
+        Text((widget.entry.offerPrice ?? widget.entry.price).toStringAsFixed(0) + ' ج.م'),
+        const SizedBox(height: 14),
+        if (_needsSchedule) ...[
+          const Text('اختيار موعد مبدئي للحجز أو الخدمة'),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_month_rounded),
+            label: Text(_date == null ? 'اختيار التاريخ' : _date!.toIso8601String().split('T').first),
+          ),
+          OutlinedButton.icon(
+            onPressed: _pickTime,
+            icon: const Icon(Icons.access_time_rounded),
+            label: Text(_time == null ? 'اختيار الوقت' : _time!.format(context)),
+          ),
+        ],
+        TextField(
+          controller: _notes,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'ملاحظات أو تفاصيل الطلب',
+            hintText: 'الكمية، الإضافات، عدد الليالي، العنوان أو أي تفاصيل أخرى',
+          ),
+        ),
+        const SizedBox(height: 18),
+        FilledButton(
+          onPressed: _busy ? null : _submit,
+          child: Text(_busy ? 'جارٍ إرسال الطلب...' : 'إرسال الطلب'),
+        ),
+        const SizedBox(height: 10),
+        const Text(
+          'هذا طلب تجريبي محفوظ على الجهاز، وليس حجزاً أو عملية شراء مؤكدة بين أجهزة مختلفة.',
+          style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+        ),
+      ]),
+    );
+  }
+}
