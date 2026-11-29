@@ -68,7 +68,7 @@ class DughryPortalStore {
     final idx = records.indexWhere((r) => r.id == id);
     if (idx != -1) {
       final old = records[idx];
-      records[idx] = RegistrationRequestRecord(
+      final updated = RegistrationRequestRecord(
         id: old.id,
         role: old.role,
         fullName: old.fullName,
@@ -85,6 +85,9 @@ class DughryPortalStore {
         contractVersion: old.contractVersion,
         acceptedAt: old.acceptedAt,
       );
+      records[idx] = updated;
+      if (latestActiveSession?.id == id) latestActiveSession = updated;
+      if (latestCustomerSession?.id == id) latestCustomerSession = updated;
     }
   }
 }
