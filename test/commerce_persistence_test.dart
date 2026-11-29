@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../lib/main.dart' as app;
+import 'package:dughry/main.dart' as app;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
