@@ -89,6 +89,8 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final gov = DughryLocationStore.currentGovernorate;
+    final profilePath = DughryPortalStore.latestCustomerSession?.profileImagePath;
+    final hasProfileImage = profilePath != null && File(profilePath).existsSync();
 
     return Scaffold(
       appBar: AppBar(
@@ -122,6 +124,21 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'صورة الحساب',
+            onPressed: () => setState(() => _bottomNavIndex = 4),
+            icon: CircleAvatar(
+              radius: 18,
+              backgroundColor: DughryColors.royalNavyCard,
+              backgroundImage: hasProfileImage ? FileImage(File(profilePath!)) : null,
+              child: hasProfileImage ? null : const Icon(Icons.person_rounded, color: DughryColors.silverBright, size: 20),
+            ),
+          ),
+          IconButton(
+            tooltip: 'الإشعارات',
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('لا توجد إشعارات جديدة'))),
+            icon: const Icon(Icons.notifications_active_rounded, color: DughryColors.goldBright),
+          ),
           IconButton(
             tooltip: 'تغيير المحافظة والمنطقة',
             onPressed: () {
@@ -815,7 +832,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                   ),
                   child: Stack(
                     children: [
-                      Positioned.fill(child: SvgPicture.asset('assets/images/ad_${index + 1}.svg', fit: BoxFit.cover)),
+                      Positioned.fill(child: SvgPicture.asset('assets/images/ad_1.svg', fit: BoxFit.cover)),
                       Positioned(
                         left: -42,
                         top: -68,
@@ -1196,7 +1213,7 @@ class _CategoriesTabView extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset('assets/images/category_${cat.id}.svg', width: 92, height: 72, fit: BoxFit.contain),
+                _DughryFloatingCategoryImage(categoryId: cat.id, size: 82),
                 const SizedBox(height: 9),
                 Text(
                   cat.titleAr,
@@ -1724,6 +1741,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   @override
   Widget build(BuildContext context) {
     final isAdminMode = widget.activeRole == UserRoleType.admin;
+    if (isAdminMode) return const _AdminPreviewPanel();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1830,6 +1848,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
         ),
         const SizedBox(height: 18),
         if (isAdminMode) ...[
+          const SizedBox.shrink(),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -1983,8 +2002,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
 
 class _DughryFloatingCategoryImage extends StatefulWidget {
   final String categoryId;
+  final double size;
 
-  const _DughryFloatingCategoryImage({required this.categoryId});
+  const _DughryFloatingCategoryImage({required this.categoryId, this.size = 49});
 
   @override
   State<_DughryFloatingCategoryImage> createState() =>
@@ -2032,7 +2052,7 @@ class _DughryFloatingCategoryImageState
   Widget build(BuildContext context) {
     final index = _atlasIndexes[widget.categoryId];
     if (index == null) {
-      return const SizedBox(width: 49, height: 49);
+      return SizedBox(width: widget.size, height: widget.size);
     }
     final crop = ClipRect(
       child: LayoutBuilder(
@@ -2073,8 +2093,8 @@ class _DughryFloatingCategoryImageState
     return AnimatedBuilder(
       animation: _controller,
       child: SizedBox(
-        width: 49,
-        height: 49,
+        width: widget.size,
+        height: widget.size,
         child: framed,
       ),
       builder: (context, child) => Transform.translate(
