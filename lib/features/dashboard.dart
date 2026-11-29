@@ -1562,16 +1562,16 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: UserRoleType.values.map((r) {
+          children: UserRoleType.values
+              .where((r) => r != UserRoleType.admin)
+              .map((r) {
             final selected = widget.activeRole == r;
             return ChoiceChip(
               label: Text(r.labelAr),
               selected: selected,
               onSelected: (_) {
                 widget.onRoleChanged(r);
-                if (r != UserRoleType.admin) {
-                  setState(() => _formRole = r);
-                }
+                setState(() => _formRole = r);
               },
             );
           }).toList(),
