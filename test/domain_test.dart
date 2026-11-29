@@ -22,6 +22,19 @@ void main() {
     expect(DughryAppStateStore.categories, hasLength(10));
   });
 
+  test('the administrative catalogue includes every governorate and El Adwa', () {
+    expect(DughryLocationStore.officialDistricts, hasLength(27));
+    final total = DughryLocationStore.officialDistricts.values
+        .fold<int>(0, (sum, areas) => sum + areas.length);
+    expect(total, greaterThanOrEqualTo(365));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز العدوة'));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز مغاغة'));
+    for (final governorate in DughryLocationStore.governorates) {
+      expect(DughryLocationStore.areasForGovernorate(governorate.id), isNotEmpty,
+          reason: 'Missing administrative areas for ${governorate.nameAr}');
+    }
+  });
+
   test('Minya is available only in El Adwa', () {
     DughryLocationStore.selectedGovernorateId = 'minya';
     DughryLocationStore.selectedCenter = 'مركز العدوة';
