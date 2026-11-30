@@ -1630,12 +1630,60 @@ Widget _cartQuantityButton({
   );
 }
 
-class _OrdersTabView extends StatelessWidget {
+class _OrdersTabView extends StatefulWidget {
   const _OrdersTabView();
+
+  @override
+  State<_OrdersTabView> createState() => _OrdersTabViewState();
+}
+
+class _OrdersTabViewState extends State<_OrdersTabView> {
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    if (!DughryCustomerAuthStore.isSignedIn) return;
+    setState(() { _loading = true; _error = null; });
+    try {
+      await DughryAppStateStore.refreshCustomerOrders();
+    } catch (error) {
+      _error = 'تعذر تحميل طلباتك من الخادم: $error';
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final orders = DughryAppStateStore.orders;
+    if (_loading && orders.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null && orders.isEmpty) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(_error!, textAlign: TextAlign.center,
+            style: const TextStyle(color: DughryColors.textLight)),
+          TextButton.icon(onPressed: _refresh,
+            icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+        ]),
+      ));
+    }
+    if (!DughryCustomerAuthStore.isSignedIn && orders.isEmpty) {
+      return const Center(child: Padding(
+        padding: EdgeInsets.all(24),
+        child: Text('سجّل الدخول من حسابي علشان تتابع طلباتك من أي جهاز.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: DughryColors.textLight)),
+      ));
+    }
     if (orders.isEmpty) {
       return Center(
         child: Padding(
@@ -1684,7 +1732,9 @@ class _OrdersTabView extends StatelessWidget {
       );
     }
 
-    return ListView.builder(
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: orders.length,
       itemBuilder: (_, i) {
@@ -1804,7 +1854,7 @@ class _OrdersTabView extends StatelessWidget {
           ),
         );
       },
-    );
+    ));
   }
 }
 
@@ -2408,6 +2458,66 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     ),
   );
 
+  Future<void> _saveOrderChanges(
+    String orderId,
+    Map<String, dynamic> changes,
+  ) async {
+    try {
+      await DughryAppStateStore.updateOrderWorkflow(orderId, changes);
+      if (mounted) setState(() {});
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ تحديث الطلب: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _editOrderCommission(DughryOrderRecord order) async {
+    final controller = TextEditingController(
+      text: order.commissionRate.toStringAsFixed(2),
+    );
+    final rate = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('نسبة دوجري على الطلب',
+          style: TextStyle(color: DughryColors.silverBright)),
+        content: TextField(
+          controller: controller,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'النسبة المئوية',
+            suffixText: '%',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = double.tryParse(controller.text.trim());
+              if (value != null && value >= 0 && value <= 100) {
+                Navigator.pop(dialogContext, value);
+              }
+            },
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (rate == null) return;
+    final amount = order.totalAmount * rate / 100;
+    await _saveOrderChanges(order.orderId, {
+      'commission_rate': rate,
+      'commission_amount': amount,
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
@@ -2614,39 +2724,57 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           Expanded(child: Text('طلب ${order.orderId}',
                             style: const TextStyle(color: DughryColors.silverBright,
                               fontWeight: FontWeight.w900))),
-                          Text('${order.totalAmount.toStringAsFixed(0)} ج.م',
+                          Text('${order.totalAmount.toStringAsFixed(2)} ج.م',
                             style: const TextStyle(color: DughryColors.goldBright,
                               fontWeight: FontWeight.w900)),
                         ]),
-                        const SizedBox(height: 5),
-                        Text('${order.summaryText}\n${order.governorateAr}\nالحالة: ${order.statusText}\n${order.createdAt}',
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                        Wrap(spacing: 4, children: [
+                        const SizedBox(height: 6),
+                        Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nالحالة: ${order.statusText}',
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
+                        const SizedBox(height: 6),
+                        Wrap(spacing: 4, runSpacing: 2, children: [
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'تم الاستلام');
-                              if (mounted) setState(() {});
-                            },
-                            child: const Text('تم الاستلام')),
+                            onPressed: order.adminApprovalStatus == 'approved' ? null : () => _saveOrderChanges(order.orderId, {
+                              'admin_approval_status': 'approved',
+                              'status_text': 'تمت موافقة الإدارة',
+                            }),
+                            child: const Text('موافقة')),
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'قيد التنفيذ');
-                              if (mounted) setState(() {});
-                            },
-                            child: const Text('قيد التنفيذ')),
+                            onPressed: order.adminApprovalStatus == 'rejected' ? null : () => _saveOrderChanges(order.orderId, {
+                              'admin_approval_status': 'rejected',
+                              'status_text': 'رفضت الإدارة الطلب',
+                            }),
+                            child: const Text('رفض')),
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'مكتمل');
-                              if (mounted) setState(() {});
-                            },
-                            child: const Text('مكتمل')),
+                            onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
+                              'preparation_status': 'preparing',
+                              'status_text': 'قيد التجهيز',
+                            }),
+                            child: const Text('قيد التجهيز')),
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'ملغي');
-                              if (mounted) setState(() {});
-                            },
-                            child: const Text('إلغاء')),
+                            onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
+                              'preparation_status': 'ready',
+                              'status_text': 'تم التجهيز',
+                            }),
+                            child: const Text('جاهز')),
+                          TextButton(
+                            onPressed: order.preparationStatus != 'ready' ? null : () => _saveOrderChanges(order.orderId, {
+                              'delivery_status': 'out_for_delivery',
+                              'status_text': 'خرج للتسليم',
+                            }),
+                            child: const Text('خرج للتسليم')),
+                          TextButton(
+                            onPressed: order.deliveryStatus != 'out_for_delivery' ? null : () => _saveOrderChanges(order.orderId, {
+                              'delivery_status': 'delivered',
+                              'status_text': 'تم التسليم',
+                            }),
+                            child: const Text('تم التسليم')),
+                          TextButton(
+                            onPressed: () => _editOrderCommission(order),
+                            child: const Text('تحديد نسبة دوجري')),
                         ]),
+                        Text('نسبة دوجري: ${order.commissionRate.toStringAsFixed(2)}% • المستحق: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
+                          style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
                       ]),
                     ),
                   )),
