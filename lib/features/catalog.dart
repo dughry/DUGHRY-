@@ -312,8 +312,12 @@ class DughryAppStateStore {
       orders.clear();
     }
     if (DughryCustomerAuthStore.isSignedIn) {
-      await syncCustomerCart();
-      await refreshCustomerOrders();
+      try {
+        await syncCustomerCart();
+        await refreshCustomerOrders();
+      } catch (_) {
+        // Preserve the local snapshot if the network is temporarily unavailable.
+      }
     }
   }
 
