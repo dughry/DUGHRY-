@@ -120,5 +120,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-preview-release-universal
+          name: DUGHRY-210-preview-release-universal
           path: build/app/outputs/flutter-apk/app-release.apk
