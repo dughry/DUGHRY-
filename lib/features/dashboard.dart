@@ -25,9 +25,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   }
 
   Future<void> _showAdminLoginDialog() async {
-    final pinController = TextEditingController();
-    var hasError = false;
-    final authenticated = await showDialog<bool>(
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    var isLoading = false;
+    String? errorText;
+    final result = await showDialog<String>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
@@ -41,59 +43,85 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'أدخل الرقم السري لمعاينة لوحة الإدارة.',
+                'سجّل الدخول بالبريد وكلمة المرور لحساب الإدارة المعتمد.',
                 style: TextStyle(color: DughryColors.textLight),
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: pinController,
-                autofocus: true,
+                controller: emailController,
+                keyboardType: TextInputType.emailAddress,
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: passwordController,
                 obscureText: true,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                style: const TextStyle(color: DughryColors.silverBright),
-                decoration: InputDecoration(
-                  labelText: 'الرقم السري',
-                  errorText: hasError ? 'الرقم السري غير صحيح.' : null,
-                ),
-                onSubmitted: (_) {
-                  if (pinController.text == '1234') {
-                    DughryPortalStore.signInAdminPreview(pinController.text);
-                    Navigator.pop(dialogContext, true);
-                  } else {
-                    setDialogState(() => hasError = true);
+                textDirection: TextDirection.ltr,
+                decoration: const InputDecoration(labelText: 'كلمة المرور'),
+                onSubmitted: (_) async {
+                  if (isLoading) return;
+                  setDialogState(() { isLoading = true; errorText = null; });
+                  try {
+                    await DughryPortalStore.signInAdmin(
+                      email: emailController.text,
+                      password: passwordController.text,
+                    );
+                    if (dialogContext.mounted) Navigator.pop(dialogContext, 'admin');
+                  } catch (error) {
+                    setDialogState(() {
+                      isLoading = false;
+                      errorText = error.toString().replaceFirst('Exception: ', '');
+                    });
                   }
                 },
               ),
+              if (errorText != null) ...[
+                const SizedBox(height: 8),
+                Text(errorText!, style: const TextStyle(color: DughryColors.crimsonRed)),
+              ],
               const SizedBox(height: 8),
-              const Text(
-                'وضع إدارة محلي: القرارات تُحفظ على هذا الجهاز فقط، دون الاتصال بحساب خادم.',
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              TextButton(
+                onPressed: isLoading ? null : () => Navigator.pop(dialogContext, 'preview'),
+                child: const Text('فتح معاينة محلية فقط (بدون صلاحيات الخادم)'),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: isLoading ? null : () => Navigator.pop(dialogContext),
               child: const Text('إلغاء'),
             ),
             FilledButton(
-              onPressed: () {
-                if (pinController.text == '1234') {
-                  DughryPortalStore.signInAdminPreview(pinController.text);
-                  Navigator.pop(dialogContext, true);
-                } else {
-                  setDialogState(() => hasError = true);
+              onPressed: isLoading ? null : () async {
+                setDialogState(() { isLoading = true; errorText = null; });
+                try {
+                  await DughryPortalStore.signInAdmin(
+                    email: emailController.text,
+                    password: passwordController.text,
+                  );
+                  if (dialogContext.mounted) Navigator.pop(dialogContext, 'admin');
+                } catch (error) {
+                  setDialogState(() {
+                    isLoading = false;
+                    errorText = error.toString().replaceFirst('Exception: ', '');
+                  });
                 }
               },
-              child: const Text('دخول'),
+              child: isLoading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('دخول آمن'),
             ),
           ],
         ),
       ),
     );
-    pinController.dispose();
-    if (authenticated == true && mounted) {
+    emailController.dispose();
+    passwordController.dispose();
+    if (result == 'preview') {
+      DughryPortalStore.signInAdminPreview('1234');
+    }
+    if ((result == 'admin' || result == 'preview') && mounted) {
       setState(() {
         _activeRole = UserRoleType.admin;
         _bottomNavIndex = 4;
@@ -565,17 +593,51 @@ class _HomeTabViewState extends State<_HomeTabView> {
                   ),
                   child: InkWell(
                     customBorder: const CircleBorder(),
-                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('لا توجد إشعارات جديدة')),
-                    ),
-                    child: const SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(
-                        Icons.notifications_active_rounded,
-                        color: DughryColors.goldBright,
-                        size: 23,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DughryNotificationsScreen(),
                       ),
+                    ),
+                    child: ValueListenableBuilder<List<DughryNotificationRecord>>(
+                      valueListenable: DughryNotificationStore.items,
+                      builder: (context, notifications, _) {
+                        final unread = notifications.where((item) => !item.isRead).length;
+                        return SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.center,
+                            children: [
+                              const Icon(
+                                Icons.notifications_active_rounded,
+                                color: DughryColors.goldBright,
+                                size: 23,
+                              ),
+                              if (unread > 0)
+                                Positioned(
+                                  top: -2,
+                                  right: -4,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                    decoration: const BoxDecoration(
+                                      color: DughryColors.crimsonRed,
+                                      borderRadius: BorderRadius.all(Radius.circular(9)),
+                                    ),
+                                    child: Text(
+                                      unread > 99 ? '99+' : '$unread',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
