@@ -1565,23 +1565,31 @@ class _CartTabView extends StatelessWidget {
               const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: () async {
-                  final created = await DughryAppStateStore.checkoutCart(locationLabel);
-                  if (created == null) {
+                  try {
+                    final created = await DughryAppStateStore.checkoutCart(locationLabel);
+                    if (created == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر إتمام الطلب: راجع محتويات السلة والمحافظة المختارة.'),
+                        ),
+                      );
+                      return;
+                    }
+                    onChanged();
+                    onOrderPlaced();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('تعذر إتمام الطلب: راجع محتويات السلة والمحافظة المختارة.'),
+                      SnackBar(
+                        backgroundColor: DughryColors.royalNavySurface,
+                        content: Text('تم إرسال الطلب ${created.orderId} إلى خادم دوجري بنجاح.'),
                       ),
                     );
-                    return;
+                  } catch (_) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('تعذر إرسال الطلب إلى خادم دوجري. السلة محفوظة؛ حاول مرة أخرى.'),
+                      ),
+                    );
                   }
-                  onChanged();
-                  onOrderPlaced();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: DughryColors.royalNavySurface,
-                      content: Text('تم حفظ الطلب ${created.orderId} على الجهاز كتجربة؛ لم يُرسل إلى متجر أو خادم.'),
-                    ),
-                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: DughryColors.silverPrimary,
@@ -2030,6 +2038,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   void dispose() {
     _areaSearchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _updateCustomerOrderStatus(String orderId, String status) async {
+    try {
+      await DughryAppStateStore.updateOrderStatus(orderId, status);
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديث حالة الطلب على الخادم.')),
+        );
+      }
+    }
   }
 
   Future<void> _showCategoryEditor([DughryCategoryItem? category]) async {
@@ -2592,28 +2613,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                         Wrap(spacing: 4, children: [
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'تم الاستلام');
-                              if (mounted) setState(() {});
-                            },
+                            onPressed: () => _updateCustomerOrderStatus(order.orderId, 'تم الاستلام'),
                             child: const Text('تم الاستلام')),
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'قيد التنفيذ');
-                              if (mounted) setState(() {});
-                            },
+                            onPressed: () => _updateCustomerOrderStatus(order.orderId, 'قيد التنفيذ'),
                             child: const Text('قيد التنفيذ')),
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'مكتمل');
-                              if (mounted) setState(() {});
-                            },
+                            onPressed: () => _updateCustomerOrderStatus(order.orderId, 'مكتمل'),
                             child: const Text('مكتمل')),
                           TextButton(
-                            onPressed: () async {
-                              await DughryAppStateStore.updateOrderStatus(order.orderId, 'ملغي');
-                              if (mounted) setState(() {});
-                            },
+                            onPressed: () => _updateCustomerOrderStatus(order.orderId, 'ملغي'),
                             child: const Text('إلغاء')),
                         ]),
                       ]),
