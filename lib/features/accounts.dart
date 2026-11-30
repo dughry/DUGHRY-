@@ -87,7 +87,10 @@ class DughryPortalStore {
   }
 
   static Future<void> signOutAdmin() async {
-    _adminPreviewSession = false;
+    if (_adminPreviewSession) {
+      _adminPreviewSession = false;
+      return;
+    }
     await dughrySupabase.auth.signOut();
   }
 
@@ -143,6 +146,11 @@ class DughryPortalStore {
     String id,
     RegistrationStatus newStatus,
   ) async {
+    if (_adminPreviewSession) {
+      updateStatus(id, newStatus);
+      await _persistRecords();
+      return;
+    }
     if (!isAdminAuthenticated) {
       throw StateError('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
     }
