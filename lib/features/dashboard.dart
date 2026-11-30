@@ -2001,7 +2001,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   @override
   void initState() {
     super.initState();
+    DughryNotificationStore.items.addListener(_handleAdminNotificationsChanged);
     _loadRemoteRequests();
+  }
+
+  void _handleAdminNotificationsChanged() {
+    if (!mounted || DughryPortalStore.isAdminPreviewSession) return;
+    unawaited(_loadRemoteRequests());
   }
 
   Future<void> _loadRemoteRequests() async {
@@ -2036,6 +2042,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
 
   @override
   void dispose() {
+    DughryNotificationStore.items.removeListener(_handleAdminNotificationsChanged);
     _areaSearchController.dispose();
     super.dispose();
   }
