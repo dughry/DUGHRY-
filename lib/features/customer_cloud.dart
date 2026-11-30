@@ -4,9 +4,14 @@ class DughryCustomerAuthStore {
   static Map<String, dynamic>? profile;
 
   static String? get userId {
-    final user = dughrySupabase.auth.currentUser;
-    if (user == null || user.appMetadata['role'] == 'admin') return null;
-    return user.id;
+    try {
+      final user = dughrySupabase.auth.currentUser;
+      if (user == null || user.appMetadata['role'] == 'admin') return null;
+      return user.id;
+    } catch (_) {
+      // Unit tests and offline previews may run before Supabase initialization.
+      return null;
+    }
   }
 
   static bool get isSignedIn => userId != null;
