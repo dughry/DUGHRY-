@@ -250,9 +250,25 @@ class DughryPortalStore {
     await _persistRecords();
   }
 
-  static void deleteRecord(String id) {
+  static Future<void> deleteRemoteRecord(String id) async {
+    if (_adminPreviewSession) {
+      records.removeWhere((record) => record.id == id);
+      await _persistRecords();
+      return;
+    }
+    if (!isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final deleted = await dughrySupabase
+        .from('registration_requests')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if ((deleted as List).isEmpty) {
+      throw StateError('لم يتم حذف الحساب من خادم دوجري.');
+    }
     records.removeWhere((record) => record.id == id);
-    unawaited(_persistRecords());
+    await _persistRecords();
   }
 
   static void updateStatus(String id, RegistrationStatus newStatus) {
