@@ -2157,14 +2157,23 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.rejected),
-            child: const Text('رفض', style: TextStyle(color: Colors.redAccent)),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.active),
-            child: const Text('اعتماد'),
-          ),
+          if (DughryPortalStore.isAdminAuthenticated) ...[
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.rejected),
+              child: const Text('رفض', style: TextStyle(color: Colors.redAccent)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.active),
+              child: const Text('اعتماد'),
+            ),
+          ] else
+            const Padding(
+              padding: EdgeInsets.only(left: 8, right: 8, bottom: 8),
+              child: Text(
+                'المعاينة للعرض فقط؛ يلزم تسجيل دخول إداري موثّق لاتخاذ قرار.',
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              ),
+            ),
         ],
       ),
     );
