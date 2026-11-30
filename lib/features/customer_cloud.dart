@@ -18,6 +18,8 @@ class DughryCustomerAuthStore {
       return;
     }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
+    await DughryAppStateStore.syncCustomerCart();
+    await DughryAppStateStore.refreshCustomerOrders();
   }
 
   static Future<void> _loadOrCreateProfile(
@@ -79,6 +81,8 @@ class DughryCustomerAuthStore {
       return false;
     }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
+    await DughryAppStateStore.syncCustomerCart();
+    await DughryAppStateStore.refreshCustomerOrders();
     return true;
   }
 
@@ -99,11 +103,15 @@ class DughryCustomerAuthStore {
       throw StateError('استخدم مدخل الإدارة لتسجيل الدخول بهذا الحساب.');
     }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
+    await DughryAppStateStore.syncCustomerCart();
+    await DughryAppStateStore.refreshCustomerOrders();
   }
 
   static Future<void> signOut() async {
+    await DughryAppStateStore.clearLocalCartAfterSignOut();
     await dughrySupabase.auth.signOut();
     profile = null;
+    DughryAppStateStore.orders.clear();
   }
 }
 
