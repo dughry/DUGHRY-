@@ -61,6 +61,15 @@ class DughryOrderRecord {
   final String statusText;
   final double? latitude;
   final double? longitude;
+  final String customerFullName;
+  final String customerPhone;
+  final String addressText;
+  final String adminApprovalStatus;
+  final String preparationStatus;
+  final String deliveryStatus;
+  final String paymentStatus;
+  final double commissionRate;
+  final double commissionAmount;
 
   const DughryOrderRecord({
     required this.orderId,
@@ -71,6 +80,15 @@ class DughryOrderRecord {
     required this.statusText,
     this.latitude,
     this.longitude,
+    this.customerFullName = '',
+    this.customerPhone = '',
+    this.addressText = '',
+    this.adminApprovalStatus = 'pending',
+    this.preparationStatus = 'not_started',
+    this.deliveryStatus = 'not_started',
+    this.paymentStatus = 'unpaid',
+    this.commissionRate = 0,
+    this.commissionAmount = 0,
   });
 }
 
@@ -279,10 +297,23 @@ class DughryAppStateStore {
             statusText: value['statusText'] as String,
             latitude: (value['latitude'] as num?)?.toDouble(),
             longitude: (value['longitude'] as num?)?.toDouble(),
+            customerFullName: value['customerFullName'] as String? ?? '',
+            customerPhone: value['customerPhone'] as String? ?? '',
+            addressText: value['addressText'] as String? ?? '',
+            adminApprovalStatus: value['adminApprovalStatus'] as String? ?? 'pending',
+            preparationStatus: value['preparationStatus'] as String? ?? 'not_started',
+            deliveryStatus: value['deliveryStatus'] as String? ?? 'not_started',
+            paymentStatus: value['paymentStatus'] as String? ?? 'unpaid',
+            commissionRate: (value['commissionRate'] as num?)?.toDouble() ?? 0,
+            commissionAmount: (value['commissionAmount'] as num?)?.toDouble() ?? 0,
           );
         }));
     } catch (_) {
       orders.clear();
+    }
+    if (DughryCustomerAuthStore.isSignedIn) {
+      await syncCustomerCart();
+      await refreshCustomerOrders();
     }
   }
 
@@ -292,6 +323,84 @@ class DughryAppStateStore {
       'productId': entry.product.id,
       'quantity': entry.quantity,
     }).toList()));
+
+    final userId = DughryCustomerAuthStore.userId;
+    if (userId == null) return;
+    for (final entry in cartItems) {
+      await dughrySupabase.from('customer_cart_items').upsert({
+        'user_id': userId,
+        'product_id': entry.product.id,
+        'product_name': entry.product.nameAr,
+        'category_id': entry.product.categoryId,
+        'unit_price': entry.product.price,
+        'quantity': entry.quantity,
+        'product_snapshot': {
+          'categoryTitleAr': entry.product.categoryTitleAr,
+          'governorateAr': entry.product.governorateAr,
+          'unitLabel': entry.product.unitLabel,
+          'badge': entry.product.badge,
+        },
+      }, onConflict: 'user_id,product_id');
+    }
+    final remoteRows = await dughrySupabase
+        .from('customer_cart_items')
+        .select('product_id')
+        .eq('user_id', userId);
+    final keepIds = cartItems.map((entry) => entry.product.id).toSet();
+    for (final raw in remoteRows as List) {
+      final id = (raw as Map)['product_id'] as String;
+      if (!keepIds.contains(id)) {
+        await dughrySupabase.from('customer_cart_items')
+            .delete().eq('user_id', userId).eq('product_id', id);
+      }
+    }
+  }
+
+  static Future<void> syncCustomerCart() async {
+    final userId = DughryCustomerAuthStore.userId;
+    if (userId == null) return;
+    final localEntries = cartItems
+        .map((entry) => DughryCartEntry(product: entry.product, quantity: entry.quantity))
+        .toList();
+    final rows = await dughrySupabase
+        .from('customer_cart_items')
+        .select()
+        .eq('user_id', userId)
+        .order('created_at');
+    final productById = {for (final product in sampleProducts) product.id: product};
+    cartItems.clear();
+    for (final raw in rows as List) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final id = row['product_id'] as String;
+      final snapshot = Map<String, dynamic>.from(row['product_snapshot'] as Map? ?? const {});
+      final product = productById[id] ?? DughryCatalogProduct(
+        id: id,
+        nameAr: row['product_name'] as String? ?? 'منتج محفوظ',
+        categoryId: row['category_id'] as String? ?? '',
+        categoryTitleAr: snapshot['categoryTitleAr'] as String? ?? 'منتجات',
+        governorateAr: snapshot['governorateAr'] as String? ?? '',
+        price: (row['unit_price'] as num).toDouble(),
+        unitLabel: snapshot['unitLabel'] as String? ?? 'للقطعة',
+        icon: Icons.shopping_bag_rounded,
+        badge: snapshot['badge'] as String? ?? 'محفوظ',
+      );
+      cartItems.add(DughryCartEntry(
+        product: product,
+        quantity: (row['quantity'] as num?)?.toInt() ?? 1,
+      ));
+    }
+    for (final local in localEntries) {
+      if (!cartItems.any((entry) => entry.product.id == local.product.id)) {
+        cartItems.add(local);
+      }
+    }
+    await _persistCart();
+  }
+
+  static Future<void> clearLocalCartAfterSignOut() async {
+    cartItems.clear();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('cart_items_v1', '[]');
   }
 
   static Future<void> refreshRemoteOrders() async {
@@ -300,25 +409,69 @@ class DughryAppStateStore {
     }
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
-      return DughryOrderRecord(
-        orderId: row['order_id'] as String,
-        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
-        governorateAr: row['governorate_ar'] as String? ?? '',
-        summaryText: row['summary_text'] as String? ?? '',
-        totalAmount: (row['total_amount'] as num).toDouble(),
-        statusText: row['status_text'] as String? ?? 'بانتظار الاستلام',
-        latitude: (row['latitude'] as num?)?.toDouble(),
-        longitude: (row['longitude'] as num?)?.toDouble(),
-      );
+      return _orderFromRemote(row);
     }).toList();
     orders
       ..clear()
       ..addAll(remoteOrders);
     await _persistOrders();
+  }
+
+  static DughryOrderRecord _orderFromRemote(Map<String, dynamic> row) {
+    return DughryOrderRecord(
+      orderId: row['order_id'] as String,
+      createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+      governorateAr: row['governorate_ar'] as String? ?? '',
+      summaryText: row['summary_text'] as String? ?? '',
+      totalAmount: (row['total_amount'] as num).toDouble(),
+      statusText: row['status_text'] as String? ?? 'بانتظار الموافقة',
+      latitude: (row['latitude'] as num?)?.toDouble(),
+      longitude: (row['longitude'] as num?)?.toDouble(),
+      customerFullName: row['customer_full_name'] as String? ?? '',
+      customerPhone: row['customer_phone'] as String? ?? '',
+      addressText: row['address_text'] as String? ?? '',
+      adminApprovalStatus: row['admin_approval_status'] as String? ?? 'pending',
+      preparationStatus: row['preparation_status'] as String? ?? 'not_started',
+      deliveryStatus: row['delivery_status'] as String? ?? 'not_started',
+      paymentStatus: row['payment_status'] as String? ?? 'unpaid',
+      commissionRate: (row['commission_rate'] as num?)?.toDouble() ?? 0,
+      commissionAmount: (row['commission_amount'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  static Future<void> refreshCustomerOrders() async {
+    if (!DughryCustomerAuthStore.isSignedIn) return;
+    final rows = await dughrySupabase
+        .from('customer_orders')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount')
+        .order('created_at', ascending: false);
+    orders
+      ..clear()
+      ..addAll((rows as List).map((raw) =>
+          _orderFromRemote(Map<String, dynamic>.from(raw as Map))));
+    await _persistOrders();
+  }
+
+  static Future<void> updateOrderWorkflow(
+    String orderId,
+    Map<String, dynamic> changes,
+  ) async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب الإدارة المعتمد.');
+    }
+    final updated = await dughrySupabase
+        .from('customer_orders')
+        .update(changes)
+        .eq('order_id', orderId)
+        .select('order_id');
+    if ((updated as List).isEmpty) {
+      throw StateError('لم يتم حفظ تحديث الطلب على الخادم.');
+    }
+    await refreshRemoteOrders();
   }
 
   static Future<void> updateOrderStatus(String orderId, String status) async {
@@ -349,6 +502,15 @@ class DughryAppStateStore {
       statusText: status,
       latitude: old.latitude,
       longitude: old.longitude,
+      customerFullName: old.customerFullName,
+      customerPhone: old.customerPhone,
+      addressText: old.addressText,
+      adminApprovalStatus: old.adminApprovalStatus,
+      preparationStatus: old.preparationStatus,
+      deliveryStatus: old.deliveryStatus,
+      paymentStatus: old.paymentStatus,
+      commissionRate: old.commissionRate,
+      commissionAmount: old.commissionAmount,
     );
     await _persistOrders();
   }
@@ -364,6 +526,15 @@ class DughryAppStateStore {
       'statusText': order.statusText,
       'latitude': order.latitude,
       'longitude': order.longitude,
+      'customerFullName': order.customerFullName,
+      'customerPhone': order.customerPhone,
+      'addressText': order.addressText,
+      'adminApprovalStatus': order.adminApprovalStatus,
+      'preparationStatus': order.preparationStatus,
+      'deliveryStatus': order.deliveryStatus,
+      'paymentStatus': order.paymentStatus,
+      'commissionRate': order.commissionRate,
+      'commissionAmount': order.commissionAmount,
     }).toList()));
   }
 
@@ -414,6 +585,9 @@ class DughryAppStateStore {
 
   static Future<DughryOrderRecord?> checkoutCart(String locationLabel) async {
     if (cartItems.isEmpty) return null;
+    if (!DughryCustomerAuthStore.isSignedIn) {
+      throw StateError('أنشئ حساب عميل أو سجل الدخول أولاً لحفظ الطلب باسمك.');
+    }
     if (!DughryLocationStore.isCurrentAreaAvailable) return null;
     final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
     if (cartItems.any((entry) => entry.product.governorateAr != selectedGovernorate)) {
@@ -421,40 +595,53 @@ class DughryAppStateStore {
     }
     final amount = cartSubtotal;
     final count = totalCartCount;
-    final orderId =
-        'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final orderId = 'ORD-${DateTime.now().microsecondsSinceEpoch}';
     final createdAt = DateTime.now();
     final summaryText = 'طلب يحتوي على $count عنصر من دوجري';
     final latitude = DughryLocationStore.currentLatitude;
     final longitude = DughryLocationStore.currentLongitude;
+    final itemsPayload = cartItems.map((entry) => {
+      'product_id': entry.product.id,
+      'product_name': entry.product.nameAr,
+      'category_id': entry.product.categoryId,
+      'unit_price': entry.product.price,
+      'quantity': entry.quantity,
+    }).toList();
 
-    // Save to the server first. If this fails, keep the cart intact for retry.
-    final payload = <String, dynamic>{
-      'order_id': orderId,
-      'created_at': createdAt.toUtc().toIso8601String(),
-      'governorate_ar': locationLabel,
-      'summary_text': summaryText,
-      'total_amount': amount,
-      'status_text': 'بانتظار الاستلام',
-      'latitude': latitude,
-      'longitude': longitude,
-    };
     final testSubmitter = submitOrderOverride;
     if (testSubmitter != null) {
-      await testSubmitter(payload);
+      await testSubmitter({
+        'order_id': orderId,
+        'governorate_ar': locationLabel,
+        'summary_text': summaryText,
+        'total_amount': amount,
+        'items': itemsPayload,
+      });
     } else {
-      await dughrySupabase.from('customer_orders').insert(payload);
+      await dughrySupabase.rpc('create_customer_order', params: {
+        'p_order_id': orderId,
+        'p_governorate_ar': selectedGovernorate,
+        'p_summary_text': summaryText,
+        'p_total_amount': amount,
+        'p_latitude': latitude,
+        'p_longitude': longitude,
+        'p_address_text': locationLabel,
+        'p_items': itemsPayload,
+      });
     }
 
     final record = DughryOrderRecord(
       orderId: orderId,
       createdAt: createdAt,
-      governorateAr: locationLabel,
+      governorateAr: selectedGovernorate,
       summaryText: summaryText,
       totalAmount: amount,
-      statusText: 'بانتظار الاستلام',
+      statusText: 'بانتظار موافقة الإدارة',
       latitude: latitude,
       longitude: longitude,
+      customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
+      customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
+      addressText: locationLabel,
     );
     orders.insert(0, record);
     cartItems.clear();
