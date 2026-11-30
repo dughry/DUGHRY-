@@ -25,6 +25,7 @@ part 'features/catalog.dart';
 part 'features/dashboard.dart';
 part 'features/location_picker.dart';
 part 'features/marketplace.dart';
+part 'features/notifications.dart';
 
 const String dughrySupabaseUrl = 'https://spgeybmfbxoswauxlboa.supabase.co';
 const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT';
