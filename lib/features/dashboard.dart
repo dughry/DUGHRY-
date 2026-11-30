@@ -2720,7 +2720,23 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       isThreeLine: true,
                       trailing: Wrap(children: [
                         TextButton(
-                          onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended); setState(() {}); },
+                          onPressed: () async {
+                            try {
+                              await DughryPortalStore.updateRemoteStatus(
+                                record.id, RegistrationStatus.suspended);
+                              if (mounted) setState(() {});
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(
+                                  DughryPortalStore.isAdminPreviewSession
+                                      ? 'تم إيقاف الحساب محليًا في المعاينة.'
+                                      : 'تم إيقاف الحساب على الخادم.')),
+                              );
+                            } catch (_) {
+                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('تعذر إيقاف الحساب على الخادم.')),
+                              );
+                            }
+                          },
                           child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent))),
                         IconButton(
                           tooltip: 'حذف الحساب',
@@ -2740,7 +2756,23 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       isThreeLine: true,
                       trailing: Wrap(children: [
                         TextButton(
-                          onPressed: () { DughryPortalStore.updateStatus(record.id, RegistrationStatus.active); setState(() {}); },
+                          onPressed: () async {
+                            try {
+                              await DughryPortalStore.updateRemoteStatus(
+                                record.id, RegistrationStatus.active);
+                              if (mounted) setState(() {});
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(
+                                  DughryPortalStore.isAdminPreviewSession
+                                      ? 'تمت إعادة التفعيل محليًا في المعاينة.'
+                                      : 'تمت إعادة التفعيل على الخادم.')),
+                              );
+                            } catch (_) {
+                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('تعذر إعادة تفعيل الحساب على الخادم.')),
+                              );
+                            }
+                          },
                           child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8)))),
                         IconButton(
                           tooltip: 'حذف الحساب',
