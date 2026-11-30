@@ -84,6 +84,8 @@ class DughryPortalStore {
       await dughrySupabase.auth.signOut();
       throw StateError('هذا الحساب غير مصرح له بدخول لوحة الإدارة.');
     }
+    _adminPreviewSession = false;
+    await DughryNotificationStore.startRealtime();
   }
 
   static Future<void> signOutAdmin() async {
@@ -91,6 +93,7 @@ class DughryPortalStore {
       _adminPreviewSession = false;
       return;
     }
+    await DughryNotificationStore.stopRealtime();
     await dughrySupabase.auth.signOut();
   }
 
