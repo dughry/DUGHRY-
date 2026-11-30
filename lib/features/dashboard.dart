@@ -25,11 +25,8 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   }
 
   Future<void> _showAdminLoginDialog() async {
-    final emailController = TextEditingController();
-    final passwordController = TextEditingController();
+    final pinController = TextEditingController();
     var hasError = false;
-    var isLoading = false;
-    String errorMessage = 'بيانات الدخول غير صحيحة أو الحساب غير مصرح له.';
     final authenticated = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -44,78 +41,58 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'سجّل الدخول بالبريد الإلكتروني وكلمة مرور الحساب الإداري.',
+                'أدخل الرقم السري لمعاينة لوحة الإدارة.',
                 style: TextStyle(color: DughryColors.textLight),
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: emailController,
+                controller: pinController,
                 autofocus: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                style: const TextStyle(color: DughryColors.silverBright),
-                decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: passwordController,
                 obscureText: true,
+                keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 style: const TextStyle(color: DughryColors.silverBright),
                 decoration: InputDecoration(
-                  labelText: 'كلمة المرور',
-                  errorText: hasError ? errorMessage : null,
+                  labelText: 'الرقم السري',
+                  errorText: hasError ? 'الرقم السري غير صحيح.' : null,
                 ),
-                onSubmitted: (_) async {
-                  if (isLoading) return;
-                  setDialogState(() { isLoading = true; hasError = false; });
-                  try {
-                    await DughryPortalStore.signInAdmin(
-                      email: emailController.text,
-                      password: passwordController.text,
-                    );
-                    if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-                  } catch (_) {
-                    setDialogState(() {
-                      isLoading = false;
-                      hasError = true;
-                      errorMessage = 'تعذر الدخول. راجع البريد وكلمة المرور وصلاحية الإدارة.';
-                    });
+                onSubmitted: (_) {
+                  if (pinController.text == '1234') {
+                    DughryPortalStore.signInAdminPreview(pinController.text);
+                    Navigator.pop(dialogContext, true);
+                  } else {
+                    setDialogState(() => hasError = true);
                   }
                 },
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'وضع معاينة محلي فقط؛ لا يفعّل صلاحيات الخادم أو اعتماد الطلبات.',
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
               ),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: isLoading ? null : () => Navigator.pop(dialogContext, false),
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('إلغاء'),
             ),
             FilledButton(
-              onPressed: isLoading ? null : () async {
-                setDialogState(() { isLoading = true; hasError = false; });
-                try {
-                  await DughryPortalStore.signInAdmin(
-                    email: emailController.text,
-                    password: passwordController.text,
-                  );
-                  if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-                } catch (_) {
-                  setDialogState(() {
-                    isLoading = false;
-                    hasError = true;
-                    errorMessage = 'تعذر الدخول. راجع البريد وكلمة المرور وصلاحية الإدارة.';
-                  });
+              onPressed: () {
+                if (pinController.text == '1234') {
+                  DughryPortalStore.signInAdminPreview(pinController.text);
+                  Navigator.pop(dialogContext, true);
+                } else {
+                  setDialogState(() => hasError = true);
                 }
               },
-              child: Text(isLoading ? 'جارٍ التحقق...' : 'دخول'),
+              child: const Text('دخول'),
             ),
           ],
         ),
       ),
     );
-    emailController.dispose();
-    passwordController.dispose();
+    pinController.dispose();
     if (authenticated == true && mounted) {
       setState(() {
         _activeRole = UserRoleType.admin;
@@ -1958,6 +1935,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _loadRemoteRequests() async {
+    if (DughryPortalStore.isAdminPreviewSession) {
+      if (mounted) {
+        setState(() {
+          _loadingRemoteRequests = false;
+          _remoteRequestsError = null;
+        });
+      }
+      return;
+    }
     try {
       await DughryPortalStore.refreshRemoteRequests();
       await DughryMarketplaceStore.refreshRemoteAdminListings();
@@ -2360,6 +2346,20 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 22),
                 children: [
+                  if (DughryPortalStore.isAdminPreviewSession)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF493967).withValues(alpha: .35),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: DughryColors.goldPrimary),
+                      ),
+                      child: const Text(
+                        'أنت في وضع المعاينة المحلي. البيانات المعروضة محلية على هذا الجهاز، ولا يمكن اعتماد الطلبات أو حفظ تغييرات على الخادم من هذا الوضع.',
+                        style: TextStyle(color: DughryColors.textLight, fontSize: 11),
+                      ),
+                    ),
                   if (_loadingRemoteRequests)
                     const Padding(
                       padding: EdgeInsets.all(12),
