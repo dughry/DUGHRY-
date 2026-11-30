@@ -132,12 +132,6 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    unawaited(DughryNotificationStore.stopRealtime());
-    super.dispose();
-  }
-
   String _dateLabel(DateTime value) {
     final local = value.toLocal();
     final date = '${local.year}/${local.month.toString().padLeft(2, '0')}/${local.day.toString().padLeft(2, '0')}';
