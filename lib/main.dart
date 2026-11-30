@@ -44,6 +44,9 @@ Future<void> main() async {
   await DughryMarketplaceStore.restore();
   await DughryAppStateStore.restoreCategoryVisibility();
   await DughryAppStateStore.restoreCategories();
+  if (DughryPortalStore.isAdminAuthenticated) {
+    await DughryNotificationStore.startRealtime();
+  }
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
