@@ -45,7 +45,11 @@ Future<void> main() async {
   await DughryAppStateStore.restoreCategoryVisibility();
   await DughryAppStateStore.restoreCategories();
   if (DughryPortalStore.isAdminAuthenticated) {
-    await DughryNotificationStore.startRealtime();
+    try {
+      await DughryNotificationStore.startRealtime();
+    } catch (_) {
+      // Keep the app available if the in-app inbox is temporarily unreachable.
+    }
   }
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
