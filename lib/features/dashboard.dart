@@ -2116,7 +2116,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         backgroundColor: DughryColors.royalNavyCard,
         title: const Text('حذف الحساب نهائياً؟',
           style: TextStyle(color: DughryColors.silverBright)),
-        content: Text('سيتم حذف سجل ${record.fullName} من هذا الجهاز.',
+        content: Text('سيتم حذف سجل ${record.fullName} من خادم دوجري وهذا الجهاز.',
           style: const TextStyle(color: DughryColors.textLight)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
@@ -2127,8 +2127,21 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       ),
     );
     if (confirmed == true) {
-      DughryPortalStore.deleteRecord(record.id);
-      if (mounted) setState(() {});
+      try {
+        await DughryPortalStore.deleteRemoteRecord(record.id);
+        if (mounted) {
+          setState(() {});
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم حذف الحساب من خادم دوجري.')),
+          );
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر حذف الحساب من الخادم: $error')),
+          );
+        }
+      }
     }
   }
 
