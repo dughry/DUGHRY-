@@ -51,6 +51,18 @@ class DughryPortalStore {
 
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
+  static bool _adminPreviewSession = false;
+  static bool get isAdminPreviewSession => _adminPreviewSession;
+
+  // وضع معاينة محلي لفتح واجهة الإدارة دون اتصال بحساب خادمي.
+  // لا يمنح صلاحيات Supabase ولا يتيح اعتماد الطلبات على الخادم.
+  static void signInAdminPreview(String pin) {
+    if (pin != '1234') {
+      throw StateError('الرقم السري غير صحيح.');
+    }
+    _adminPreviewSession = true;
+  }
+
   static bool get isAdminAuthenticated {
     final user = dughrySupabase.auth.currentUser;
     return user != null && user.appMetadata['role'] == 'admin';
@@ -75,6 +87,7 @@ class DughryPortalStore {
   }
 
   static Future<void> signOutAdmin() async {
+    _adminPreviewSession = false;
     await dughrySupabase.auth.signOut();
   }
 
