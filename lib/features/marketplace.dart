@@ -219,6 +219,14 @@ class DughryMarketplaceStore {
   }
 
   static Future<void> setStatus(String id, MarketListingStatus status) async {
+    if (DughryPortalStore.isAdminPreviewSession) {
+      final index = listings.indexWhere((item) => item.id == id);
+      if (index >= 0) {
+        listings[index] = listings[index].copyWith(status: status);
+        await _persist();
+      }
+      return;
+    }
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
@@ -238,6 +246,11 @@ class DughryMarketplaceStore {
   }
 
   static Future<void> delete(String id) async {
+    if (DughryPortalStore.isAdminPreviewSession) {
+      listings.removeWhere((item) => item.id == id);
+      await _persist();
+      return;
+    }
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
