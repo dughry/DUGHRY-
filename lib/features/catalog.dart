@@ -291,7 +291,49 @@ class DughryAppStateStore {
     }).toList()));
   }
 
+  static Future<void> refreshRemoteOrders() async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final rows = await dughrySupabase
+        .from('customer_orders')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude')
+        .order('created_at', ascending: false);
+    final remoteOrders = (rows as List).map((raw) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      return DughryOrderRecord(
+        orderId: row['order_id'] as String,
+        createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+        governorateAr: row['governorate_ar'] as String? ?? '',
+        summaryText: row['summary_text'] as String? ?? '',
+        totalAmount: (row['total_amount'] as num).toDouble(),
+        statusText: row['status_text'] as String? ?? 'بانتظار الاستلام',
+        latitude: (row['latitude'] as num?)?.toDouble(),
+        longitude: (row['longitude'] as num?)?.toDouble(),
+      );
+    }).toList();
+    orders
+      ..clear()
+      ..addAll(remoteOrders);
+    await _persistOrders();
+  }
+
   static Future<void> updateOrderStatus(String orderId, String status) async {
+    if (DughryPortalStore.isAdminPreviewSession) {
+      // Local preview only; it never changes server data.
+    } else {
+      if (!DughryPortalStore.isAdminAuthenticated) {
+        throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+      }
+      final updated = await dughrySupabase
+          .from('customer_orders')
+          .update({'status_text': status})
+          .eq('order_id', orderId)
+          .select('order_id');
+      if ((updated as List).isEmpty) {
+        throw StateError('لم يتم تحديث حالة الطلب على الخادم.');
+      }
+    }
     final index = orders.indexWhere((order) => order.orderId == orderId);
     if (index < 0) return;
     final old = orders[index];
@@ -376,16 +418,34 @@ class DughryAppStateStore {
     }
     final amount = cartSubtotal;
     final count = totalCartCount;
+    final orderId =
+        'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final createdAt = DateTime.now();
+    final summaryText = 'طلب يحتوي على $count عنصر من دوجري';
+    final latitude = DughryLocationStore.currentLatitude;
+    final longitude = DughryLocationStore.currentLongitude;
+
+    // Save to the server first. If this fails, keep the cart intact for retry.
+    await dughrySupabase.from('customer_orders').insert({
+      'order_id': orderId,
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'governorate_ar': locationLabel,
+      'summary_text': summaryText,
+      'total_amount': amount,
+      'status_text': 'بانتظار الاستلام',
+      'latitude': latitude,
+      'longitude': longitude,
+    });
+
     final record = DughryOrderRecord(
-      orderId:
-          'ORD-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-      createdAt: DateTime.now(),
+      orderId: orderId,
+      createdAt: createdAt,
       governorateAr: locationLabel,
-      summaryText: 'طلب يحتوي على $count عنصر من دوجري',
+      summaryText: summaryText,
       totalAmount: amount,
-      statusText: 'محفوظ محلياً - بانتظار الربط بالخادم',
-      latitude: DughryLocationStore.currentLatitude,
-      longitude: DughryLocationStore.currentLongitude,
+      statusText: 'بانتظار الاستلام',
+      latitude: latitude,
+      longitude: longitude,
     );
     orders.insert(0, record);
     cartItems.clear();
