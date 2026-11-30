@@ -2528,6 +2528,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final pendingListings = DughryMarketplaceStore.listings
         .where((item) => item.status == MarketListingStatus.pending).toList();
     final orders = DughryAppStateStore.orders;
+    final confirmedCommission = orders
+        .where((order) => order.deliveryStatus == 'delivered' && order.paymentStatus == 'confirmed')
+        .fold<double>(0, (sum, order) => sum + order.commissionAmount);
+    final pendingCommission = orders
+        .where((order) => order.paymentStatus != 'confirmed' && order.adminApprovalStatus == 'approved')
+        .fold<double>(0, (sum, order) => sum + order.commissionAmount);
     final centers = DughryLocationStore.areasForGovernorate(_areaGovId);
     final query = _areaSearchController.text.trim();
     final filteredCenters = query.isEmpty
@@ -2709,6 +2715,22 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   )),
                   const SizedBox(height: 18),
                   _adminSectionTitle('طلبات العملاء ومتابعتها'),
+                  Card(
+                    color: DughryColors.royalNavyCard,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('عمولة دوجري المحصلة: ${confirmedCommission.toStringAsFixed(2)} ج.م',
+                          style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 4),
+                        Text('عمولة متوقعة على الطلبات المعتمدة غير المدفوعة: ${pendingCommission.toStringAsFixed(2)} ج.م',
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        const SizedBox(height: 4),
+                        const Text('لا تُحسب العمولة المحصلة إلا بعد تسجيل التسليم وتأكيد الدفع.',
+                          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                      ]),
+                    ),
+                  ),
                   if (orders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
@@ -2772,6 +2794,14 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           TextButton(
                             onPressed: () => _editOrderCommission(order),
                             child: const Text('تحديد نسبة دوجري')),
+                          TextButton(
+                            onPressed: order.deliveryStatus != 'delivered' || order.paymentStatus == 'confirmed'
+                                ? null
+                                : () => _saveOrderChanges(order.orderId, {
+                                    'payment_status': 'confirmed',
+                                    'status_text': 'تم التسليم وتأكيد الدفع',
+                                  }),
+                            child: const Text('تأكيد الدفع')),
                         ]),
                         Text('نسبة دوجري: ${order.commissionRate.toStringAsFixed(2)}% • المستحق: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
