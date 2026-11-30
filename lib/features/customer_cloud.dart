@@ -18,8 +18,12 @@ class DughryCustomerAuthStore {
       return;
     }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
-    await DughryAppStateStore.syncCustomerCart();
-    await DughryAppStateStore.refreshCustomerOrders();
+    try {
+      await DughryAppStateStore.syncCustomerCart();
+      await DughryAppStateStore.refreshCustomerOrders();
+    } catch (_) {
+      // Keep the authenticated session usable; cloud data can be retried later.
+    }
   }
 
   static Future<void> _loadOrCreateProfile(
@@ -81,8 +85,12 @@ class DughryCustomerAuthStore {
       return false;
     }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
-    await DughryAppStateStore.syncCustomerCart();
-    await DughryAppStateStore.refreshCustomerOrders();
+    try {
+      await DughryAppStateStore.syncCustomerCart();
+      await DughryAppStateStore.refreshCustomerOrders();
+    } catch (_) {
+      // Account creation succeeds even if optional initial sync is temporarily offline.
+    }
     return true;
   }
 
@@ -103,8 +111,12 @@ class DughryCustomerAuthStore {
       throw StateError('استخدم مدخل الإدارة لتسجيل الدخول بهذا الحساب.');
     }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
-    await DughryAppStateStore.syncCustomerCart();
-    await DughryAppStateStore.refreshCustomerOrders();
+    try {
+      await DughryAppStateStore.syncCustomerCart();
+      await DughryAppStateStore.refreshCustomerOrders();
+    } catch (_) {
+      // Sign-in remains valid; the next refresh retries cloud synchronization.
+    }
   }
 
   static Future<void> signOut() async {
