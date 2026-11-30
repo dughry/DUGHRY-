@@ -2009,6 +2009,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     try {
       await DughryPortalStore.refreshRemoteRequests();
       await DughryMarketplaceStore.refreshRemoteAdminListings();
+      await DughryAppStateStore.refreshRemoteOrders();
       if (mounted) {
         setState(() {
           _loadingRemoteRequests = false;
@@ -2570,7 +2571,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (orders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
-                      child: Text('لا توجد طلبات محفوظة على هذا الجهاز حتى الآن.',
+                      child: Text('لا توجد طلبات عملاء على الخادم حتى الآن.',
                         style: TextStyle(color: DughryColors.textSecondary)),
                     ),
                   ...orders.map((order) => Card(
