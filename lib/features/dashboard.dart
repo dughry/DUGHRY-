@@ -1565,23 +1565,31 @@ class _CartTabView extends StatelessWidget {
               const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: () async {
-                  final created = await DughryAppStateStore.checkoutCart(locationLabel);
-                  if (created == null) {
+                  try {
+                    final created = await DughryAppStateStore.checkoutCart(locationLabel);
+                    if (created == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('تعذر إتمام الطلب: راجع محتويات السلة والمحافظة المختارة.'),
+                        ),
+                      );
+                      return;
+                    }
+                    onChanged();
+                    onOrderPlaced();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('تعذر إتمام الطلب: راجع محتويات السلة والمحافظة المختارة.'),
+                      SnackBar(
+                        backgroundColor: DughryColors.royalNavySurface,
+                        content: Text('تم إرسال الطلب ${created.orderId} إلى خادم دوجري بنجاح.'),
                       ),
                     );
-                    return;
+                  } catch (error) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('تعذر إرسال الطلب إلى الخادم؛ السلة محفوظة ويمكنك المحاولة مرة أخرى. $error'),
+                      ),
+                    );
                   }
-                  onChanged();
-                  onOrderPlaced();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      backgroundColor: DughryColors.royalNavySurface,
-                      content: Text('تم حفظ الطلب ${created.orderId} على الجهاز كتجربة؛ لم يُرسل إلى متجر أو خادم.'),
-                    ),
-                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: DughryColors.silverPrimary,
@@ -2009,6 +2017,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     try {
       await DughryPortalStore.refreshRemoteRequests();
       await DughryMarketplaceStore.refreshRemoteAdminListings();
+      await DughryAppStateStore.refreshRemoteOrders();
       if (mounted) {
         setState(() {
           _loadingRemoteRequests = false;
@@ -2478,7 +2487,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const SizedBox(width: 6),
                     _adminMetric('إعلانات معلقة', '${pendingListings.length}', onTap: _showPendingListingsDialog),
                     const SizedBox(width: 6),
-                    _adminMetric('طلبات العملاء', '${orders.length}'),
+                    _adminMetric('طلبات العملاء', '${orders.length}', onTap: _loadRemoteRequests),
                   ]),
                   const SizedBox(height: 18),
                   _adminSectionTitle('إدارة الأقسام والخدمات'),
@@ -2570,7 +2579,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (orders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
-                      child: Text('لا توجد طلبات محفوظة على هذا الجهاز حتى الآن.',
+                      child: Text('لا توجد طلبات مسجلة على خادم دوجري حتى الآن.',
                         style: TextStyle(color: DughryColors.textSecondary)),
                     ),
                   ...orders.map((order) => Card(
