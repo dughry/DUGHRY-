@@ -85,7 +85,11 @@ class DughryPortalStore {
       throw StateError('هذا الحساب غير مصرح له بدخول لوحة الإدارة.');
     }
     _adminPreviewSession = false;
-    await DughryNotificationStore.startRealtime();
+    try {
+      await DughryNotificationStore.startRealtime();
+    } catch (_) {
+      // Authentication remains valid even if the inbox is temporarily offline.
+    }
   }
 
   static Future<void> signOutAdmin() async {
