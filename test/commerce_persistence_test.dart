@@ -8,6 +8,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    app.DughryAppStateStore.submitOrderOverride = (_) async {};
     app.DughryAppStateStore.cartItems.clear();
     app.DughryAppStateStore.orders.clear();
     app.DughryLocationStore.selectedGovernorateId = 'cairo';
