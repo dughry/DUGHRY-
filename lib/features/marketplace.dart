@@ -19,6 +19,7 @@ class DughryMarketListing {
   final double price;
   final String sellerName;
   final String sellerPhone;
+  final String? imageUrl;
   final DateTime createdAt;
   final MarketListingStatus status;
 
@@ -31,6 +32,7 @@ class DughryMarketListing {
     required this.price,
     required this.sellerName,
     required this.sellerPhone,
+    this.imageUrl,
     required this.createdAt,
     required this.status,
   });
@@ -45,6 +47,7 @@ class DughryMarketListing {
         price: price,
         sellerName: sellerName,
         sellerPhone: sellerPhone,
+        imageUrl: imageUrl,
         createdAt: createdAt,
         status: status ?? this.status,
       );
@@ -52,7 +55,7 @@ class DughryMarketListing {
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'description': description, 'category': category,
     'governorateAr': governorateAr, 'price': price, 'sellerName': sellerName,
-    'sellerPhone': sellerPhone, 'createdAt': createdAt.toIso8601String(),
+    'sellerPhone': sellerPhone, 'imageUrl': imageUrl, 'createdAt': createdAt.toIso8601String(),
     'status': status.name,
   };
 
@@ -66,6 +69,7 @@ class DughryMarketListing {
         price: (json['price'] as num).toDouble(),
         sellerName: json['sellerName'] as String? ?? '',
         sellerPhone: json['sellerPhone'] as String? ?? '',
+        imageUrl: json['imageUrl'] as String?,
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         status: MarketListingStatus.values.firstWhere(
           (value) => value.name == json['status'],
@@ -93,7 +97,7 @@ class DughryMarketplaceStore {
     try {
       final remote = await dughrySupabase
           .from('market_listings')
-          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,created_at,status')
+          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status')
           .eq('status', 'approved')
           .order('created_at', ascending: false);
       final approved = (remote as List).map((row) {
@@ -107,6 +111,7 @@ class DughryMarketplaceStore {
           price: (value['price'] as num).toDouble(),
           sellerName: value['seller_name'] as String? ?? '',
           sellerPhone: '',
+          imageUrl: value['image_url'] as String?,
           createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
           status: MarketListingStatus.approved,
         );
@@ -128,7 +133,7 @@ class DughryMarketplaceStore {
     }
     final remote = await dughrySupabase
         .from('market_listings')
-        .select('id,title,description,category,governorate_ar,price,seller_name,created_at,status')
+        .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status')
         .order('created_at', ascending: false);
     final remoteListings = (remote as List).map((row) {
       final value = Map<String, dynamic>.from(row as Map);
@@ -142,6 +147,7 @@ class DughryMarketplaceStore {
         sellerName: value['seller_name'] as String? ?? '',
         // لا نقرأ رقم الهاتف هنا؛ صلاحية القراءة العامة لا تسمح بكشفه.
         sellerPhone: value['seller_phone'] as String? ?? '',
+        imageUrl: value['image_url'] as String?,
         createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
         status: MarketListingStatus.values.firstWhere(
           (status) => status.name == (value['status'] as String? ?? 'pending'),
@@ -170,8 +176,20 @@ class DughryMarketplaceStore {
     required double price,
     required String sellerName,
     required String sellerPhone,
+    String? imagePath,
   }) async {
     final listingId = 'MKT-${DateTime.now().microsecondsSinceEpoch}';
+    String? imageUrl;
+    if (imagePath != null && imagePath.isNotEmpty) {
+      final extension = imagePath.toLowerCase().split('.').last;
+      final mimeType = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
+      final objectPath = '${DateTime.now().microsecondsSinceEpoch}-$listingId.$extension';
+      final bytes = await File(imagePath).readAsBytes();
+      await dughrySupabase.storage.from('market-listings').uploadBinary(
+        objectPath, bytes, fileOptions: FileOptions(contentType: mimeType),
+      );
+      imageUrl = dughrySupabase.storage.from('market-listings').getPublicUrl(objectPath);
+    }
     await dughrySupabase.from('market_listings').insert({
       'id': listingId,
       'title': title,
@@ -181,6 +199,7 @@ class DughryMarketplaceStore {
       'price': price,
       'seller_name': sellerName,
       'seller_phone': sellerPhone,
+      'image_url': imageUrl,
       'status': 'pending',
     });
     listings.insert(0, DughryMarketListing(
@@ -192,6 +211,7 @@ class DughryMarketplaceStore {
       price: price,
       sellerName: sellerName,
       sellerPhone: sellerPhone,
+      imageUrl: imageUrl,
       createdAt: DateTime.now(),
       status: MarketListingStatus.pending,
     ));
@@ -242,6 +262,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
     final price = TextEditingController();
     final seller = TextEditingController();
     final phone = TextEditingController();
+    XFile? pickedImage;
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
@@ -252,14 +273,26 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
         content: SingleChildScrollView(
           child: Form(
             key: formKey,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: StatefulBuilder(builder: (dialogContext, setFormState) => Column(mainAxisSize: MainAxisSize.min, children: [
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1600);
+                  if (file != null) setFormState(() => pickedImage = file);
+                },
+                icon: const Icon(Icons.add_photo_alternate_rounded),
+                label: Text(pickedImage == null ? 'إضافة صورة للسلعة (اختياري)' : 'تم اختيار صورة • تغيير الصورة'),
+              ),
+              if (pickedImage != null) Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(pickedImage!.path), height: 120, fit: BoxFit.cover)),
+              ),
               _field(title, 'اسم السلعة أو الإعلان', requiredField: true),
               _field(description, 'الوصف والتفاصيل', maxLines: 3),
               _field(category, 'التصنيف'),
               _field(price, 'السعر بالجنيه', numeric: true, requiredField: true),
               _field(seller, 'اسم صاحب الإعلان', requiredField: true),
               _field(phone, 'رقم الهاتف', numeric: true, requiredField: true),
-            ]),
+            ])),
           ),
         ),
         actions: [
@@ -283,6 +316,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
           price: double.parse(price.text.trim()),
           sellerName: seller.text.trim(),
           sellerPhone: phone.text.trim(),
+          imagePath: pickedImage?.path,
         );
       } catch (_) {
         if (mounted) {
@@ -375,11 +409,22 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
         ...visible.map((item) => Card(
           color: DughryColors.royalNavyCard,
           child: ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.sell_outlined)),
+            leading: item.imageUrl == null || item.imageUrl!.isEmpty
+                ? const CircleAvatar(child: Icon(Icons.sell_outlined))
+                : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl!, width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const CircleAvatar(child: Icon(Icons.sell_outlined))),),
             title: Text(item.title, style: const TextStyle(color: DughryColors.textLight)),
             subtitle: Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}',
               style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
             isThreeLine: true,
+            onTap: () async {
+              await DughryAppStateStore.addToCart(DughryCatalogProduct(
+                id: item.id, nameAr: item.title, categoryId: 'open_market',
+                categoryTitleAr: 'سوق دوجري المفتوح', governorateAr: item.governorateAr,
+                price: item.price, unitLabel: 'للقطعة', icon: Icons.storefront_rounded,
+                badge: 'إعلان سوق معتمد',
+              ));
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة السلعة إلى السلة')));
+            },
             trailing: Text('${item.price.toStringAsFixed(0)} ج.م',
               style: const TextStyle(color: DughryColors.goldBright,
                 fontWeight: FontWeight.w900)),
