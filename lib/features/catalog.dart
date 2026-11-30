@@ -64,6 +64,7 @@ class DughryOrderRecord {
   final String customerFullName;
   final String customerPhone;
   final String addressText;
+  final String itemsSummary;
   final String adminApprovalStatus;
   final String preparationStatus;
   final String deliveryStatus;
@@ -83,6 +84,7 @@ class DughryOrderRecord {
     this.customerFullName = '',
     this.customerPhone = '',
     this.addressText = '',
+    this.itemsSummary = '',
     this.adminApprovalStatus = 'pending',
     this.preparationStatus = 'not_started',
     this.deliveryStatus = 'not_started',
@@ -300,6 +302,7 @@ class DughryAppStateStore {
             customerFullName: value['customerFullName'] as String? ?? '',
             customerPhone: value['customerPhone'] as String? ?? '',
             addressText: value['addressText'] as String? ?? '',
+            itemsSummary: value['itemsSummary'] as String? ?? '',
             adminApprovalStatus: value['adminApprovalStatus'] as String? ?? 'pending',
             preparationStatus: value['preparationStatus'] as String? ?? 'not_started',
             deliveryStatus: value['deliveryStatus'] as String? ?? 'not_started',
@@ -413,7 +416,7 @@ class DughryAppStateStore {
     }
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_order_items(product_name,quantity,unit_price)')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -426,6 +429,13 @@ class DughryAppStateStore {
   }
 
   static DughryOrderRecord _orderFromRemote(Map<String, dynamic> row) {
+    final rawItems = row['customer_order_items'] as List? ?? const [];
+    final itemsSummary = rawItems.map((raw) {
+      final item = Map<String, dynamic>.from(raw as Map);
+      final quantity = (item['quantity'] as num?)?.toInt() ?? 1;
+      final price = (item['unit_price'] as num?)?.toDouble() ?? 0;
+      return '${item['product_name']} × $quantity (${(price * quantity).toStringAsFixed(2)} ج.م)';
+    }).join('، ');
     return DughryOrderRecord(
       orderId: row['order_id'] as String,
       createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
@@ -438,6 +448,7 @@ class DughryAppStateStore {
       customerFullName: row['customer_full_name'] as String? ?? '',
       customerPhone: row['customer_phone'] as String? ?? '',
       addressText: row['address_text'] as String? ?? '',
+      itemsSummary: itemsSummary,
       adminApprovalStatus: row['admin_approval_status'] as String? ?? 'pending',
       preparationStatus: row['preparation_status'] as String? ?? 'not_started',
       deliveryStatus: row['delivery_status'] as String? ?? 'not_started',
@@ -509,6 +520,7 @@ class DughryAppStateStore {
       customerFullName: old.customerFullName,
       customerPhone: old.customerPhone,
       addressText: old.addressText,
+      itemsSummary: old.itemsSummary,
       adminApprovalStatus: old.adminApprovalStatus,
       preparationStatus: old.preparationStatus,
       deliveryStatus: old.deliveryStatus,
@@ -533,6 +545,7 @@ class DughryAppStateStore {
       'customerFullName': order.customerFullName,
       'customerPhone': order.customerPhone,
       'addressText': order.addressText,
+      'itemsSummary': order.itemsSummary,
       'adminApprovalStatus': order.adminApprovalStatus,
       'preparationStatus': order.preparationStatus,
       'deliveryStatus': order.deliveryStatus,
