@@ -659,6 +659,9 @@ class DughryAppStateStore {
       customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
       customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
       addressText: locationLabel,
+      itemsSummary: cartItems.map((entry) =>
+        '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)'
+      ).join('، '),
     );
     orders.insert(0, record);
     cartItems.clear();
