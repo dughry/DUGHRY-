@@ -67,7 +67,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'وضع معاينة محلي فقط؛ لا يفعّل صلاحيات الخادم أو اعتماد الطلبات.',
+                'وضع إدارة محلي: القرارات تُحفظ على هذا الجهاز فقط، دون الاتصال بحساب خادم.',
                 style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
               ),
             ],
@@ -2112,13 +2112,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         if (mounted) {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم حفظ قرار المراجعة على خادم دوجري.')),
+            SnackBar(content: Text(DughryPortalStore.isAdminPreviewSession
+              ? 'تم حفظ القرار محليًا على هذا الجهاز.'
+              : 'تم حفظ قرار المراجعة على خادم دوجري.')),
           );
         }
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تعذر حفظ القرار على الخادم. لم يتم اعتماد الطلب.')),
+            SnackBar(content: Text(DughryPortalStore.isAdminPreviewSession
+                ? 'تعذر حفظ القرار محليًا.'
+                : 'تعذر حفظ القرار على الخادم. لم يتم اعتماد الطلب.')),
           );
         }
       }
@@ -2356,7 +2360,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         border: Border.all(color: DughryColors.goldPrimary),
                       ),
                       child: const Text(
-                        'أنت في وضع المعاينة المحلي. البيانات المعروضة محلية على هذا الجهاز، ولا يمكن اعتماد الطلبات أو حفظ تغييرات على الخادم من هذا الوضع.',
+                        'وضع الإدارة المحلي مفعّل. الطلبات والقرارات المتاحة محليًا تُحفظ على هذا الجهاز فقط، ولا تُرسل إلى الخادم.',
                         style: TextStyle(color: DughryColors.textLight, fontSize: 11),
                       ),
                     ),
