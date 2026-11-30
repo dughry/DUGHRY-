@@ -241,6 +241,9 @@ class DughryAppStateStore {
       ..addAll(prefs.getStringList('hidden_category_ids') ?? const []);
   }
 
+  // Optional test seam; production uses the Supabase insert below.
+  static Future<void> Function(Map<String, dynamic>)? submitOrderOverride;
+
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
 
@@ -426,7 +429,7 @@ class DughryAppStateStore {
     final longitude = DughryLocationStore.currentLongitude;
 
     // Save to the server first. If this fails, keep the cart intact for retry.
-    await dughrySupabase.from('customer_orders').insert({
+    final payload = <String, dynamic>{
       'order_id': orderId,
       'created_at': createdAt.toUtc().toIso8601String(),
       'governorate_ar': locationLabel,
@@ -435,7 +438,13 @@ class DughryAppStateStore {
       'status_text': 'بانتظار الاستلام',
       'latitude': latitude,
       'longitude': longitude,
-    });
+    };
+    final testSubmitter = submitOrderOverride;
+    if (testSubmitter != null) {
+      await testSubmitter(payload);
+    } else {
+      await dughrySupabase.from('customer_orders').insert(payload);
+    }
 
     final record = DughryOrderRecord(
       orderId: orderId,
