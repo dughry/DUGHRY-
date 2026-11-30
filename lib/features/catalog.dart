@@ -291,7 +291,47 @@ class DughryAppStateStore {
     }).toList()));
   }
 
+  static DughryOrderRecord _orderFromRemote(Map<String, dynamic> row) {
+    return DughryOrderRecord(
+      orderId: row['order_id'] as String,
+      createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+      governorateAr: row['governorate_ar'] as String? ?? '',
+      summaryText: row['summary_text'] as String? ?? '',
+      totalAmount: (row['total_amount'] as num?)?.toDouble() ?? 0,
+      statusText: row['status_text'] as String? ?? 'بانتظار الاستلام',
+      latitude: (row['latitude'] as num?)?.toDouble(),
+      longitude: (row['longitude'] as num?)?.toDouble(),
+    );
+  }
+
+  static Future<void> refreshRemoteOrders() async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final rows = await dughrySupabase
+        .from('customer_orders')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude')
+        .order('created_at', ascending: false)
+        .limit(500);
+    orders
+      ..clear()
+      ..addAll((rows as List).map((row) =>
+          _orderFromRemote(Map<String, dynamic>.from(row as Map))));
+    await _persistOrders();
+  }
+
   static Future<void> updateOrderStatus(String orderId, String status) async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يلزم تسجيل دخول إداري موثق لتحديث الطلب.');
+    }
+    final updated = await dughrySupabase
+        .from('customer_orders')
+        .update({'status_text': status})
+        .eq('order_id', orderId)
+        .select('order_id');
+    if ((updated as List).isEmpty) {
+      throw StateError('لم يتم تحديث الطلب على الخادم.');
+    }
     final index = orders.indexWhere((order) => order.orderId == orderId);
     if (index < 0) return;
     final old = orders[index];
@@ -383,10 +423,20 @@ class DughryAppStateStore {
       governorateAr: locationLabel,
       summaryText: 'طلب يحتوي على $count عنصر من دوجري',
       totalAmount: amount,
-      statusText: 'محفوظ محلياً - بانتظار الربط بالخادم',
+      statusText: 'بانتظار الاستلام',
       latitude: DughryLocationStore.currentLatitude,
       longitude: DughryLocationStore.currentLongitude,
     );
+    await dughrySupabase.from('customer_orders').insert({
+      'order_id': record.orderId,
+      'created_at': record.createdAt.toUtc().toIso8601String(),
+      'governorate_ar': record.governorateAr,
+      'summary_text': record.summaryText,
+      'total_amount': record.totalAmount,
+      'status_text': 'بانتظار الاستلام',
+      'latitude': record.latitude,
+      'longitude': record.longitude,
+    });
     orders.insert(0, record);
     cartItems.clear();
     await _persistCart();
