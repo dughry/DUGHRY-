@@ -321,6 +321,23 @@ class DughryAppStateStore {
   }
 
   static Future<void> updateOrderStatus(String orderId, String status) async {
+    if (DughryPortalStore.isAdminPreviewSession) {
+      final previewIndex = orders.indexWhere((order) => order.orderId == orderId);
+      if (previewIndex < 0) return;
+      final previewOld = orders[previewIndex];
+      orders[previewIndex] = DughryOrderRecord(
+        orderId: previewOld.orderId,
+        createdAt: previewOld.createdAt,
+        governorateAr: previewOld.governorateAr,
+        summaryText: previewOld.summaryText,
+        totalAmount: previewOld.totalAmount,
+        statusText: status,
+        latitude: previewOld.latitude,
+        longitude: previewOld.longitude,
+      );
+      await _persistOrders();
+      return;
+    }
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يلزم تسجيل دخول إداري موثق لتحديث الطلب.');
     }
