@@ -602,13 +602,13 @@ class DughryAppStateStore {
 
   static Future<DughryOrderRecord?> checkoutCart(String locationLabel) async {
     if (cartItems.isEmpty) return null;
-    if (!DughryCustomerAuthStore.isSignedIn) {
-      throw StateError('أنشئ حساب عميل أو سجل الدخول أولاً لحفظ الطلب باسمك.');
-    }
     if (!DughryLocationStore.isCurrentAreaAvailable) return null;
     final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
     if (cartItems.any((entry) => entry.product.governorateAr != selectedGovernorate)) {
       return null;
+    }
+    if (submitOrderOverride == null && !DughryCustomerAuthStore.isSignedIn) {
+      throw StateError('أنشئ حساب عميل أو سجل الدخول أولاً لحفظ الطلب باسمك.');
     }
     final amount = cartSubtotal;
     final count = totalCartCount;
