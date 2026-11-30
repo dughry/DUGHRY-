@@ -388,9 +388,109 @@ class _HomeTabViewState extends State<_HomeTabView> {
     super.dispose();
   }
 
+
+  String _normalizeSearch(String value) {
+    return value.toLowerCase()
+        .replaceAll(RegExp(r'[ًٌٍَُِّْـ]'), '')
+        .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي').replaceAll('ة', 'ه')
+        .replaceAll(RegExp(r'\\s+'), ' ').trim();
+  }
+
+  Widget _buildSearchResults() {
+    final query = _normalizeSearch(_searchQuery);
+    final products = DughryAppStateStore.sampleProducts.where((p) =>
+      _normalizeSearch('${p.nameAr} ${p.categoryTitleAr} ${p.governorateAr}').contains(query)).toList();
+    final categories = DughryAppStateStore.categories.where((c) =>
+      DughryAppStateStore.isCategoryVisible(c.id) &&
+      _normalizeSearch('${c.titleAr} ${c.groupType}').contains(query)).toList();
+    final listings = DughryMarketplaceStore.listings.where((item) =>
+      item.status == MarketListingStatus.approved &&
+      _normalizeSearch('${item.title} ${item.description} ${item.category} ${item.governorateAr}').contains(query)).toList();
+    final providers = DughryPortalStore.records.where((r) =>
+      r.status == RegistrationStatus.active && r.role != UserRoleType.customer &&
+      _normalizeSearch('${r.fullName} ${r.role.labelAr} ${r.primaryDetail} ${r.secondaryDetail} ${r.governorateAr} ${r.addressOrCenter}').contains(query)).toList();
+
+    final results = <Widget>[];
+    for (final category in categories) {
+      results.add(Card(
+        color: DughryColors.royalNavyCard,
+        child: ListTile(
+          leading: Icon(category.icon, color: DughryColors.goldBright),
+          title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          subtitle: Text('قسم • ${category.groupType}', style: const TextStyle(color: DughryColors.textSecondary)),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, color: DughryColors.goldBright, size: 16),
+          onTap: () => widget.onSelectCategory(category.id),
+        ),
+      ));
+    }
+    for (final product in products) {
+      results.add(Card(
+        color: DughryColors.royalNavyCard,
+        child: ListTile(
+          leading: CircleAvatar(backgroundColor: DughryColors.royalNavySurface, child: Icon(product.icon, color: DughryColors.goldBright)),
+          title: Text(product.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          subtitle: Text('${product.categoryTitleAr} • ${product.governorateAr} • ${product.price.toStringAsFixed(0)} ج.م', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          trailing: IconButton(
+            tooltip: 'إضافة إلى السلة',
+            icon: const Icon(Icons.add_shopping_cart_rounded, color: DughryColors.goldBright),
+            onPressed: () => widget.onAddToCart(product),
+          ),
+          onTap: () => widget.onSelectCategory(product.categoryId),
+        ),
+      ));
+    }
+    for (final item in listings) {
+      results.add(Card(
+        color: DughryColors.royalNavyCard,
+        child: ListTile(
+          leading: const CircleAvatar(child: Icon(Icons.storefront_rounded)),
+          title: Text(item.title, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          subtitle: Text('السوق المفتوح • ${item.category} • ${item.governorateAr} • ${item.price.toStringAsFixed(0)} ج.م', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          onTap: () => widget.onSelectCategory('open_market'),
+        ),
+      ));
+    }
+    for (final provider in providers) {
+      results.add(Card(
+        color: DughryColors.royalNavyCard,
+        child: ListTile(
+          leading: const CircleAvatar(child: Icon(Icons.person_pin_circle_rounded)),
+          title: Text(provider.fullName, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          subtitle: Text('${provider.role.labelAr} • ${provider.primaryDetail} • ${provider.governorateAr}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+        ),
+      ));
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+      children: [
+        Row(children: [
+          const Icon(Icons.search_rounded, color: DughryColors.goldBright),
+          const SizedBox(width: 8),
+          Expanded(child: Text('نتائج البحث عن: $_searchQuery', style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+          Text('${results.length}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.bold)),
+        ]),
+        const SizedBox(height: 10),
+        if (results.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(28),
+            child: Column(children: [
+              Icon(Icons.search_off_rounded, color: DughryColors.goldBright, size: 42),
+              SizedBox(height: 10),
+              Text('لا توجد نتائج مطابقة حالياً', style: TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+              SizedBox(height: 5),
+              Text('جرّب كلمة أخرى أو اكتب جزءاً من اسم المنتج أو الخدمة أو القسم.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
+            ]),
+          )
+        else ...results,
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
+    if (_searchQuery.trim().isNotEmpty) return _buildSearchResults();
     final hasProfileImage = profilePath != null && File(profilePath).existsSync();
     final areaAvailable = DughryLocationStore.isCurrentAreaAvailable;
 
