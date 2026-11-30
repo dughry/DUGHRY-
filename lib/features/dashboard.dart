@@ -1971,13 +1971,16 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             },
           ),
           const SizedBox(height: 12),
-          RoleRegistrationForm(
-            role: _formRole,
-            onSubmitted: () {
-              widget.onRefresh();
-              setState(() {});
-            },
-          ),
+          if (_formRole == UserRoleType.customer)
+            CustomerAccountPanel(onChanged: widget.onRefresh)
+          else
+            RoleRegistrationForm(
+              role: _formRole,
+              onSubmitted: () {
+                widget.onRefresh();
+                setState(() {});
+              },
+            ),
         ],
       ],
     );
