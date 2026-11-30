@@ -1810,7 +1810,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
               ),
               const SizedBox(height: 12),
               Text(
-                o.summaryText,
+                o.itemsSummary.isEmpty ? o.summaryText : o.itemsSummary,
                 style: const TextStyle(
                   color: DughryColors.textLight,
                   fontSize: 12,
