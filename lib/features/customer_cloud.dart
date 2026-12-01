@@ -181,6 +181,8 @@ class DughryCustomerAuthStore {
     await dughrySupabase.auth.signOut();
     profile = null;
     DughryAppStateStore.orders.clear();
+    // Clear only this device's cached order view; server orders remain untouched.
+    await DughryAppStateStore._persistOrders();
   }
 }
 
