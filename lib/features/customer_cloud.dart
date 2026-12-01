@@ -6,7 +6,9 @@ class DughryCustomerAuthStore {
   static String? get userId {
     try {
       final user = dughrySupabase.auth.currentUser;
-      if (user == null || user.appMetadata['role'] == 'admin') return null;
+      if (user == null ||
+          user.appMetadata['role'] == 'admin' ||
+          user.userMetadata?['provider_role'] != null) return null;
       return user.id;
     } catch (_) {
       // Unit tests and offline previews may run before Supabase initialization.
@@ -127,7 +129,9 @@ class DughryCustomerAuthStore {
 
   static Future<void> restoreSession() async {
     final user = dughrySupabase.auth.currentUser;
-    if (user == null || user.appMetadata['role'] == 'admin') {
+    if (user == null ||
+        user.appMetadata['role'] == 'admin' ||
+        user.userMetadata?['provider_role'] != null) {
       profile = null;
       return;
     }
@@ -152,6 +156,11 @@ class DughryCustomerAuthStore {
     String id,
     Map<String, dynamic> metadata,
   ) async {
+    final currentUser = dughrySupabase.auth.currentUser;
+    if (currentUser?.userMetadata?['provider_role'] != null ||
+        currentUser?.appMetadata['role'] == 'admin') {
+      throw StateError('جلسة مقدم الخدمة لا يمكن استخدامها كحساب عميل.');
+    }
     final existing = await dughrySupabase
         .from('customer_profiles')
         .select()
@@ -245,6 +254,10 @@ class DughryCustomerAuthStore {
       await dughrySupabase.auth.signOut();
       throw StateError('استخدم مدخل الإدارة لتسجيل الدخول بهذا الحساب.');
     }
+    if (user.userMetadata?['provider_role'] != null) {
+      await dughrySupabase.auth.signOut();
+      throw StateError('استخدم تسجيل دخول مقدم الخدمة، وليس حساب العميل.');
+    }
     await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
     try {
       await DughryAppStateStore.syncCustomerCart();
@@ -284,6 +297,13 @@ class DughryCustomerAuthStore {
     ).toList();
 
     var user = dughrySupabase.auth.currentUser;
+    if (user?.appMetadata['role'] == 'admin') {
+      throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
+    }
+    if (user?.userMetadata?['provider_role'] != null) {
+      await dughrySupabase.auth.signOut();
+      user = null;
+    }
     if (user == null) {
       final response = await dughrySupabase.auth.signInAnonymously(
         data: metadata,
