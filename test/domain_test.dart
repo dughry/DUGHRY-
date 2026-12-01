@@ -27,7 +27,11 @@ void main() {
 
   test('the location catalogue contains all 27 governorates', () {
     expect(DughryLocationStore.governorates, hasLength(27));
-    expect(DughryAppStateStore.categories, hasLength(10));
+    expect(DughryAppStateStore.categories, hasLength(11));
+    expect(
+      DughryAppStateStore.categories.any((category) => category.id == 'supermarkets'),
+      isTrue,
+    );
   });
 
   test('the administrative catalogue includes every governorate and El Adwa', () {
