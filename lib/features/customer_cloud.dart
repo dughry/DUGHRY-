@@ -78,6 +78,8 @@ class DughryCustomerAuthStore {
     if (existing != null) {
       profile = Map<String, dynamic>.from(existing);
       if (profile?['account_status'] == 'suspended') {
+        profile = null;
+        await dughrySupabase.auth.signOut();
         throw StateError('حسابك موقوف مؤقتًا. تواصل مع دعم دوجري.');
       }
       return;
@@ -101,6 +103,8 @@ class DughryCustomerAuthStore {
         .single();
     profile = Map<String, dynamic>.from(saved);
     if (profile?['account_status'] == 'suspended') {
+      profile = null;
+      await dughrySupabase.auth.signOut();
       throw StateError('حسابك موقوف مؤقتًا. تواصل مع دعم دوجري.');
     }
   }
