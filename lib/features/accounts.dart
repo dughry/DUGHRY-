@@ -321,14 +321,27 @@ class DughryPortalStore {
     if (user == null) {
       throw StateError('تعذر تسجيل الدخول. راجع البريد وكلمة المرور.');
     }
+    final providerRole = user.userMetadata?['provider_role'];
+    if (providerRole != role.name) {
+      await dughrySupabase.auth.signOut();
+      throw StateError('هذا البريد غير مسجل كنوع مقدم الخدمة المختار. استخدم البريد الذي أنشأت به حساب مقدم الخدمة.');
+    }
     final application = await dughrySupabase
         .from('registration_requests')
         .select('id, role, status, full_name')
         .eq('user_id', user.id)
         .maybeSingle();
-    if (application == null || application['role'] != role.name) {
+    if (application == null) {
+      return <String, dynamic>{
+        'id': '',
+        'role': role.name,
+        'status': 'not_submitted',
+        'full_name': '',
+      };
+    }
+    if (application['role'] != role.name) {
       await dughrySupabase.auth.signOut();
-      throw StateError('هذا البريد غير مرتبط بطلب مقدم الخدمة من النوع المختار.');
+      throw StateError('نوع طلب مقدم الخدمة لا يطابق نوع الحساب المختار.');
     }
     return Map<String, dynamic>.from(application);
   }
@@ -570,10 +583,16 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             password: _passwordCtrl.text,
             data: {'provider_role': widget.role.name},
           );
-          if (authResponse.user == null || authResponse.session == null) {
-            throw StateError(
-              'حساب مقدم الخدمة لم يحصل على جلسة دخول. يجب إيقاف خيار Confirm email في إعدادات Supabase أولاً، لأن التسجيل هنا لا يعتمد على رسالة تحقق.',
-            );
+          if (authResponse.user == null) {
+            throw StateError('تعذر إنشاء الحساب. راجع البريد الإلكتروني وحاول مرة أخرى.');
+          }
+          if (authResponse.session == null) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              duration: Duration(seconds: 7),
+              content: Text('تم إنشاء الحساب. افتح بريدك الإلكتروني واضغط رابط تأكيد الحساب، ثم ارجع للتطبيق وسجّل الدخول لإرسال طلب مقدم الخدمة.'),
+            ));
+            return;
           }
           providerUser = authResponse.user;
         }
@@ -691,15 +710,19 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   );
                   if (!mounted) return;
                   final status = application['status'];
-                  final statusLabel = status == 'active'
-                      ? 'مقبول ونشط'
-                      : status == 'rejected'
-                          ? 'مرفوض'
-                          : status == 'suspended'
-                              ? 'موقوف'
-                              : 'بانتظار مراجعة الإدارة';
+                  final statusLabel = status == 'not_submitted'
+                      ? 'تم تأكيد الدخول. أكمل بياناتك واضغط إرسال الطلب.'
+                      : status == 'active'
+                          ? 'مقبول ونشط'
+                          : status == 'rejected'
+                              ? 'مرفوض'
+                              : status == 'suspended'
+                                  ? 'موقوف'
+                                  : 'بانتظار مراجعة الإدارة';
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text('تم تسجيل الدخول. حالة طلبك: $statusLabel'),
+                    content: Text(status == 'not_submitted'
+                        ? statusLabel
+                        : 'تم تسجيل الدخول. حالة طلبك: $statusLabel'),
                   ));
                   setState(() {});
                 } catch (error) {
