@@ -2803,9 +2803,28 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                         ..._customers.map((customer) => ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            backgroundColor: DughryColors.royalNavySurface,
-                            child: const Icon(Icons.person_outline, color: DughryColors.silverBright)),
+                          leading: FutureBuilder<String?>(
+                            future: () async {
+                              final imagePath = customer['profile_image_path'] as String?;
+                              if (imagePath == null || imagePath.isEmpty) return null;
+                              try {
+                                return await dughrySupabase.storage
+                                    .from('customer-profiles')
+                                    .createSignedUrl(imagePath, 3600);
+                              } catch (_) {
+                                return null;
+                              }
+                            }(),
+                            builder: (context, snapshot) => CircleAvatar(
+                              backgroundColor: DughryColors.royalNavySurface,
+                              backgroundImage: snapshot.data == null
+                                  ? null
+                                  : NetworkImage(snapshot.data!),
+                              child: snapshot.data == null
+                                  ? const Icon(Icons.person_outline, color: DughryColors.silverBright)
+                                  : null,
+                            ),
+                          ),
                           title: Text('${customer['full_name'] ?? 'بدون اسم'}',
                             style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
                           subtitle: Text(
