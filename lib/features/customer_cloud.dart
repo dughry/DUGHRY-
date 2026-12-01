@@ -253,6 +253,72 @@ class DughryCustomerAuthStore {
     }
   }
 
+  static Future<void> continueAsGuest({
+    required String fullName,
+    required String phone,
+    required String governorate,
+    required String center,
+  }) async {
+    final cleanName = fullName.trim();
+    final cleanPhone = phone.trim();
+    if (cleanName.isEmpty || cleanPhone.isEmpty) {
+      throw StateError('اكتب اسمك ورقم هاتف للتواصل.');
+    }
+
+    final metadata = <String, dynamic>{
+      'full_name': cleanName,
+      'phone': cleanPhone,
+      'governorate_ar': governorate.trim(),
+      'center_ar': center.trim(),
+    };
+
+    // Preserve products added before the guest session was created.
+    final localCart = DughryAppStateStore.cartItems.map((entry) =>
+      DughryCartEntry(product: entry.product, quantity: entry.quantity)
+    ).toList();
+
+    var user = dughrySupabase.auth.currentUser;
+    if (user == null) {
+      final response = await dughrySupabase.auth.signInAnonymously(
+        data: metadata,
+      );
+      user = response.user;
+    } else {
+      if (user.appMetadata['role'] == 'admin') {
+        throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
+      }
+      final mergedMetadata = <String, dynamic>{
+        ...?user.userMetadata,
+        ...metadata,
+      };
+      final response = await dughrySupabase.auth.updateUser(
+        UserAttributes(data: mergedMetadata),
+      );
+      user = response.user ?? user;
+    }
+
+    if (user == null) {
+      throw StateError('تعذر فتح حساب العميل. حاول مرة أخرى.');
+    }
+    await _loadOrCreateProfile(user.id, metadata);
+    if (profile == null) {
+      throw StateError('تعذر حفظ بيانات العميل. حاول مرة أخرى.');
+    }
+
+    await DughryAppStateStore.syncCustomerCart();
+    for (final entry in localCart) {
+      for (var i = 0; i < entry.quantity; i++) {
+        await DughryAppStateStore.addToCart(entry.product);
+      }
+    }
+    try {
+      await DughryAppStateStore.refreshCustomerOrders();
+      await loadAddresses();
+    } catch (_) {
+      // Keep the guest session usable; retry cloud refresh when connected.
+    }
+  }
+
   static Future<void> signOut() async {
     await DughryAppStateStore.clearLocalCartAfterSignOut();
     await dughrySupabase.auth.signOut();
@@ -276,11 +342,8 @@ class CustomerAccountPanel extends StatefulWidget {
 class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
   final _governorate = TextEditingController();
   final _center = TextEditingController();
-  bool _isSignIn = false;
   bool _busy = false;
   bool _uploadingPhoto = false;
 
@@ -303,70 +366,46 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
-    _email.dispose();
-    _password.dispose();
     _governorate.dispose();
     _center.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_email.text.trim().isEmpty || _password.text.length < 8) {
+  Future<void> _continueAsGuest() async {
+    if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('أدخل البريد الإلكتروني وكلمة مرور لا تقل عن 8 أحرف.'),
-      ));
-      return;
-    }
-    if (!_isSignIn && _name.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('اكتب اسم العميل أولاً.'),
+        content: Text('اكتب الاسم ورقم الهاتف للتواصل فقط.'),
       ));
       return;
     }
     setState(() => _busy = true);
     try {
-      if (_isSignIn) {
-        await DughryCustomerAuthStore.signIn(
-          email: _email.text,
-          password: _password.text,
-        );
-      } else {
-        final active = await DughryCustomerAuthStore.signUp(
-          fullName: _name.text,
-          phone: _phone.text,
-          governorate: _governorate.text,
-          center: _center.text,
-          email: _email.text,
-          password: _password.text,
-        );
-        if (!active) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('تم إنشاء طلب الحساب. إذا كان تأكيد البريد مفعلاً، افتح رسالة التأكيد أولاً. لا نستخدم رسائل SMS.'),
-              duration: Duration(seconds: 6),
-            ));
-          }
-          return;
-        }
-      }
+      await DughryCustomerAuthStore.continueAsGuest(
+        fullName: _name.text,
+        phone: _phone.text,
+        governorate: DughryLocationStore.currentGovernorate.nameAr,
+        center: DughryLocationStore.selectedCenter,
+      );
       widget.onChanged();
       if (mounted) {
         setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تم تسجيل الدخول وحفظ بيانات الحساب على خادم دوجري.'),
+          content: Text('أهلاً بك في دوجري. حسابك جاهز بدون بريد إلكتروني.'),
         ));
       }
     } catch (error) {
       if (mounted) {
+        final message = error.toString().replaceFirst('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          content: Text(message.contains('Anonymous sign-ins are disabled')
+              ? 'الدخول السريع يحتاج تفعيل حسابات الضيوف في إعدادات دوجري.'
+              : message),
         ));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
-
 
   Future<void> _showAddressEditor({Map<String, dynamic>? existing}) async {
     final label = TextEditingController(text: existing?['label'] as String? ?? 'المنزل');
@@ -532,9 +571,9 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                     fontWeight: FontWeight.w900,
                   )),
               const SizedBox(height: 6),
-              Text(dughrySupabase.auth.currentUser?.email ?? '',
+              const Text('حسابك محفوظ على هذا الجهاز — بدون بريد إلكتروني أو كلمة مرور.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: DughryColors.textSecondary)),
+                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
               const SizedBox(height: 12),
               Text('الهاتف: ${profile['phone'] ?? 'غير مسجل'}',
                   style: const TextStyle(color: DughryColors.textLight)),
@@ -594,13 +633,8 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                   ),
                 )),
               const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : _logout,
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text('تسجيل الخروج'),
-              ),
               const Text(
-                'تسجيل الخروج لا يحذف بيانات الحساب المحفوظة على خادم دوجري.',
+                'تقدر تستخدم السلة وطلباتي مباشرة. احتفظ بالتطبيق على جهازك حتى تظل بيانات حساب الضيف متاحة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
               ),
@@ -617,47 +651,43 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_isSignIn ? 'دخول حساب العميل' : 'إنشاء حساب عميل مجاني',
-                style: const TextStyle(
+            const Text('ابدأ استخدام دوجري مجانًا',
+                style: TextStyle(
                   color: DughryColors.silverBright,
-                  fontSize: 16,
+                  fontSize: 17,
                   fontWeight: FontWeight.w900,
                 )),
             const SizedBox(height: 8),
             const Text(
-              'حساب بالبريد الإلكتروني وكلمة مرور فقط، بدون رسائل SMS أو رسوم تحقق هاتف.',
+              'لا بريد إلكتروني، لا كلمة مرور، ولا رسائل تحقق. اكتب اسمك ورقمًا للتواصل عند الطلب فقط.',
               style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
             ),
-            if (!_isSignIn) ...[
-              const SizedBox(height: 12),
-              TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم الكامل')),
-              const SizedBox(height: 8),
-              TextField(controller: _phone, keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'رقم الهاتف للتواصل (بدون OTP)')),
-              const SizedBox(height: 8),
-              TextField(controller: _governorate, decoration: const InputDecoration(labelText: 'المحافظة')),
-              const SizedBox(height: 8),
-              TextField(controller: _center, decoration: const InputDecoration(labelText: 'المركز / المنطقة')),
-            ],
-            const SizedBox(height: 8),
-            TextField(controller: _email, keyboardType: TextInputType.emailAddress,
-                textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'البريد الإلكتروني')),
-            const SizedBox(height: 8),
-            TextField(controller: _password, obscureText: true,
-                textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'كلمة المرور (8 أحرف على الأقل)')),
             const SizedBox(height: 14),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
+            TextField(
+              controller: _name,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'اسمك'),
+            ),
+            const SizedBox(height: 9),
+            TextField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'رقم الهاتف للتواصل'),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              'المنطقة المختارة: ${DughryLocationStore.currentGovernorate.nameAr} — ${DughryLocationStore.selectedCenter}',
+              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _busy ? null : _continueAsGuest,
+              icon: _busy
                   ? const SizedBox(width: 18, height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_isSignIn ? 'تسجيل الدخول' : 'إنشاء الحساب'),
-            ),
-            TextButton(
-              onPressed: _busy ? null : () => setState(() => _isSignIn = !_isSignIn),
-              child: Text(_isSignIn ? 'إنشاء حساب جديد' : 'عندي حساب بالفعل'),
+                  : const Icon(Icons.arrow_forward_rounded),
+              label: Text(_busy ? 'جارٍ تجهيز حسابك...' : 'متابعة بدون بريد إلكتروني'),
             ),
           ],
         ),
