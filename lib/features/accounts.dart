@@ -46,8 +46,43 @@ class RegistrationRequestRecord {
   }) : createdAt = createdAt ?? DateTime.now();
 }
 
+class ProviderDirectoryRecord {
+  final String id;
+  final UserRoleType role;
+  final String fullName;
+  final String governorateAr;
+  final String addressOrCenter;
+  final String categoryKey;
+  final String primaryDetail;
+
+  const ProviderDirectoryRecord({
+    required this.id,
+    required this.role,
+    required this.fullName,
+    required this.governorateAr,
+    required this.addressOrCenter,
+    required this.categoryKey,
+    required this.primaryDetail,
+  });
+
+  factory ProviderDirectoryRecord.fromRemote(Map<String, dynamic> row) {
+    return ProviderDirectoryRecord(
+      id: row['provider_id'] as String,
+      role: UserRoleType.values.firstWhere(
+        (role) => role.name == row['role'],
+        orElse: () => UserRoleType.customer,
+      ),
+      fullName: row['display_name'] as String? ?? '',
+      governorateAr: row['governorate_ar'] as String? ?? '',
+      addressOrCenter: row['center_ar'] as String? ?? '',
+      categoryKey: row['category_key'] as String? ?? '',
+      primaryDetail: row['primary_detail'] as String? ?? '',
+    );
+  }
+}
+
 class DughryPortalStore {
-  static final List<RegistrationRequestRecord> records = [];
+  static final List<RegistrationRequestRecord> records = [];\n  static final List<ProviderDirectoryRecord> publicProviders = [];
 
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
@@ -128,6 +163,22 @@ class DughryPortalStore {
       contractVersion: row['contract_version'] as String?,
       acceptedAt: DateTime.tryParse(row['accepted_at'] as String? ?? ''),
     );
+  }
+
+  static Future<void> refreshPublicDirectory() async {
+    final rows = await dughrySupabase
+        .from('provider_directory')
+        .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+        .eq('status', 'active')
+        .order('display_name');
+    final providers = (rows as List<dynamic>)
+        .map((row) => ProviderDirectoryRecord.fromRemote(
+              Map<String, dynamic>.from(row as Map),
+            ))
+        .toList();
+    publicProviders
+      ..clear()
+      ..addAll(providers);
   }
 
   static Future<void> refreshRemoteRequests() async {
