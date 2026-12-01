@@ -560,15 +560,30 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
 
     try {
       if (!isCustomer) {
-        final authResponse = await dughrySupabase.auth.signUp(
-          email: _emailCtrl.text.trim(),
-          password: _passwordCtrl.text,
-          data: {'provider_role': widget.role.name},
-        );
-        if (authResponse.user == null || authResponse.session == null) {
-          throw StateError(
-            'حساب مقدم الخدمة لم يحصل على جلسة دخول. يجب إيقاف خيار Confirm email في إعدادات Supabase أولاً، لأن التسجيل هنا لا يعتمد على رسالة تحقق.',
+        var providerUser = dughrySupabase.auth.currentUser;
+        if (providerUser?.userMetadata?['provider_role'] != widget.role.name) {
+          if (providerUser != null) {
+            await dughrySupabase.auth.signOut();
+          }
+          final authResponse = await dughrySupabase.auth.signUp(
+            email: _emailCtrl.text.trim(),
+            password: _passwordCtrl.text,
+            data: {'provider_role': widget.role.name},
           );
+          if (authResponse.user == null || authResponse.session == null) {
+            throw StateError(
+              'حساب مقدم الخدمة لم يحصل على جلسة دخول. يجب إيقاف خيار Confirm email في إعدادات Supabase أولاً، لأن التسجيل هنا لا يعتمد على رسالة تحقق.',
+            );
+          }
+          providerUser = authResponse.user;
+        }
+        final existingApplication = await dughrySupabase
+            .from('registration_requests')
+            .select('id')
+            .eq('user_id', providerUser!.id)
+            .maybeSingle();
+        if (existingApplication != null) {
+          throw StateError('هذا الحساب أرسل طلب تسجيل بالفعل. استخدم زر تسجيل الدخول لمتابعة حالته.');
         }
       }
       await DughryPortalStore.addRequest(record);
