@@ -22,6 +22,16 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   void initState() {
     super.initState();
     _activeRole = widget.initialRole;
+    _loadPublicProviders();
+  }
+
+  Future<void> _loadPublicProviders() async {
+    try {
+      await DughryPortalStore.refreshPublicDirectory();
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Keep browsing available if the public directory is temporarily offline.
+    }
   }
 
   Future<void> _showAdminLoginDialog() async {
@@ -388,6 +398,21 @@ class _HomeTabViewState extends State<_HomeTabView> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _loadPublicProviders();
+  }
+
+  Future<void> _loadPublicProviders() async {
+    try {
+      await DughryPortalStore.refreshPublicDirectory();
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Search remains usable with cached/local content if the directory is offline.
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -412,9 +437,8 @@ class _HomeTabViewState extends State<_HomeTabView> {
     final listings = DughryMarketplaceStore.listings.where((item) =>
       item.status == MarketListingStatus.approved &&
       _normalizeSearch('${item.title} ${item.description} ${item.category} ${item.governorateAr}').contains(query)).toList();
-    final providers = DughryPortalStore.records.where((r) =>
-      r.status == RegistrationStatus.active && r.role != UserRoleType.customer &&
-      _normalizeSearch('${r.fullName} ${r.role.labelAr} ${r.primaryDetail} ${r.secondaryDetail} ${r.governorateAr} ${r.addressOrCenter}').contains(query)).toList();
+    final providers = DughryPortalStore.publicProviders.where((r) =>
+      _normalizeSearch('${r.fullName} ${r.role.labelAr} ${r.primaryDetail} ${r.governorateAr} ${r.addressOrCenter}').contains(query)).toList();
 
     final results = <Widget>[];
     for (final category in categories) {
@@ -936,6 +960,22 @@ class _CatalogResultsTabView extends StatefulWidget {
 }
 class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   String? _governorateId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPublicProviders();
+  }
+
+  Future<void> _loadPublicProviders() async {
+    try {
+      await DughryPortalStore.refreshPublicDirectory();
+      if (mounted) setState(() {});
+    } catch (_) {
+      // Product results remain available if the provider directory is offline.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final category = DughryAppStateStore.categories.firstWhere(
@@ -948,6 +988,9 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     );
     final products = DughryAppStateStore.sampleProducts.where((p) =>
       p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
+    final providers = DughryPortalStore.publicProviders.where((provider) =>
+      provider.categoryKey == widget.categoryId &&
+      provider.governorateAr == gov.nameAr).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         IconButton(onPressed: widget.onClear, icon: const Icon(Icons.arrow_forward_rounded, color: DughryColors.goldBright)),
@@ -963,7 +1006,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       const SizedBox(height: 12),
       Text('النتائج في ${gov.nameAr} — ${DughryLocationStore.selectedCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
       const SizedBox(height: 12),
-      if (products.isEmpty) Container(
+      if (products.isEmpty && providers.isEmpty) Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
         child: const Column(children: [
@@ -974,7 +1017,38 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
-      GridView.builder(
+      if (providers.isNotEmpty) ...[
+        const Padding(
+          padding: EdgeInsets.only(bottom: 9),
+          child: Text(
+            'مقدمو الخدمة المعتمدون',
+            style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15),
+          ),
+        ),
+        ...providers.map((provider) => Card(
+          color: DughryColors.royalNavyCard,
+          margin: const EdgeInsets.only(bottom: 9),
+          child: ListTile(
+            leading: CircleAvatar(
+              backgroundColor: DughryColors.royalNavySurface,
+              child: Icon(
+                provider.role == UserRoleType.doctor
+                    ? Icons.medical_services_rounded
+                    : provider.role == UserRoleType.technician
+                        ? Icons.handyman_rounded
+                        : Icons.storefront_rounded,
+                color: DughryColors.goldBright,
+              ),
+            ),
+            title: Text(provider.fullName, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
+            subtitle: Text(
+              '${provider.role.labelAr} • ${provider.primaryDetail} • ${provider.governorateAr} - ${provider.addressOrCenter}',
+              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+            ),
+          ),
+        )),
+      ],
+      if (products.isNotEmpty) GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: products.length,
