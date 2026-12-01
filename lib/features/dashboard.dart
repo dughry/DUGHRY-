@@ -2102,7 +2102,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (mounted) setState(() { _loadingCustomers = true; _customersError = null; });
     try {
       final rows = await dughrySupabase.from('customer_profiles')
-          .select('user_id,full_name,phone,governorate_ar,center_ar,created_at')
+          .select('user_id,full_name,phone,governorate_ar,center_ar,created_at,account_status,profile_image_path')
           .order('created_at', ascending: false);
       if (mounted) setState(() {
         _customers = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
@@ -2110,6 +2110,55 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       });
     } catch (_) {
       if (mounted) setState(() { _customersError = 'تعذر تحميل قائمة العملاء.'; _loadingCustomers = false; });
+    }
+  }
+
+  Future<void> _setCustomerStatus(Map<String, dynamic> customer) async {
+    if (!DughryPortalStore.isAdminAuthenticated) return;
+    final userId = customer['user_id']?.toString();
+    if (userId == null || userId.isEmpty) return;
+    final suspended = customer['account_status'] == 'suspended';
+    final nextStatus = suspended ? 'active' : 'suspended';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: Text(suspended ? 'إعادة تفعيل العميل؟' : 'إيقاف العميل مؤقتًا؟',
+          style: const TextStyle(color: DughryColors.silverBright)),
+        content: Text(
+          suspended
+              ? 'سيتمكن العميل من استخدام حسابه مرة أخرى، مع الاحتفاظ ببياناته وطلباته.'
+              : 'سيُمنع العميل من استخدام حسابه مؤقتًا، دون حذف الحساب أو الطلبات أو السجل.',
+          style: const TextStyle(color: DughryColors.textLight)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(suspended ? 'إعادة التفعيل' : 'إيقاف مؤقت')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final changed = await dughrySupabase.from('customer_profiles')
+          .update({'account_status': nextStatus})
+          .eq('user_id', userId)
+          .select('user_id');
+      if ((changed as List).isEmpty) {
+        throw StateError('لم يتم تحديث حالة العميل. تحقق من صلاحيات الإدارة.');
+      }
+      if (!mounted) return;
+      setState(() {
+        final index = _customers.indexWhere((item) => item['user_id']?.toString() == userId);
+        if (index >= 0) _customers[index] = {..._customers[index], 'account_status': nextStatus};
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(suspended ? 'تمت إعادة تفعيل حساب العميل.' : 'تم إيقاف حساب العميل مؤقتًا.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر تحديث حالة العميل: $error'),
+      ));
     }
   }
 
@@ -2754,11 +2803,21 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                         ..._customers.map((customer) => ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                          leading: CircleAvatar(
+                            backgroundColor: DughryColors.royalNavySurface,
+                            child: const Icon(Icons.person_outline, color: DughryColors.silverBright)),
                           title: Text('${customer['full_name'] ?? 'بدون اسم'}',
                             style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
-                          subtitle: Text('${customer['phone'] ?? ''} • ${customer['governorate_ar'] ?? ''} - ${customer['center_ar'] ?? ''}',
+                          subtitle: Text(
+                            '${customer['phone'] ?? ''} • ${customer['governorate_ar'] ?? ''} - ${customer['center_ar'] ?? ''}\\nالحالة: ${customer['account_status'] == 'suspended' ? 'موقوف مؤقتًا' : 'نشط'}',
                             style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          trailing: IconButton(
+                            tooltip: customer['account_status'] == 'suspended' ? 'إعادة تفعيل الحساب' : 'إيقاف الحساب مؤقتًا',
+                            onPressed: _loadingCustomers ? null : () => _setCustomerStatus(customer),
+                            icon: Icon(
+                              customer['account_status'] == 'suspended' ? Icons.lock_open_rounded : Icons.block_rounded,
+                              color: customer['account_status'] == 'suspended' ? const Color(0xFF8FE0B8) : Colors.orangeAccent),
+                          ),
                         )),
                       ]),
                     ),
