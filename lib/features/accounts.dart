@@ -82,7 +82,8 @@ class ProviderDirectoryRecord {
 }
 
 class DughryPortalStore {
-  static final List<RegistrationRequestRecord> records = [];\n  static final List<ProviderDirectoryRecord> publicProviders = [];
+  static final List<RegistrationRequestRecord> records = [];
+  static final List<ProviderDirectoryRecord> publicProviders = [];
 
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
