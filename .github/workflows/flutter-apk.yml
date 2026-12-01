@@ -147,3 +147,5 @@ jobs:
         with:
           name: DUGHRY-210-preview-release-universal
           path: build/app/outputs/flutter-apk/app-release.apk
+
+# Rebuild trigger for the unified provider-card update.
