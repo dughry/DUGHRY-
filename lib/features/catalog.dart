@@ -458,10 +458,12 @@ class DughryAppStateStore {
   }
 
   static Future<void> refreshCustomerOrders() async {
-    if (!DughryCustomerAuthStore.isSignedIn) return;
+    final userId = DughryCustomerAuthStore.userId;
+    if (userId == null) return;
     final rows = await dughrySupabase
         .from('customer_orders')
         .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount')
+        .eq('customer_user_id', userId)
         .order('created_at', ascending: false);
     orders
       ..clear()

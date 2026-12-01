@@ -503,26 +503,53 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     address.dispose();
   }
 
-  Future<void> _pickSignupPhoto() async {
+  Future<XFile?> _pickCroppedProfilePhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
       source: ImageSource.gallery,
-      imageQuality: 82,
-      maxWidth: 900,
+      imageQuality: 94,
+      maxWidth: 1800,
+      maxHeight: 1800,
     );
-    if (picked != null && mounted) setState(() => _pickedSignupPhoto = picked);
+    if (picked == null) return null;
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: picked.path,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 92,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'ضبط صورة العميل',
+          toolbarColor: DughryColors.royalNavyDeep,
+          toolbarWidgetColor: DughryColors.silverBright,
+          initAspectRatio: CropAspectRatioPreset.square,
+          lockAspectRatio: true,
+        ),
+        IOSUiSettings(
+          title: 'ضبط صورة العميل',
+          aspectRatioLockEnabled: true,
+        ),
+      ],
+    );
+    return cropped == null ? null : XFile(cropped.path);
+  }
+
+  Future<void> _pickSignupPhoto() async {
+    try {
+      final picked = await _pickCroppedProfilePhoto();
+      if (picked != null && mounted) setState(() => _pickedSignupPhoto = picked);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر قص الصورة: $error')),
+      );
+    }
   }
 
   Future<void> _pickProfilePhoto() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 82,
-      maxWidth: 900,
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _uploadingPhoto = true);
     try {
+      final picked = await _pickCroppedProfilePhoto();
+      if (picked == null || !mounted) return;
+      setState(() => _uploadingPhoto = true);
       await DughryCustomerAuthStore.saveProfileImage(picked);
       if (mounted) {
         setState(() {});
@@ -532,7 +559,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('تعذر حفظ الصورة: $error'),
+        content: Text('تعذر اختيار أو حفظ الصورة: $error'),
       ));
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);

@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   image_picker: ^1.1.2
+  image_cropper: ^8.0.2
   geolocator: ^13.0.2
   flutter_svg: ^2.0.10+1
   shared_preferences: ^2.3.2

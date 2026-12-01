@@ -494,9 +494,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
 
   @override
   Widget build(BuildContext context) {
-    final profilePath = DughryPortalStore.latestActiveSession?.profileImagePath;
     if (_searchQuery.trim().isNotEmpty) return _buildSearchResults();
-    final hasProfileImage = profilePath != null && File(profilePath).existsSync();
     final areaAvailable = DughryLocationStore.isCurrentAreaAvailable;
 
     return ListView(
@@ -566,18 +564,24 @@ class _HomeTabViewState extends State<_HomeTabView> {
                     child: SizedBox(
                       width: 40,
                       height: 40,
-                      child: CircleAvatar(
-                        backgroundColor: DughryColors.royalNavyDeep,
-                        backgroundImage: hasProfileImage
-                            ? FileImage(File(profilePath))
-                            : null,
-                        child: hasProfileImage
-                            ? null
-                            : const Icon(
-                                Icons.person_rounded,
-                                color: Colors.white,
-                                size: 24,
-                              ),
+                      child: FutureBuilder<String?>(
+                        future: DughryCustomerAuthStore.profileImageUrl(),
+                        builder: (context, snapshot) {
+                          final imageUrl = snapshot.data;
+                          return CircleAvatar(
+                            backgroundColor: DughryColors.royalNavyDeep,
+                            backgroundImage: imageUrl == null
+                                ? null
+                                : NetworkImage(imageUrl),
+                            child: imageUrl == null
+                                ? const Icon(
+                                    Icons.person_rounded,
+                                    color: Colors.white,
+                                    size: 24,
+                                  )
+                                : null,
+                          );
+                        },
                       ),
                     ),
                   ),
