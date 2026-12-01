@@ -319,7 +319,6 @@ class DughryAppStateStore {
       // The authenticated server rows are the sole source of truth.
       cartItems.clear();
       orders.clear();
-      await _persistCart();
       await _persistOrders();
       try {
         await syncCustomerCart();
