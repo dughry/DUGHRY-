@@ -1531,6 +1531,12 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   final phone = TextEditingController(
     text: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
   );
+  final country = TextEditingController(
+    text: DughryCustomerAuthStore.profile?['country_ar'] as String? ?? 'مصر',
+  );
+  final workplace = TextEditingController(
+    text: DughryCustomerAuthStore.profile?['workplace_text'] as String? ?? '',
+  );
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -1556,6 +1562,16 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
             keyboardType: TextInputType.phone,
             textDirection: TextDirection.ltr,
             decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: country,
+            decoration: const InputDecoration(labelText: 'بلد الإقامة'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: workplace,
+            decoration: const InputDecoration(labelText: 'مكان العمل أو المنطقة (اختياري)'),
           ),
         ],
       ),
@@ -1586,6 +1602,8 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
         phone: phone.text,
         governorate: DughryLocationStore.currentGovernorate.nameAr,
         center: DughryLocationStore.selectedCenter,
+        country: country.text,
+        workplace: workplace.text,
       );
     } catch (error) {
       if (context.mounted) {
@@ -1595,11 +1613,15 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
       }
       name.dispose();
       phone.dispose();
+      country.dispose();
+      workplace.dispose();
       return false;
     }
   }
   name.dispose();
   phone.dispose();
+  country.dispose();
+  workplace.dispose();
   return confirmed == true;
 }
 
