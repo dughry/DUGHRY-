@@ -315,11 +315,17 @@ class DughryAppStateStore {
       orders.clear();
     }
     if (DughryCustomerAuthStore.isSignedIn) {
+      // A signed-in account must never inherit another account's device cache.
+      // The authenticated server rows are the sole source of truth.
+      cartItems.clear();
+      orders.clear();
+      await _persistCart();
+      await _persistOrders();
       try {
         await syncCustomerCart();
         await refreshCustomerOrders();
       } catch (_) {
-        // Preserve the local snapshot if the network is temporarily unavailable.
+        // Keep the account isolated; retry cloud loading when connectivity returns.
       }
     }
   }
@@ -366,9 +372,6 @@ class DughryAppStateStore {
   static Future<void> syncCustomerCart() async {
     final userId = DughryCustomerAuthStore.userId;
     if (userId == null) return;
-    final localEntries = cartItems
-        .map((entry) => DughryCartEntry(product: entry.product, quantity: entry.quantity))
-        .toList();
     final rows = await dughrySupabase
         .from('customer_cart_items')
         .select()
@@ -396,11 +399,7 @@ class DughryAppStateStore {
         quantity: (row['quantity'] as num?)?.toInt() ?? 1,
       ));
     }
-    for (final local in localEntries) {
-      if (!cartItems.any((entry) => entry.product.id == local.product.id)) {
-        cartItems.add(local);
-      }
-    }
+    // Do not merge anonymous or previous-account device data into this account.
     await _persistCart();
   }
 
