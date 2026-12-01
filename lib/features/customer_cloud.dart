@@ -98,7 +98,8 @@ class DughryCustomerAuthStore {
       'is_default': makeDefault,
     };
     if (addressId == null) {
-      await dughrySupabase.from('customer_addresses').insert(payload);
+      await dughrySupabase.from('customer_addresses')
+          .upsert(payload, onConflict: 'user_id,address_text');
     } else {
       await dughrySupabase.from('customer_addresses')
           .update(payload).eq('id', addressId).eq('user_id', id);
