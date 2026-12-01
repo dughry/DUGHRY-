@@ -1361,7 +1361,7 @@ class _CategoriesTabView extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 14,
         mainAxisSpacing: 16,
-        childAspectRatio: 0.94,
+        childAspectRatio: 0.76,
       ),
       itemCount: visibleCategories.length,
       itemBuilder: (_, index) {
