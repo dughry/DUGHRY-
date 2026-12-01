@@ -2815,6 +2815,42 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     ),
   );
 
+  Future<void> _deleteOrder(DughryOrderRecord order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('حذف الطلب؟',
+          style: TextStyle(color: DughryColors.silverBright)),
+        content: Text('سيتم حذف الطلب ${order.orderId} وتفاصيل المنتجات التابعة له نهائيًا.',
+          style: const TextStyle(color: DughryColors.textLight)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: DughryColors.crimsonRed),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('حذف نهائي'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await DughryAppStateStore.deleteRemoteOrder(order.orderId);
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم حذف الطلب.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حذف الطلب: $error')),
+      );
+    }
+  }
+
   Future<void> _saveOrderChanges(
     String orderId,
     Map<String, dynamic> changes,
@@ -3287,6 +3323,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           TextButton(
                             onPressed: () => _editOrderCommission(order),
                             child: const Text('تحديد نسبة دوجري')),
+                          TextButton.icon(
+                            onPressed: () => _deleteOrder(order),
+                            icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed),
+                            label: const Text('حذف الطلب', style: TextStyle(color: DughryColors.crimsonRed)),
+                          ),
                           TextButton(
                             onPressed: order.deliveryStatus != 'delivered' || order.paymentStatus == 'confirmed'
                                 ? null
