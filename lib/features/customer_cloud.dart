@@ -57,7 +57,14 @@ class DughryCustomerAuthStore {
       profile = null;
       return;
     }
-    await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
+    try {
+      await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
+    } catch (_) {
+      // A suspended account is signed out by _loadOrCreateProfile.
+      // Do not let a rejected restored session prevent the app from opening.
+      if (dughrySupabase.auth.currentUser != null) rethrow;
+      return;
+    }
     try {
       await DughryAppStateStore.syncCustomerCart();
       await DughryAppStateStore.refreshCustomerOrders();
