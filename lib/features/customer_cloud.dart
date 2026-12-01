@@ -177,6 +177,8 @@ class DughryCustomerAuthStore {
       'phone': (metadata['phone'] as String? ?? '').trim(),
       'governorate_ar': (metadata['governorate_ar'] as String? ?? '').trim(),
       'center_ar': (metadata['center_ar'] as String? ?? '').trim(),
+      'country_ar': (metadata['country_ar'] as String? ?? 'مصر').trim(),
+      'workplace_text': (metadata['workplace_text'] as String? ?? '').trim(),
     }, onConflict: 'user_id');
     final saved = await dughrySupabase
         .from('customer_profiles')
@@ -258,6 +260,8 @@ class DughryCustomerAuthStore {
     required String phone,
     required String governorate,
     required String center,
+    required String country,
+    required String workplace,
   }) async {
     final cleanName = fullName.trim();
     final cleanPhone = phone.trim();
@@ -270,6 +274,8 @@ class DughryCustomerAuthStore {
       'phone': cleanPhone,
       'governorate_ar': governorate.trim(),
       'center_ar': center.trim(),
+      'country_ar': country.trim().isEmpty ? 'مصر' : country.trim(),
+      'workplace_text': workplace.trim(),
     };
 
     // Preserve products added before the guest session was created.
@@ -342,6 +348,9 @@ class CustomerAccountPanel extends StatefulWidget {
 class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _country = TextEditingController(text: 'مصر');
+  final _workplace = TextEditingController();
+  XFile? _pickedSignupPhoto;
   bool _busy = false;
   bool _uploadingPhoto = false;
 
@@ -364,6 +373,8 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _country.dispose();
+    _workplace.dispose();
     super.dispose();
   }
 
@@ -381,7 +392,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
         phone: _phone.text,
         governorate: DughryLocationStore.currentGovernorate.nameAr,
         center: DughryLocationStore.selectedCenter,
+        country: _country.text,
+        workplace: _workplace.text,
       );
+      if (_pickedSignupPhoto != null) {
+        await DughryCustomerAuthStore.saveProfileImage(_pickedSignupPhoto!);
+      }
       widget.onChanged();
       if (mounted) {
         setState(() {});
@@ -487,6 +503,16 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     address.dispose();
   }
 
+  Future<void> _pickSignupPhoto() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 82,
+      maxWidth: 900,
+    );
+    if (picked != null && mounted) setState(() => _pickedSignupPhoto = picked);
+  }
+
   Future<void> _pickProfilePhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
@@ -561,6 +587,10 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               Text('المحافظة: ${profile['governorate_ar'] ?? 'غير محددة'}',
                   style: const TextStyle(color: DughryColors.textLight)),
               Text('المنطقة: ${profile['center_ar'] ?? 'غير محددة'}',
+                  style: const TextStyle(color: DughryColors.textLight)),
+              Text('بلد الإقامة: ${profile['country_ar'] ?? 'مصر'}',
+                  style: const TextStyle(color: DughryColors.textLight)),
+              Text('مكان العمل: ${(profile['workplace_text'] as String?)?.isNotEmpty == true ? profile['workplace_text'] : 'غير محدد'}',
                   style: const TextStyle(color: DughryColors.textLight)),
               const SizedBox(height: 12),
               Row(
@@ -644,6 +674,27 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
             ),
             const SizedBox(height: 14),
+            Center(
+              child: InkWell(
+                onTap: _busy ? null : _pickSignupPhoto,
+                borderRadius: BorderRadius.circular(48),
+                child: CircleAvatar(
+                  radius: 43,
+                  backgroundColor: DughryColors.royalNavySurface,
+                  backgroundImage: _pickedSignupPhoto == null
+                      ? null
+                      : FileImage(File(_pickedSignupPhoto!.path)),
+                  child: _pickedSignupPhoto == null
+                      ? const Icon(Icons.add_a_photo_rounded, color: DughryColors.silverBright, size: 30)
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
+            const Text('اضغط لاختيار صورتك الشخصية (اختياري)',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+            const SizedBox(height: 12),
             TextField(
               controller: _name,
               textInputAction: TextInputAction.next,
@@ -657,8 +708,20 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               decoration: const InputDecoration(labelText: 'رقم الهاتف للتواصل'),
             ),
             const SizedBox(height: 9),
+            TextField(
+              controller: _country,
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(labelText: 'بلد الإقامة'),
+            ),
+            const SizedBox(height: 9),
+            TextField(
+              controller: _workplace,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(labelText: 'مكان العمل أو المنطقة التي تتعامل منها (اختياري)'),
+            ),
+            const SizedBox(height: 9),
             Text(
-              'المنطقة المختارة: ${DughryLocationStore.currentGovernorate.nameAr} — ${DughryLocationStore.selectedCenter}',
+              'المحافظة والمنطقة المختارة: ${DughryLocationStore.currentGovernorate.nameAr} — ${DughryLocationStore.selectedCenter}',
               style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
             ),
             const SizedBox(height: 14),
