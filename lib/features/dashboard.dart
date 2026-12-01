@@ -2050,6 +2050,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   bool _loadingRemoteRequests = true;
   String? _remoteRequestsError;
   final TextEditingController _areaSearchController = TextEditingController();
+  bool _loadingCustomers = false;
+  String? _customersError;
+  List<Map<String, dynamic>> _customers = [];
 
   @override
   void initState() {
@@ -2077,6 +2080,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       await DughryPortalStore.refreshRemoteRequests();
       await DughryMarketplaceStore.refreshRemoteAdminListings();
       await DughryAppStateStore.refreshRemoteOrders();
+      await _loadCustomers();
       if (mounted) {
         setState(() {
           _loadingRemoteRequests = false;
@@ -2090,6 +2094,22 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           _remoteRequestsError = 'تعذر تحميل الطلبات من الخادم. تحقق من صلاحية حساب الإدارة والاتصال.';
         });
       }
+    }
+  }
+
+  Future<void> _loadCustomers() async {
+    if (!DughryPortalStore.isAdminAuthenticated) return;
+    if (mounted) setState(() { _loadingCustomers = true; _customersError = null; });
+    try {
+      final rows = await dughrySupabase.from('customer_profiles')
+          .select('user_id,full_name,phone,governorate_ar,center_ar,created_at')
+          .order('created_at', ascending: false);
+      if (mounted) setState(() {
+        _customers = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        _loadingCustomers = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() { _customersError = 'تعذر تحميل قائمة العملاء.'; _loadingCustomers = false; });
     }
   }
 
@@ -2714,6 +2734,36 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   const SizedBox(height: 18),
+                  _adminSectionTitle('العملاء المسجلون'),
+                  Card(
+                    color: DughryColors.royalNavyCard,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Expanded(child: Text('عدد العملاء: ${_customers.length}',
+                            style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                          IconButton(onPressed: _loadingCustomers ? null : _loadCustomers,
+                            icon: const Icon(Icons.refresh, color: DughryColors.goldBright)),
+                        ]),
+                        if (_loadingCustomers) const LinearProgressIndicator(),
+                        if (_customersError != null) Text(_customersError!,
+                          style: const TextStyle(color: Colors.orangeAccent)),
+                        if (_customers.isEmpty && !_loadingCustomers)
+                          const Text('لا توجد حسابات عملاء على الخادم حتى الآن.',
+                            style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        ..._customers.map((customer) => ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+                          title: Text('${customer['full_name'] ?? 'بدون اسم'}',
+                            style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+                          subtitle: Text('${customer['phone'] ?? ''} • ${customer['governorate_ar'] ?? ''} - ${customer['center_ar'] ?? ''}',
+                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        )),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   _adminSectionTitle('طلبات العملاء ومتابعتها'),
                   Card(
                     color: DughryColors.royalNavyCard,
