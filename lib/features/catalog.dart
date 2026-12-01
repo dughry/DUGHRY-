@@ -653,7 +653,7 @@ class DughryAppStateStore {
       governorateAr: selectedGovernorate,
       summaryText: summaryText,
       totalAmount: amount,
-      statusText: 'بانتظار موافقة الإدارة',
+      statusText: 'بانتظار الاستلام',
       latitude: latitude,
       longitude: longitude,
       customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
