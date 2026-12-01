@@ -16,6 +16,41 @@ class DughryCustomerAuthStore {
 
   static bool get isSignedIn => userId != null;
 
+  static Future<void> saveProfileImage(XFile pickedImage) async {
+    final id = userId;
+    if (id == null) throw StateError('سجّل الدخول أولاً.');
+    final extension = pickedImage.name.contains('.')
+        ? pickedImage.name.split('.').last.toLowerCase()
+        : 'jpg';
+    final safeExtension = const {'jpg', 'jpeg', 'png', 'webp'}.contains(extension)
+        ? extension
+        : 'jpg';
+    final objectPath = '$id/profile.$safeExtension';
+    final bytes = await pickedImage.readAsBytes();
+    await dughrySupabase.storage.from('customer-profiles').uploadBinary(
+      objectPath,
+      bytes,
+      fileOptions: FileOptions(
+        upsert: true,
+        contentType: safeExtension == 'png' ? 'image/png'
+            : safeExtension == 'webp' ? 'image/webp' : 'image/jpeg',
+      ),
+    );
+    final saved = await dughrySupabase.from('customer_profiles')
+        .update({'profile_image_path': objectPath})
+        .eq('user_id', id)
+        .select()
+        .single();
+    profile = Map<String, dynamic>.from(saved);
+  }
+
+  static Future<String?> profileImageUrl() async {
+    final path = profile?['profile_image_path'] as String?;
+    if (path == null || path.isEmpty) return null;
+    return dughrySupabase.storage.from('customer-profiles')
+        .createSignedUrl(path, 3600);
+  }
+
   static Future<void> restoreSession() async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null || user.appMetadata['role'] == 'admin') {
@@ -156,6 +191,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   final _center = TextEditingController();
   bool _isSignIn = false;
   bool _busy = false;
+  bool _uploadingPhoto = false;
 
   @override
   void initState() {
@@ -240,6 +276,32 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     }
   }
 
+  Future<void> _pickProfilePhoto() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 82,
+      maxWidth: 900,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _uploadingPhoto = true);
+    try {
+      await DughryCustomerAuthStore.saveProfileImage(picked);
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تم حفظ الصورة الشخصية على خادم دوجري.'),
+        ));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر حفظ الصورة: $error'),
+      ));
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
   Future<void> _logout() async {
     setState(() => _busy = true);
     try {
@@ -266,8 +328,25 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.verified_user_rounded,
-                  color: DughryColors.silverBright, size: 34),
+              FutureBuilder<String?>(
+                future: DughryCustomerAuthStore.profileImageUrl(),
+                builder: (context, snapshot) => CircleAvatar(
+                  radius: 43,
+                  backgroundColor: DughryColors.royalNavySurface,
+                  backgroundImage: snapshot.data == null ? null : NetworkImage(snapshot.data!),
+                  child: snapshot.data == null
+                      ? const Icon(Icons.person_rounded, color: DughryColors.silverBright, size: 38)
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _uploadingPhoto ? null : _pickProfilePhoto,
+                icon: _uploadingPhoto
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.photo_camera_back_rounded),
+                label: Text(_uploadingPhoto ? 'جارٍ حفظ الصورة...' : 'تغيير الصورة الشخصية'),
+              ),
               const SizedBox(height: 10),
               Text(profile['full_name'] as String? ?? 'حساب العميل',
                   textAlign: TextAlign.center,
