@@ -51,6 +51,79 @@ class DughryCustomerAuthStore {
         .createSignedUrl(path, 3600);
   }
 
+
+  static final List<Map<String, dynamic>> addresses = [];
+
+  static Future<void> loadAddresses() async {
+    final id = userId;
+    if (id == null) {
+      addresses.clear();
+      return;
+    }
+    final rows = await dughrySupabase
+        .from('customer_addresses')
+        .select('id,label,governorate_ar,center_ar,address_text,latitude,longitude,is_default,created_at')
+        .eq('user_id', id)
+        .order('is_default', ascending: false)
+        .order('created_at', ascending: false);
+    addresses
+      ..clear()
+      ..addAll((rows as List).map((row) => Map<String, dynamic>.from(row as Map)));
+  }
+
+  static Future<void> saveAddress({
+    String? addressId,
+    required String label,
+    required String governorate,
+    required String center,
+    required String addressText,
+    required bool makeDefault,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final id = userId;
+    if (id == null) throw StateError('سجّل الدخول أولاً.');
+    if (makeDefault) {
+      await dughrySupabase.from('customer_addresses')
+          .update({'is_default': false}).eq('user_id', id);
+    }
+    final payload = <String, dynamic>{
+      'user_id': id,
+      'label': label.trim(),
+      'governorate_ar': governorate.trim(),
+      'center_ar': center.trim().isEmpty ? 'غير محدد' : center.trim(),
+      'address_text': addressText.trim(),
+      'latitude': latitude,
+      'longitude': longitude,
+      'is_default': makeDefault,
+    };
+    if (addressId == null) {
+      await dughrySupabase.from('customer_addresses').insert(payload);
+    } else {
+      await dughrySupabase.from('customer_addresses')
+          .update(payload).eq('id', addressId).eq('user_id', id);
+    }
+    await loadAddresses();
+  }
+
+  static Future<void> setDefaultAddress(String addressId) async {
+    final id = userId;
+    if (id == null) throw StateError('سجّل الدخول أولاً.');
+    await dughrySupabase.from('customer_addresses')
+        .update({'is_default': false}).eq('user_id', id);
+    await dughrySupabase.from('customer_addresses')
+        .update({'is_default': true}).eq('id', addressId).eq('user_id', id);
+    await loadAddresses();
+  }
+
+  static Future<void> deleteAddress(String addressId) async {
+    final id = userId;
+    if (id == null) throw StateError('سجّل الدخول أولاً.');
+    await dughrySupabase.from('customer_addresses')
+        .delete().eq('id', addressId).eq('user_id', id);
+    await loadAddresses();
+  }
+
   static Future<void> restoreSession() async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null || user.appMetadata['role'] == 'admin') {
@@ -68,6 +141,7 @@ class DughryCustomerAuthStore {
     try {
       await DughryAppStateStore.syncCustomerCart();
       await DughryAppStateStore.refreshCustomerOrders();
+      await loadAddresses();
     } catch (_) {
       // Keep the authenticated session usable; cloud data can be retried later.
     }
@@ -145,6 +219,7 @@ class DughryCustomerAuthStore {
     try {
       await DughryAppStateStore.syncCustomerCart();
       await DughryAppStateStore.refreshCustomerOrders();
+      await loadAddresses();
     } catch (_) {
       // Account creation succeeds even if optional initial sync is temporarily offline.
     }
@@ -171,6 +246,7 @@ class DughryCustomerAuthStore {
     try {
       await DughryAppStateStore.syncCustomerCart();
       await DughryAppStateStore.refreshCustomerOrders();
+      await loadAddresses();
     } catch (_) {
       // Sign-in remains valid; the next refresh retries cloud synchronization.
     }
@@ -180,6 +256,7 @@ class DughryCustomerAuthStore {
     await DughryAppStateStore.clearLocalCartAfterSignOut();
     await dughrySupabase.auth.signOut();
     profile = null;
+    addresses.clear();
     DughryAppStateStore.orders.clear();
     // Clear only this device's cached order view; server orders remain untouched.
     await DughryAppStateStore._persistOrders();
@@ -289,6 +366,91 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     }
   }
 
+
+  Future<void> _showAddressEditor({Map<String, dynamic>? existing}) async {
+    final label = TextEditingController(text: existing?['label'] as String? ?? 'المنزل');
+    final governorate = TextEditingController(
+      text: existing?['governorate_ar'] as String? ??
+          DughryCustomerAuthStore.profile?['governorate_ar'] as String? ??
+          DughryLocationStore.currentGovernorate.nameAr,
+    );
+    final center = TextEditingController(
+      text: existing?['center_ar'] as String? ??
+          DughryCustomerAuthStore.profile?['center_ar'] as String? ??
+          DughryLocationStore.selectedCenter,
+    );
+    final address = TextEditingController(
+      text: existing?['address_text'] as String? ?? DughryLocationStore.currentAddress,
+    );
+    bool makeDefault = existing?['is_default'] as bool? ??
+        DughryCustomerAuthStore.addresses.isEmpty;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: DughryColors.royalNavyCard,
+          title: Text(existing == null ? 'إضافة عنوان جديد' : 'تعديل العنوان',
+              style: const TextStyle(color: DughryColors.silverBright)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(controller: label, decoration: const InputDecoration(labelText: 'اسم العنوان (المنزل / العمل)')),
+              TextField(controller: governorate, decoration: const InputDecoration(labelText: 'المحافظة')),
+              TextField(controller: center, decoration: const InputDecoration(labelText: 'المركز / المنطقة')),
+              TextField(controller: address, maxLines: 3, decoration: const InputDecoration(labelText: 'العنوان بالتفصيل')),
+              CheckboxListTile(
+                value: makeDefault,
+                onChanged: (value) => setDialogState(() => makeDefault = value ?? false),
+                title: const Text('اجعله عنواني الافتراضي'),
+                contentPadding: EdgeInsets.zero,
+              ),
+              const Text('يتم حفظ العنوان داخل حسابك، ولا يظهر للعملاء الآخرين.',
+                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () {
+                if (label.text.trim().isEmpty || governorate.text.trim().isEmpty ||
+                    center.text.trim().isEmpty || address.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('أكمل اسم العنوان والمحافظة والمركز والعنوان التفصيلي.'),
+                  ));
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('حفظ العنوان'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved == true) {
+      try {
+        await DughryCustomerAuthStore.saveAddress(
+          addressId: existing?['id'] as String?,
+          label: label.text,
+          governorate: governorate.text,
+          center: center.text,
+          addressText: address.text,
+          makeDefault: makeDefault,
+          latitude: (existing?['latitude'] as num?)?.toDouble() ?? DughryLocationStore.currentLatitude,
+          longitude: (existing?['longitude'] as num?)?.toDouble() ?? DughryLocationStore.currentLongitude,
+        );
+        if (mounted) setState(() {});
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ العنوان: $error')),
+        );
+      }
+    }
+    label.dispose();
+    governorate.dispose();
+    center.dispose();
+    address.dispose();
+  }
+
   Future<void> _pickProfilePhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(
@@ -379,6 +541,57 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                   style: const TextStyle(color: DughryColors.textLight)),
               Text('المنطقة: ${profile['center_ar'] ?? 'غير محددة'}',
                   style: const TextStyle(color: DughryColors.textLight)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  const Expanded(child: Text('عناويني المحفوظة',
+                      style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800))),
+                  IconButton(
+                    onPressed: _busy ? null : () => _showAddressEditor(),
+                    icon: const Icon(Icons.add_location_alt_rounded, color: DughryColors.goldBright),
+                    tooltip: 'إضافة عنوان',
+                  ),
+                ],
+              ),
+              if (DughryCustomerAuthStore.addresses.isEmpty)
+                const Text('لم تحفظ عناوين بعد. أضف عنوانك لتسهيل الطلبات القادمة.',
+                    style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))
+              else
+                ...DughryCustomerAuthStore.addresses.map((address) => Card(
+                  color: DughryColors.royalNavySurface,
+                  child: ListTile(
+                    dense: true,
+                    title: Text('${address['label'] ?? 'عنوان'} ${address['is_default'] == true ? '• افتراضي' : ''}',
+                        style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w700)),
+                    subtitle: Text('${address['governorate_ar'] ?? ''}، ${address['center_ar'] ?? ''}\n${address['address_text'] ?? ''}',
+                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    isThreeLine: true,
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (action) async {
+                        try {
+                          if (action == 'default') {
+                            await DughryCustomerAuthStore.setDefaultAddress(address['id'] as String);
+                          } else if (action == 'edit') {
+                            await _showAddressEditor(existing: address);
+                            return;
+                          } else if (action == 'delete') {
+                            await DughryCustomerAuthStore.deleteAddress(address['id'] as String);
+                          }
+                          if (mounted) setState(() {});
+                        } catch (error) {
+                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('تعذر تحديث العنوان: $error')),
+                          );
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'default', child: Text('تعيين كافتراضي')),
+                        PopupMenuItem(value: 'edit', child: Text('تعديل')),
+                        PopupMenuItem(value: 'delete', child: Text('حذف')),
+                      ],
+                    ),
+                  ),
+                )),
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _logout,
