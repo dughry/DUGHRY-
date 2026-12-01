@@ -276,8 +276,14 @@ class DughryPortalStore {
 
   static Future<void> addRequest(RegistrationRequestRecord record) async {
     if (record.role != UserRoleType.customer) {
+      final providerUser = dughrySupabase.auth.currentUser;
+      if (providerUser == null || providerUser.email == null) {
+        throw StateError('سجّل الدخول ببريد مقدم الخدمة أولاً.');
+      }
       await dughrySupabase.from('registration_requests').insert({
         'id': record.id,
+        'user_id': providerUser.id,
+        'email': providerUser.email,
         'role': record.role.name,
         'full_name': record.fullName,
         'phone': record.phone,
@@ -300,6 +306,31 @@ class DughryPortalStore {
       latestCustomerSession = record;
     }
     await _persistRecords();
+  }
+
+  static Future<Map<String, dynamic>> signInProvider({
+    required String email,
+    required String password,
+    required UserRoleType role,
+  }) async {
+    final response = await dughrySupabase.auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = response.user;
+    if (user == null) {
+      throw StateError('تعذر تسجيل الدخول. راجع البريد وكلمة المرور.');
+    }
+    final application = await dughrySupabase
+        .from('registration_requests')
+        .select('id, role, status, full_name')
+        .eq('user_id', user.id)
+        .maybeSingle();
+    if (application == null || application['role'] != role.name) {
+      await dughrySupabase.auth.signOut();
+      throw StateError('هذا البريد غير مرتبط بطلب مقدم الخدمة من النوع المختار.');
+    }
+    return Map<String, dynamic>.from(application);
   }
 
   static Future<void> deleteRemoteRecord(String id) async {
@@ -371,6 +402,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _addressCtrl = TextEditingController();
   final _activityOrSpecCtrl = TextEditingController();
   final _secondaryCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
   String _selectedCenter = '';
@@ -431,6 +464,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     _addressCtrl.dispose();
     _activityOrSpecCtrl.dispose();
     _secondaryCtrl.dispose();
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
     super.dispose();
   }
 
@@ -457,6 +492,20 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final isCustomer = widget.role == UserRoleType.customer;
+    if (!isCustomer) {
+      if (_emailCtrl.text.trim().isEmpty || !_emailCtrl.text.contains('@')) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('أدخل بريدًا إلكترونيًا صحيحًا لمقدم الخدمة.'),
+        ));
+        return;
+      }
+      if (_passwordCtrl.text.length < 8) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('كلمة المرور يجب ألا تقل عن 8 أحرف.'),
+        ));
+        return;
+      }
+    }
     if (!isCustomer && !_acceptedContract) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -510,11 +559,24 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     );
 
     try {
+      if (!isCustomer) {
+        final authResponse = await dughrySupabase.auth.signUp(
+          email: _emailCtrl.text.trim(),
+          password: _passwordCtrl.text,
+          data: {'provider_role': widget.role.name},
+        );
+        if (authResponse.user == null || authResponse.session == null) {
+          throw StateError(
+            'حساب مقدم الخدمة لم يحصل على جلسة دخول. يجب إيقاف خيار Confirm email في إعدادات Supabase أولاً، لأن التسجيل هنا لا يعتمد على رسالة تحقق.',
+          );
+        }
+      }
       await DughryPortalStore.addRequest(record);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تعذر إرسال الطلب إلى خادم دوجري. تحقق من الاتصال وحاول مرة أخرى.'),
+      final message = error.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
       ));
       return;
     }
@@ -579,6 +641,64 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
           ),
+          if (widget.role != UserRoleType.customer &&
+              widget.role != UserRoleType.admin) ...[
+            const SizedBox(height: 10),
+            TextField(
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(
+                labelText: 'البريد الإلكتروني لمقدم الخدمة',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _passwordCtrl,
+              obscureText: true,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(
+                labelText: 'كلمة المرور (8 أحرف على الأقل)',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () async {
+                try {
+                  final application = await DughryPortalStore.signInProvider(
+                    email: _emailCtrl.text,
+                    password: _passwordCtrl.text,
+                    role: widget.role,
+                  );
+                  if (!mounted) return;
+                  final status = application['status'];
+                  final statusLabel = status == 'active'
+                      ? 'مقبول ونشط'
+                      : status == 'rejected'
+                          ? 'مرفوض'
+                          : status == 'suspended'
+                              ? 'موقوف'
+                              : 'بانتظار مراجعة الإدارة';
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text('تم تسجيل الدخول. حالة طلبك: $statusLabel'),
+                  ));
+                  setState(() {});
+                } catch (error) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(error.toString().replaceFirst('Exception: ', '')),
+                  ));
+                }
+              },
+              icon: const Icon(Icons.login_rounded),
+              label: const Text('تسجيل الدخول لحساب مقدم خدمة موجود'),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (widget.role != UserRoleType.admin) ...[
             const SizedBox(height: 12),
             Container(
