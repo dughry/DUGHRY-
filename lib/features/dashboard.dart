@@ -970,36 +970,140 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
-      ...products.map((p) => Card(
-        color: DughryColors.royalNavyCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldPrimary.withValues(alpha: .5))),
-        child: ListTile(
-          leading: CircleAvatar(backgroundColor: DughryColors.royalNavySurface, child: Icon(p.icon, color: DughryColors.goldBright)),
-          title: Text(p.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
-          subtitle: Text('${p.categoryTitleAr} • ${p.governorateAr}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${p.price.toStringAsFixed(0)} ج.م',
-                style: const TextStyle(
-                  color: DughryColors.goldBright,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                tooltip: 'إضافة إلى السلة',
-                onPressed: () => widget.onAddToCart(p),
-                icon: const Icon(
-                  Icons.add_shopping_cart_rounded,
-                  color: DughryColors.goldBright,
-                ),
-              ),
-            ],
-          ),
+      GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: products.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 11,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.70,
         ),
-      )),
+        itemBuilder: (context, index) {
+          final p = products[index];
+          return Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF294C6D), DughryColors.royalNavyCard, Color(0xFF091827)],
+              ),
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: DughryColors.silverPrimary.withValues(alpha: 0.42)),
+              boxShadow: const [
+                BoxShadow(color: Color(0x44000000), blurRadius: 11, offset: Offset(0, 5)),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 6,
+                  child: Container(
+                    margin: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [
+                          category.accentColor.withValues(alpha: 0.36),
+                          DughryColors.royalNavySurface,
+                        ],
+                      ),
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.32),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(p.badge, style: const TextStyle(
+                              color: DughryColors.silverBright, fontSize: 8, fontWeight: FontWeight.w700)),
+                          ),
+                        ),
+                        Center(
+                          child: _DughryFloatingCategoryImage(
+                            categoryId: p.categoryId,
+                            size: 108,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(9, 2, 9, 9),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          p.nameAr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: DughryColors.textLight,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${p.categoryTitleAr} • ${p.governorateAr}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9),
+                        ),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${p.price.toStringAsFixed(0)} ج.م',
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  color: DughryColors.goldBright,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            Material(
+                              color: DughryColors.silverPrimary,
+                              borderRadius: BorderRadius.circular(11),
+                              child: InkWell(
+                                onTap: () => widget.onAddToCart(p),
+                                borderRadius: BorderRadius.circular(11),
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8),
+                                  child: Icon(Icons.add_shopping_cart_rounded,
+                                      color: DughryColors.royalNavyDeep, size: 18),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(p.unitLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     ]);
   }
 }
@@ -1252,95 +1356,254 @@ class _CategoriesTabView extends StatelessWidget {
         .where((category) => DughryAppStateStore.isCategoryVisible(category.id))
         .toList();
     return GridView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 16, 14, 22),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-        childAspectRatio: 1.02,
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 16,
+        childAspectRatio: 0.94,
       ),
       itemCount: visibleCategories.length,
       itemBuilder: (_, index) {
         final cat = visibleCategories[index];
         final isSelected = selectedCategoryId == cat.id;
+        final glow = cat.accentColor.withValues(alpha: isSelected ? 0.34 : 0.22);
         return InkWell(
           onTap: () => onPickCategory(cat.id),
-          borderRadius: BorderRadius.circular(20),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: isSelected
-                    ? [
-                        const Color(0xFF294D70),
-                        DughryColors.royalNavyCard,
-                      ]
-                    : [
-                        DughryColors.royalNavyCard,
-                        DughryColors.royalNavyDeep,
+          borderRadius: BorderRadius.circular(23),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 5,
+                right: 5,
+                top: 9,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF071525),
+                    borderRadius: BorderRadius.circular(23),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.34),
+                        blurRadius: 15,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 8,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.lerp(cat.accentColor, const Color(0xFF496B8D), 0.72)!,
+                        const Color(0xFF1A3857),
+                        const Color(0xFF0B1B2D),
                       ],
+                    ),
+                    borderRadius: BorderRadius.circular(23),
+                    border: Border.all(
+                      color: isSelected
+                          ? DughryColors.silverBright
+                          : cat.accentColor.withValues(alpha: 0.68),
+                      width: isSelected ? 1.8 : 1.1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: glow,
+                        blurRadius: isSelected ? 18 : 12,
+                        spreadRadius: isSelected ? 1 : 0,
+                        offset: const Offset(0, 2),
+                      ),
+                      const BoxShadow(
+                        color: Color(0x55000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 102,
+                            height: 102,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  cat.accentColor.withValues(alpha: 0.48),
+                                  cat.accentColor.withValues(alpha: 0.04),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: cat.accentColor.withValues(alpha: 0.28),
+                                  blurRadius: 22,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                          ),
+                          _DughryFloatingCategoryImage(
+                            categoryId: cat.id,
+                            size: 96,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        cat.titleAr,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: DughryColors.silverBright,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13,
+                          shadows: [
+                            Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 2)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        cat.groupType,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.76),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (isSelected) ...[
+                        const SizedBox(height: 5),
+                        const Icon(Icons.check_circle_rounded,
+                            color: DughryColors.silverBright, size: 16),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected
-                    ? DughryColors.silverBright
-                    : DughryColors.silverPrimary.withValues(alpha: 0.30),
-                width: isSelected ? 1.5 : 1,
+              Positioned(
+                top: 9,
+                right: 9,
+                child: Container(
+                  width: 27,
+                  height: 27,
+                  decoration: BoxDecoration(
+                    color: const Color(0xCC071525),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Icon(cat.icon, size: 14, color: DughryColors.silverBright),
+                ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.16),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _DughryFloatingCategoryImage(categoryId: cat.id, size: 82),
-                const SizedBox(height: 9),
-                Text(
-                  cat.titleAr,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isSelected
-                        ? DughryColors.silverBright
-                        : DughryColors.textLight,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  cat.groupType,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: DughryColors.silverMuted,
-                    fontSize: 10,
-                  ),
-                ),
-                if (isSelected) ...[
-                  const SizedBox(height: 5),
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: DughryColors.silverBright,
-                    size: 16,
-                  ),
-                ],
-              ],
-            ),
+            ],
           ),
         );
       },
     );
   }
+}
+
+Future<bool> _ensureCustomerReadyForCheckout(
+  BuildContext context,
+  String locationLabel,
+) async {
+  if (DughryCustomerAuthStore.isSignedIn &&
+      DughryCustomerAuthStore.profile != null) {
+    return true;
+  }
+  final name = TextEditingController(
+    text: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
+  );
+  final phone = TextEditingController(
+    text: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
+  );
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: DughryColors.royalNavyCard,
+      title: const Text('بيانات التوصيل',
+          style: TextStyle(color: DughryColors.silverBright)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'مرة واحدة فقط: اكتب اسمك ورقم هاتف للتواصل. لا نطلب بريدًا إلكترونيًا أو كلمة مرور.',
+            style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: name,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'اسم العميل'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: phone,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: const InputDecoration(labelText: 'رقم الهاتف'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('لاحقًا'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (name.text.trim().isEmpty || phone.text.trim().isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('اكتب الاسم ورقم الهاتف لإتمام الطلب.'),
+              ));
+              return;
+            }
+            Navigator.pop(dialogContext, true);
+          },
+          child: const Text('متابعة كضيف'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    try {
+      await DughryCustomerAuthStore.continueAsGuest(
+        fullName: name.text,
+        phone: phone.text,
+        governorate: DughryLocationStore.currentGovernorate.nameAr,
+        center: DughryLocationStore.selectedCenter,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('تعذر تجهيز حساب العميل: $error'),
+        ));
+      }
+      name.dispose();
+      phone.dispose();
+      return false;
+    }
+  }
+  name.dispose();
+  phone.dispose();
+  return confirmed == true;
 }
 
 class _CartTabView extends StatelessWidget {
@@ -1565,6 +1828,8 @@ class _CartTabView extends StatelessWidget {
               const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: () async {
+                  final ready = await _ensureCustomerReadyForCheckout(context, locationLabel);
+                  if (!ready) return;
                   try {
                     final created = await DughryAppStateStore.checkoutCart(locationLabel);
                     if (created == null) {
@@ -1679,7 +1944,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
     if (!DughryCustomerAuthStore.isSignedIn && orders.isEmpty) {
       return const Center(child: Padding(
         padding: EdgeInsets.all(24),
-        child: Text('سجّل الدخول من حسابي علشان تتابع طلباتك من أي جهاز.',
+        child: Text('استخدم دوجري كضيف من حسابي أو أكمل اسمك ورقم هاتفك عند أول طلب علشان تحفظ طلباتك على جهازك.',
           textAlign: TextAlign.center,
           style: TextStyle(color: DughryColors.textLight)),
       ));
@@ -2596,6 +2861,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
     final pendingListings = DughryMarketplaceStore.listings
         .where((item) => item.status == MarketListingStatus.pending).toList();
+    final managedListings = DughryMarketplaceStore.listings
+        .where((item) => item.status == MarketListingStatus.approved ||
+            item.status == MarketListingStatus.suspended ||
+            item.status == MarketListingStatus.sold)
+        .toList();
     final orders = DughryAppStateStore.orders;
     final confirmedCommission = orders
         .where((order) => order.deliveryStatus == 'delivered' && order.paymentStatus == 'confirmed')
@@ -2773,13 +3043,85 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             label: const Text('رفض')),
                           TextButton.icon(
                             onPressed: () async {
-                              await DughryMarketplaceStore.delete(item.id);
+                              await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.suspended);
                               if (mounted) setState(() {});
                             },
-                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                            label: const Text('حذف')),
+                            icon: const Icon(Icons.visibility_off_outlined, color: Colors.orangeAccent),
+                            label: const Text('إخفاء')),
                         ]),
                       ]),
+                    ),
+                  )),
+                  const SizedBox(height: 18),
+                  _adminSectionTitle('الإعلانات المنشورة والتحكم فيها'),
+                  if (managedListings.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('لا توجد إعلانات منشورة أو مخفية حاليًا.',
+                        style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    ),
+                  ...managedListings.map((item) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Expanded(child: Text(item.title,
+                              style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                            Text(item.status.labelAr,
+                              style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
+                          ]),
+                          const SizedBox(height: 4),
+                          Text('${item.sellerName} • ${item.price.toStringAsFixed(0)} ج.م • ${item.governorateAr}',
+                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          Wrap(spacing: 4, runSpacing: 2, children: [
+                            if (item.status == MarketListingStatus.approved)
+                              TextButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.sold);
+                                    if (mounted) setState(() {});
+                                  } catch (error) {
+                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('تعذر إخفاء الإعلان بعد البيع: $error')));
+                                  }
+                                },
+                                icon: const Icon(Icons.check_circle_outline, color: Color(0xFF8FE0B8)),
+                                label: const Text('تم البيع'),
+                              ),
+                            if (item.status == MarketListingStatus.approved)
+                              TextButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.suspended);
+                                    if (mounted) setState(() {});
+                                  } catch (error) {
+                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('تعذر إخفاء الإعلان: $error')));
+                                  }
+                                },
+                                icon: const Icon(Icons.visibility_off_outlined, color: Colors.orangeAccent),
+                                label: const Text('إخفاء الإعلان'),
+                              ),
+                            if (item.status == MarketListingStatus.suspended)
+                              TextButton.icon(
+                                onPressed: () async {
+                                  try {
+                                    await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.approved);
+                                    if (mounted) setState(() {});
+                                  } catch (error) {
+                                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('تعذر إعادة نشر الإعلان: $error')));
+                                  }
+                                },
+                                icon: const Icon(Icons.visibility_outlined, color: Color(0xFF8FE0B8)),
+                                label: const Text('إعادة نشر'),
+                              ),
+                          ]),
+                        ],
+                      ),
                     ),
                   )),
                   const SizedBox(height: 18),
