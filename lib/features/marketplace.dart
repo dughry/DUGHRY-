@@ -4,7 +4,8 @@ enum MarketListingStatus {
   pending('بانتظار مراجعة الإدارة'),
   approved('معروض للعملاء'),
   rejected('مرفوض'),
-  suspended('موقوف');
+  suspended('مخفي من السوق'),
+  sold('تم البيع — مخفي من السوق');
 
   final String labelAr;
   const MarketListingStatus(this.labelAr);
@@ -246,19 +247,9 @@ class DughryMarketplaceStore {
   }
 
   static Future<void> delete(String id) async {
-    if (DughryPortalStore.isAdminPreviewSession) {
-      listings.removeWhere((item) => item.id == id);
-      await _persist();
-      return;
-    }
-    if (!DughryPortalStore.isAdminAuthenticated) {
-      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
-    }
-    await dughrySupabase.from('market_listings').delete().eq('id', id);
-    listings.removeWhere((item) => item.id == id);
-    await _persist();
-  }
-}
+    // Keep the listing history; removal from the public market is a status change.
+    await setStatus(id, MarketListingStatus.suspended);
+  }}
 
 class DughryMarketplaceTabView extends StatefulWidget {
   const DughryMarketplaceTabView({super.key});
