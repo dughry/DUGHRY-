@@ -263,6 +263,7 @@ class DughryAppStateStore {
 
   // Optional test seam; production uses the Supabase insert below.
   static Future<void> Function(Map<String, dynamic>)? submitOrderOverride;
+  static bool _checkoutInProgress = false;
 
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
@@ -599,6 +600,9 @@ class DughryAppStateStore {
   }
 
   static Future<DughryOrderRecord?> checkoutCart(String locationLabel) async {
+    if (_checkoutInProgress) return null;
+    _checkoutInProgress = true;
+    try {
     if (cartItems.isEmpty) return null;
     if (!DughryLocationStore.isCurrentAreaAvailable) return null;
     final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
@@ -666,6 +670,9 @@ class DughryAppStateStore {
     await _persistCart();
     await _persistOrders();
     return record;
+    } finally {
+      _checkoutInProgress = false;
+    }
   }
 
   static const List<DughryCatalogProduct> sampleProducts = [
