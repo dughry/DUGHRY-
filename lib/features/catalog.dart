@@ -472,6 +472,27 @@ class DughryAppStateStore {
     await _persistOrders();
   }
 
+  static Future<void> deleteRemoteOrder(String orderId) async {
+    if (DughryPortalStore.isAdminPreviewSession) {
+      orders.removeWhere((order) => order.orderId == orderId);
+      await _persistOrders();
+      return;
+    }
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب الإدارة المعتمد.');
+    }
+    final deleted = await dughrySupabase
+        .from('customer_orders')
+        .delete()
+        .eq('order_id', orderId)
+        .select('order_id');
+    if ((deleted as List).isEmpty) {
+      throw StateError('لم يتم حذف الطلب من خادم دوجري.');
+    }
+    orders.removeWhere((order) => order.orderId == orderId);
+    await _persistOrders();
+  }
+
   static Future<void> updateOrderWorkflow(
     String orderId,
     Map<String, dynamic> changes,
