@@ -249,7 +249,8 @@ class DughryMarketplaceStore {
   static Future<void> delete(String id) async {
     // Keep the listing history; removal from the public market is a status change.
     await setStatus(id, MarketListingStatus.suspended);
-  }}
+  }
+}
 
 class DughryMarketplaceTabView extends StatefulWidget {
   const DughryMarketplaceTabView({super.key});
