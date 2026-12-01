@@ -342,8 +342,6 @@ class CustomerAccountPanel extends StatefulWidget {
 class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _governorate = TextEditingController();
-  final _center = TextEditingController();
   bool _busy = false;
   bool _uploadingPhoto = false;
 
@@ -366,8 +364,6 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
-    _governorate.dispose();
-    _center.dispose();
     super.dispose();
   }
 
@@ -514,21 +510,6 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
       ));
     } finally {
       if (mounted) setState(() => _uploadingPhoto = false);
-    }
-  }
-
-  Future<void> _logout() async {
-    setState(() => _busy = true);
-    try {
-      await DughryCustomerAuthStore.signOut();
-      widget.onChanged();
-      if (mounted) setState(() {});
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
   }
 
