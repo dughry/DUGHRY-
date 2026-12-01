@@ -1018,35 +1018,31 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         ]),
       ),
       if (providers.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.only(bottom: 9),
-          child: Text(
-            'مقدمو الخدمة المعتمدون',
-            style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15),
-          ),
+        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('مقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        GridView.builder(
+          shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: providers.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, childAspectRatio: 0.78),
+          itemBuilder: (context, index) {
+            final provider = providers[index];
+            final providerIcon = provider.role == UserRoleType.doctor ? Icons.medical_services_rounded : provider.role == UserRoleType.technician ? Icons.handyman_rounded : Icons.storefront_rounded;
+            return Material(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(19), clipBehavior: Clip.antiAlias,
+              child: InkWell(onTap: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
+                backgroundColor: DughryColors.royalNavyCard, title: Text(provider.fullName),
+                content: Text('${provider.role.labelAr}\n${provider.primaryDetail}\n${provider.governorateAr} • ${provider.addressOrCenter}'),
+                actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
+              )),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(flex: 5, child: Container(margin: const EdgeInsets.all(7), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface])), child: Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)))),
+                Expanded(flex: 4, child: Padding(padding: const EdgeInsets.fromLTRB(9, 2, 9, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900, fontSize: 12)),
+                  const SizedBox(height: 4), Text(provider.primaryDetail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  const Spacer(), Text('${provider.role.labelAr} • ${provider.governorateAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.bold)),
+                  Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+                ]))),
+              ])),
+            );
+          },
         ),
-        ...providers.map((provider) => Card(
-          color: DughryColors.royalNavyCard,
-          margin: const EdgeInsets.only(bottom: 9),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: DughryColors.royalNavySurface,
-              child: Icon(
-                provider.role == UserRoleType.doctor
-                    ? Icons.medical_services_rounded
-                    : provider.role == UserRoleType.technician
-                        ? Icons.handyman_rounded
-                        : Icons.storefront_rounded,
-                color: DughryColors.goldBright,
-              ),
-            ),
-            title: Text(provider.fullName, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
-            subtitle: Text(
-              '${provider.role.labelAr} • ${provider.primaryDetail} • ${provider.governorateAr} - ${provider.addressOrCenter}',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
-            ),
-          ),
-        )),
       ],
       if (products.isNotEmpty) GridView.builder(
         shrinkWrap: true,
