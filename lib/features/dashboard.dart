@@ -1520,10 +1520,7 @@ class _CategoriesTabView extends StatelessWidget {
   }
 }
 
-Future<bool> _ensureCustomerReadyForCheckout(
-  BuildContext context,
-  String locationLabel,
-) async {
+Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   if (DughryCustomerAuthStore.isSignedIn &&
       DughryCustomerAuthStore.profile != null) {
     return true;
@@ -1828,7 +1825,7 @@ class _CartTabView extends StatelessWidget {
               const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: () async {
-                  final ready = await _ensureCustomerReadyForCheckout(context, locationLabel);
+                  final ready = await _ensureCustomerReadyForCheckout(context);
                   if (!ready) return;
                   try {
                     final created = await DughryAppStateStore.checkoutCart(locationLabel);
