@@ -503,35 +503,15 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     address.dispose();
   }
 
+  // Use Android's system gallery picker directly. Avoid launching a second
+  // native cropper activity, which was closing the app on some devices.
   Future<XFile?> _pickCroppedProfilePhoto() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
+    return ImagePicker().pickImage(
       source: ImageSource.gallery,
-      imageQuality: 94,
-      maxWidth: 1800,
-      maxHeight: 1800,
+      imageQuality: 90,
+      maxWidth: 1600,
+      maxHeight: 1600,
     );
-    if (picked == null) return null;
-    final cropped = await ImageCropper().cropImage(
-      sourcePath: picked.path,
-      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-      compressFormat: ImageCompressFormat.jpg,
-      compressQuality: 92,
-      uiSettings: [
-        AndroidUiSettings(
-          toolbarTitle: 'ضبط صورة العميل',
-          toolbarColor: DughryColors.royalNavyDeep,
-          toolbarWidgetColor: DughryColors.silverBright,
-          initAspectRatio: CropAspectRatioPreset.square,
-          lockAspectRatio: true,
-        ),
-        IOSUiSettings(
-          title: 'ضبط صورة العميل',
-          aspectRatioLockEnabled: true,
-        ),
-      ],
-    );
-    return cropped == null ? null : XFile(cropped.path);
   }
 
   Future<void> _pickSignupPhoto() async {
