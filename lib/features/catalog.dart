@@ -104,6 +104,13 @@ class DughryAppStateStore {
       groupType: 'مطاعم',
     ),
     DughryCategoryItem(
+      id: 'supermarkets',
+      titleAr: 'سوبر ماركت',
+      icon: Icons.shopping_basket_rounded,
+      accentColor: Color(0xFF16A34A),
+      groupType: 'تسوق',
+    ),
+    DughryCategoryItem(
       id: 'clothing',
       titleAr: 'ملابس',
       icon: Icons.checkroom_rounded,
@@ -200,9 +207,13 @@ class DughryAppStateStore {
         );
       }).toList();
       if (restored.isNotEmpty) {
+        final defaults = List<DughryCategoryItem>.from(categories);
+        final restoredById = {for (final item in restored) item.id: item};
+        final defaultIds = defaults.map((item) => item.id).toSet();
         categories
           ..clear()
-          ..addAll(restored);
+          ..addAll(defaults.map((item) => restoredById[item.id] ?? item))
+          ..addAll(restored.where((item) => !defaultIds.contains(item.id)));
       }
     } catch (_) {
       // Keep the built-in catalogue if a saved customization is malformed.
