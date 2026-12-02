@@ -3097,7 +3097,7 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
           TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر بالجنيه')) ,
           TextField(controller: unit, decoration: const InputDecoration(labelText: 'وحدة البيع')) ,
           TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف مختصر (اختياري)')) ,
-        ])),
+        ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () {
