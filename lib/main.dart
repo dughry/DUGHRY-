@@ -33,12 +33,25 @@ const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-R
 
 final SupabaseClient dughrySupabase = Supabase.instance.client;
 
+// جلسة الإدارة مستقلة عن جلسة العميل/مقدم الخدمة.
+final SupabaseClient dughryAdminSupabase = SupabaseClient(
+  dughrySupabaseUrl,
+  dughrySupabasePublishableKey,
+  authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+);
+
+SupabaseClient get dughryActiveAuthSupabase =>
+    DughryPortalStore.isAdminAuthenticated
+        ? dughryAdminSupabase
+        : dughrySupabase;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
     url: dughrySupabaseUrl,
     publishableKey: dughrySupabasePublishableKey,
   );
+  await DughryAdminSessionStore.restore();
   await DughryCustomerAuthStore.restoreSession();
   await DughryLocationStore.restore();
   await DughryAppStateStore.restoreCommerceState();
