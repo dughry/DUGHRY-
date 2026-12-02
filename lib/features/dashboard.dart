@@ -968,6 +968,7 @@ class _CatalogResultsTabView extends StatefulWidget {
 }
 class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   String? _governorateId;
+  String? _center;
 
   @override
   void initState() {
@@ -1000,7 +1001,9 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     }
     if (!context.mounted) return;
     final currentItems = DughryAppStateStore.catalogProducts
-        .where((product) => product.providerId == provider.id)
+        .where((product) =>
+            product.providerId == provider.id &&
+            product.categoryId == widget.categoryId)
         .toList();
     await showModalBottomSheet<void>(
       context: context,
@@ -1025,7 +1028,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                 const SizedBox(height: 12),
                 if (currentItems.isEmpty)
                   const Expanded(child: Center(child: Text(
-                    'المطعم لم يضف أصنافًا وأسعارًا منشورة حتى الآن. لا يمكن إرسال طلب قبل ظهور قائمة بأسعار واضحة.',
+                    'التاجر لم ينشر منتجات هذا القسم بأسعارها بعد. ستظهر القائمة هنا فور اعتماد الأصناف.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: DughryColors.textLight, height: 1.6),
                   )))
@@ -1040,8 +1043,33 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                           padding: const EdgeInsets.all(11),
                           decoration: BoxDecoration(color: DughryColors.royalNavyDeep, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
                           child: Row(children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                width: 66,
+                                height: 66,
+                                child: product.imageUrl == null || product.imageUrl!.isEmpty
+                                    ? const ColoredBox(
+                                        color: DughryColors.royalNavySurface,
+                                        child: Icon(Icons.shopping_bag_rounded, color: DughryColors.goldBright, size: 30),
+                                      )
+                                    : Image.network(
+                                        product.imageUrl!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const ColoredBox(
+                                          color: DughryColors.royalNavySurface,
+                                          child: Icon(Icons.broken_image_outlined, color: DughryColors.goldBright),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(product.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
+                              if (product.description.isNotEmpty) ...[
+                                const SizedBox(height: 3),
+                                Text(product.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                              ],
                               const SizedBox(height: 4),
                               Text('${product.price.toStringAsFixed(2)} ج.م ${product.unitLabel}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
                             ])),
@@ -1078,8 +1106,15 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       (g) => g.id == (_governorateId ?? DughryLocationStore.selectedGovernorateId),
       orElse: () => DughryLocationStore.currentGovernorate,
     );
+    final availableCenters = DughryLocationStore.areasForGovernorate(gov.id);
+    final center = _center ??
+        (gov.id == DughryLocationStore.selectedGovernorateId
+            ? DughryLocationStore.selectedCenter
+            : (availableCenters.isNotEmpty ? availableCenters.first : ''));
     final products = DughryAppStateStore.catalogProducts.where((p) =>
-      p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
+      p.categoryId == widget.categoryId &&
+      p.governorateAr == gov.nameAr &&
+      p.centerAr == center).toList();
     // A merchant belongs in a category when either the public directory
     // classifies it there OR it has active catalog items in that category.
     // The catalog is the source of truth for what customers can actually buy.
@@ -1089,6 +1124,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         .toSet();
     final providers = DughryPortalStore.publicProviders.where((provider) =>
       provider.governorateAr == gov.nameAr &&
+      provider.addressOrCenter == center &&
       (provider.categoryKey == widget.categoryId ||
        (provider.role == UserRoleType.merchant &&
         categoryProductProviderIds.contains(provider.id)))).toList();
@@ -1102,10 +1138,21 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         dropdownColor: DughryColors.royalNavyCard,
         decoration: const InputDecoration(labelText: 'المحافظة', border: OutlineInputBorder()),
         items: DughryLocationStore.governorates.map((g) => DropdownMenuItem(value: g.id, child: Text(g.nameAr))).toList(),
-        onChanged: (v) => setState(() => _governorateId = v),
+        onChanged: (v) => setState(() {
+          _governorateId = v;
+          _center = null;
+        }),
+      ),
+      const SizedBox(height: 10),
+      DropdownButtonFormField<String>(
+        value: availableCenters.contains(center) ? center : null,
+        dropdownColor: DughryColors.royalNavyCard,
+        decoration: const InputDecoration(labelText: 'المركز / المنطقة', border: OutlineInputBorder()),
+        items: availableCenters.map((area) => DropdownMenuItem(value: area, child: Text(area))).toList(),
+        onChanged: (v) => setState(() => _center = v),
       ),
       const SizedBox(height: 12),
-      Text('النتائج في ${gov.nameAr} — ${DughryLocationStore.selectedCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
+      Text('النتائج في ${gov.nameAr} — $center', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
       const SizedBox(height: 12),
       if (products.isEmpty && providers.isEmpty) Container(
         padding: const EdgeInsets.all(22),
