@@ -22,6 +22,9 @@ class DughryCatalogProduct {
   final String categoryId;
   final String categoryTitleAr;
   final String governorateAr;
+  final String centerAr;
+  final String description;
+  final String? imageUrl;
   final double price;
   final String unitLabel;
   final IconData icon;
@@ -34,6 +37,9 @@ class DughryCatalogProduct {
     required this.categoryId,
     required this.categoryTitleAr,
     required this.governorateAr,
+    this.centerAr = '',
+    this.description = '',
+    this.imageUrl,
     required this.price,
     required this.unitLabel,
     required this.icon,
@@ -291,7 +297,7 @@ class DughryAppStateStore {
   static Future<void> refreshProviderCatalog() async {
     final rows = await dughrySupabase
         .from('provider_catalog_items')
-        .select('id,provider_id,name,category_key,price,unit_label')
+        .select('id,provider_id,name,description,category_key,price,unit_label,image_url')
         .eq('status', 'active')
         .order('created_at', ascending: false);
     final providers = {for (final p in DughryPortalStore.publicProviders) p.id: p};
@@ -312,6 +318,9 @@ class DughryAppStateStore {
         categoryId: categoryId,
         categoryTitleAr: category.titleAr,
         governorateAr: provider.governorateAr,
+        centerAr: provider.addressOrCenter,
+        description: row['description'] as String? ?? '',
+        imageUrl: row['image_url'] as String?,
         price: (row['price'] as num).toDouble(),
         unitLabel: row['unit_label'] as String? ?? 'لكل قطعة',
         icon: category.icon,
@@ -407,6 +416,9 @@ class DughryAppStateStore {
         'product_snapshot': {
           'categoryTitleAr': entry.product.categoryTitleAr,
           'governorateAr': entry.product.governorateAr,
+          'centerAr': entry.product.centerAr,
+          'description': entry.product.description,
+          'imageUrl': entry.product.imageUrl,
           'unitLabel': entry.product.unitLabel,
           'badge': entry.product.badge,
           'providerId': entry.product.providerId,
@@ -447,6 +459,9 @@ class DughryAppStateStore {
         categoryId: row['category_id'] as String? ?? '',
         categoryTitleAr: snapshot['categoryTitleAr'] as String? ?? 'منتجات',
         governorateAr: snapshot['governorateAr'] as String? ?? '',
+        centerAr: snapshot['centerAr'] as String? ?? '',
+        description: snapshot['description'] as String? ?? '',
+        imageUrl: snapshot['imageUrl'] as String?,
         price: (row['unit_price'] as num).toDouble(),
         unitLabel: snapshot['unitLabel'] as String? ?? 'للقطعة',
         icon: Icons.shopping_bag_rounded,
