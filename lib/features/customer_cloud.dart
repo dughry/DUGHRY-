@@ -608,7 +608,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final profile = DughryCustomerAuthStore.profile;
+    final profile = DughryCustomerAuthStore.profile ?? <String, dynamic>{};
     if (DughryCustomerAuthStore.isSignedIn) {
       return Card(
         color: DughryColors.royalNavyCard,
