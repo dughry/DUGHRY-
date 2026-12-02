@@ -158,8 +158,7 @@ class DughryPortalStore {
         orElse: () => RegistrationStatus.pendingAdmin,
       ),
       createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
-      // مسار الصورة المحلي لا يعمل على أجهزة أخرى؛ رفع الصور إلى Storage مرحلة مستقلة.
-      profileImagePath: null,
+      profileImagePath: row['profile_image_path'] as String?,
       acceptedContract: row['accepted_contract'] as bool? ?? false,
       contractVersion: row['contract_version'] as String?,
       acceptedAt: DateTime.tryParse(row['accepted_at'] as String? ?? ''),
@@ -277,8 +276,8 @@ class DughryPortalStore {
   static Future<void> addRequest(RegistrationRequestRecord record) async {
     if (record.role != UserRoleType.customer) {
       final providerUser = dughrySupabase.auth.currentUser;
-      if (providerUser == null || providerUser.email == null) {
-        throw StateError('سجّل الدخول ببريد مقدم الخدمة أولاً.');
+      if (providerUser == null || providerUser.appMetadata['role'] == 'admin') {
+        throw StateError('أنشئ حساب مستخدم أولاً.');
       }
       await dughrySupabase.from('registration_requests').insert({
         'id': record.id,
@@ -294,7 +293,7 @@ class DughryPortalStore {
         'grace_period_days': record.gracePeriodDays,
         'status': 'pendingAdmin',
         'created_at': record.createdAt.toUtc().toIso8601String(),
-        'profile_image_path': record.profileImagePath,
+        'profile_image_path': DughryCustomerAuthStore.profile?['profile_image_path'],
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
@@ -415,8 +414,6 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _addressCtrl = TextEditingController();
   final _activityOrSpecCtrl = TextEditingController();
   final _secondaryCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
   String _selectedCenter = '';
@@ -477,8 +474,6 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     _addressCtrl.dispose();
     _activityOrSpecCtrl.dispose();
     _secondaryCtrl.dispose();
-    _emailCtrl.dispose();
-    _passwordCtrl.dispose();
     super.dispose();
   }
 
@@ -505,20 +500,6 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final isCustomer = widget.role == UserRoleType.customer;
-    if (!isCustomer) {
-      if (_emailCtrl.text.trim().isEmpty || !_emailCtrl.text.contains('@')) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('أدخل بريدًا إلكترونيًا صحيحًا لمقدم الخدمة.'),
-        ));
-        return;
-      }
-      if (_passwordCtrl.text.length < 8) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('كلمة المرور يجب ألا تقل عن 8 أحرف.'),
-        ));
-        return;
-      }
-    }
     if (!isCustomer && !_acceptedContract) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -572,37 +553,36 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     );
 
     try {
-      if (!isCustomer) {
-        var providerUser = dughrySupabase.auth.currentUser;
-        if (providerUser?.userMetadata?['provider_role'] != widget.role.name) {
-          if (providerUser != null) {
-            await dughrySupabase.auth.signOut();
-          }
-          final authResponse = await dughrySupabase.auth.signUp(
-            email: _emailCtrl.text.trim(),
-            password: _passwordCtrl.text,
-            data: {'provider_role': widget.role.name},
-          );
-          if (authResponse.user == null) {
-            throw StateError('تعذر إنشاء الحساب. راجع البريد الإلكتروني وحاول مرة أخرى.');
-          }
-          if (authResponse.session == null) {
-            if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              duration: Duration(seconds: 7),
-              content: Text('تم إنشاء الحساب. افتح بريدك الإلكتروني واضغط رابط تأكيد الحساب، ثم ارجع للتطبيق وسجّل الدخول لإرسال طلب مقدم الخدمة.'),
-            ));
-            return;
-          }
-          providerUser = authResponse.user;
+      if (widget.role == UserRoleType.admin) {
+        throw StateError('لا يمكن إنشاء حساب إدارة من شاشة تسجيل المستخدمين.');
+      }
+      await DughryCustomerAuthStore.createOrUpdateAccount(
+        fullName: record.fullName,
+        phone: record.phone,
+        governorate: record.governorateAr,
+        center: _selectedCenter,
+        country: 'مصر',
+        workplace: _addressCtrl.text.trim(),
+      );
+      if (_profileImage != null) {
+        try {
+          await DughryCustomerAuthStore.saveProfileImage(XFile(_profileImage!.path));
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('تم حفظ بيانات الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقًا.'),
+          ));
         }
+      }
+      if (!isCustomer) {
+        final providerUser = dughrySupabase.auth.currentUser;
+        if (providerUser == null) throw StateError('تعذر إنشاء هوية الحساب على الخادم.');
         final existingApplication = await dughrySupabase
             .from('registration_requests')
             .select('id')
-            .eq('user_id', providerUser!.id)
+            .eq('user_id', providerUser.id)
             .maybeSingle();
         if (existingApplication != null) {
-          throw StateError('هذا الحساب أرسل طلب تسجيل بالفعل. استخدم زر تسجيل الدخول لمتابعة حالته.');
+          throw StateError('يوجد طلب تسجيل محفوظ لهذا الحساب بالفعل.');
         }
       }
       await DughryPortalStore.addRequest(record);
@@ -621,8 +601,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         backgroundColor: DughryColors.royalNavyCard,
         content: Text(
           isCustomer
-              ? 'تم إنشاء سجل حساب تجريبي على هذا الجهاز'
-              : 'تم إرسال طلبك إلى خادم دوجري بنجاح (${record.status.labelAr})',
+              ? 'تم إنشاء حسابك وحفظ بياناته على خادم دوجري'
+              : 'تم حفظ طلبك على خادم دوجري بنجاح (${record.status.labelAr})',
           style: const TextStyle(color: DughryColors.textLight),
         ),
       ),
@@ -675,67 +655,12 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
           ),
-          if (widget.role != UserRoleType.customer &&
-              widget.role != UserRoleType.admin) ...[
-            const SizedBox(height: 10),
-            TextField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              textDirection: TextDirection.ltr,
-              decoration: const InputDecoration(
-                labelText: 'البريد الإلكتروني لمقدم الخدمة',
-                filled: true,
-                fillColor: DughryColors.royalNavyCard,
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _passwordCtrl,
-              obscureText: true,
-              textDirection: TextDirection.ltr,
-              decoration: const InputDecoration(
-                labelText: 'كلمة المرور (8 أحرف على الأقل)',
-                filled: true,
-                fillColor: DughryColors.royalNavyCard,
-              ),
-            ),
+          if (widget.role != UserRoleType.customer && widget.role != UserRoleType.admin) ...[
             const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () async {
-                try {
-                  final application = await DughryPortalStore.signInProvider(
-                    email: _emailCtrl.text,
-                    password: _passwordCtrl.text,
-                    role: widget.role,
-                  );
-                  if (!mounted) return;
-                  final status = application['status'];
-                  final statusLabel = status == 'not_submitted'
-                      ? 'تم تأكيد الدخول. أكمل بياناتك واضغط إرسال الطلب.'
-                      : status == 'active'
-                          ? 'مقبول ونشط'
-                          : status == 'rejected'
-                              ? 'مرفوض'
-                              : status == 'suspended'
-                                  ? 'موقوف'
-                                  : 'بانتظار مراجعة الإدارة';
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(status == 'not_submitted'
-                        ? statusLabel
-                        : 'تم تسجيل الدخول. حالة طلبك: $statusLabel'),
-                  ));
-                  setState(() {});
-                } catch (error) {
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content: Text(error.toString().replaceFirst('Exception: ', '')),
-                  ));
-                }
-              },
-              icon: const Icon(Icons.login_rounded),
-              label: const Text('تسجيل الدخول لحساب مقدم خدمة موجود'),
+            const Text(
+              'لا تحتاج إلى بريد إلكتروني أو كلمة مرور. بياناتك تُحفظ مباشرة على خادم دوجري.',
+              style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
             ),
-            const SizedBox(height: 8),
           ],
           if (widget.role != UserRoleType.admin) ...[
             const SizedBox(height: 12),
