@@ -821,6 +821,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
               'electrical_appliances',
               'clothing',
               'restaurants',
+              'supermarkets',
               'open_market',
             ];
             final homeCategories = homeOrder
