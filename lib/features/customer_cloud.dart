@@ -360,13 +360,11 @@ class DughryCustomerAuthStore {
   }
 
   static Future<void> signOut() async {
-    await DughryAppStateStore.clearLocalCartAfterSignOut();
+    // Sign out only the current customer/provider auth session. The cloud
+    // profile, saved addresses, cart and order history are deliberately kept.
     await dughrySupabase.auth.signOut();
     profile = null;
     addresses.clear();
-    DughryAppStateStore.orders.clear();
-    // Clear only this device's cached order view; server orders remain untouched.
-    await DughryAppStateStore._persistOrders();
   }
 }
 
@@ -717,6 +715,52 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                 'بيانات حسابك محفوظة على خادم دوجري، ويمكنك استخدام السلة وطلباتي مباشرة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              ),
+              const SizedBox(height: 14),
+              OutlinedButton.icon(
+                onPressed: _busy || _uploadingPhoto ? null : () async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (dialogContext) => AlertDialog(
+                      backgroundColor: DughryColors.royalNavyCard,
+                      title: const Text('تسجيل الخروج',
+                          style: TextStyle(color: DughryColors.silverBright)),
+                      content: const Text(
+                        'هل تريد تسجيل الخروج من حساب العميل؟ بيانات حسابك وطلباتك وعناوينك ستظل محفوظة على الخادم.',
+                        style: TextStyle(color: DughryColors.textLight),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                          child: const Text('إلغاء'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(dialogContext, true),
+                          child: const Text('تسجيل الخروج'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
+                  try {
+                    await DughryCustomerAuthStore.signOut();
+                    widget.onChanged();
+                    if (mounted) {
+                      setState(() {});
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('تم تسجيل الخروج. بياناتك وطلباتك ما زالت محفوظة.')),
+                      );
+                    }
+                  } catch (error) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تعذر تسجيل الخروج: $error')),
+                      );
+                    }
+                  }
+                },
+                icon: const Icon(Icons.logout_rounded),
+                label: const Text('تسجيل الخروج من حساب العميل'),
               ),
             ],
           ),
