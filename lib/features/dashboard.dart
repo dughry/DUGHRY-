@@ -984,6 +984,77 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     }
   }
 
+  Future<void> _openProviderMenu(
+    BuildContext context,
+    ProviderDirectoryRecord provider,
+    List<DughryCatalogProduct> items,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: DughryColors.royalNavyCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(children: [
+                  Expanded(child: Text(provider.fullName, style: const TextStyle(color: DughryColors.goldBright, fontSize: 18, fontWeight: FontWeight.w900))),
+                  IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded, color: DughryColors.textLight)),
+                ]),
+                Text(provider.primaryDetail, style: const TextStyle(color: DughryColors.textSecondary)),
+                const SizedBox(height: 12),
+                if (items.isEmpty)
+                  const Expanded(child: Center(child: Text(
+                    'المطعم لم يضف أصنافًا وأسعارًا منشورة حتى الآن. لا يمكن إرسال طلب قبل ظهور قائمة بأسعار واضحة.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: DughryColors.textLight, height: 1.6),
+                  )))
+                else
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final product = items[index];
+                        return Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(color: DughryColors.royalNavyDeep, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
+                          child: Row(children: [
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(product.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
+                              const SizedBox(height: 4),
+                              Text('${product.price.toStringAsFixed(2)} ج.م ${product.unitLabel}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                            ])),
+                            const SizedBox(width: 8),
+                            FilledButton.icon(
+                              onPressed: () {
+                                widget.onAddToCart(product);
+                                Navigator.pop(sheetContext);
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تمت إضافة ${product.nameAr} إلى السلة.')));
+                              },
+                              icon: const Icon(Icons.add_shopping_cart_rounded, size: 17),
+                              label: const Text('أضف للسلة'),
+                            ),
+                          ]),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final category = DughryAppStateStore.categories.firstWhere(
@@ -1025,29 +1096,46 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
-      if (providers.isNotEmpty && products.isEmpty) ...[
-        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('مقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+      if (providers.isNotEmpty) ...[
+        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('المطاعم ومقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
           shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: providers.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, childAspectRatio: 0.78),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, childAspectRatio: 0.72),
           itemBuilder: (context, index) {
             final provider = providers[index];
+            final providerProducts = products.where((product) => product.providerId == provider.id).toList();
             final providerIcon = provider.role == UserRoleType.doctor ? Icons.medical_services_rounded : provider.role == UserRoleType.technician ? Icons.handyman_rounded : Icons.storefront_rounded;
-            return Material(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(19), clipBehavior: Clip.antiAlias,
-              child: InkWell(onTap: () => showDialog<void>(context: context, builder: (context) => AlertDialog(
-                backgroundColor: DughryColors.royalNavyCard, title: Text(provider.fullName),
-                content: Text('${provider.role.labelAr}\n${provider.primaryDetail}\n${provider.governorateAr} • ${provider.addressOrCenter}'),
-                actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('إغلاق'))],
-              )),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(flex: 5, child: Container(margin: const EdgeInsets.all(7), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface])), child: Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)))),
-                Expanded(flex: 4, child: Padding(padding: const EdgeInsets.fromLTRB(9, 2, 9, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900, fontSize: 12)),
-                  const SizedBox(height: 4), Text(provider.primaryDetail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-                  const Spacer(), Text('${provider.role.labelAr} • ${provider.governorateAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.bold)),
-                  Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
-                ]))),
-              ])),
+            return Material(
+              color: DughryColors.royalNavyCard,
+              borderRadius: BorderRadius.circular(19),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  if (provider.role == UserRoleType.merchant) {
+                    _openProviderMenu(context, provider, providerProducts);
+                  } else {
+                    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+                      backgroundColor: DughryColors.royalNavyCard,
+                      title: Text(provider.fullName),
+                      content: Text('${provider.role.labelAr}\n${provider.primaryDetail}\n${provider.governorateAr} • ${provider.addressOrCenter}'),
+                      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+                    ));
+                  }
+                },
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(flex: 5, child: Container(margin: const EdgeInsets.all(7), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface])), child: Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)))),
+                  Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(9, 2, 9, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(provider.primaryDetail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    const Spacer(),
+                    Text('${provider.role.labelAr} • ${provider.governorateAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.bold)),
+                    Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+                    if (provider.role == UserRoleType.merchant)
+                      Align(alignment: Alignment.centerRight, child: Text(providerProducts.isEmpty ? 'عرض المطعم' : 'عرض القائمة والشراء', style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900))),
+                  ]))),
+                ]),
+              ),
             );
           },
         ),
