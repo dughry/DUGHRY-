@@ -1671,7 +1671,7 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   );
   if (confirmed == true) {
     try {
-      await DughryCustomerAuthStore.continueAsGuest(
+      await DughryCustomerAuthStore.createOrUpdateAccount(
         fullName: name.text,
         phone: phone.text,
         governorate: DughryLocationStore.currentGovernorate.nameAr,

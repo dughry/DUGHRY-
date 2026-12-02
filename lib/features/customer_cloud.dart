@@ -6,9 +6,7 @@ class DughryCustomerAuthStore {
   static String? get userId {
     try {
       final user = dughrySupabase.auth.currentUser;
-      if (user == null ||
-          user.appMetadata['role'] == 'admin' ||
-          user.userMetadata?['provider_role'] != null) return null;
+      if (user == null || user.appMetadata['role'] == 'admin') return null;
       return user.id;
     } catch (_) {
       // Unit tests and offline previews may run before Supabase initialization.
@@ -129,9 +127,7 @@ class DughryCustomerAuthStore {
 
   static Future<void> restoreSession() async {
     final user = dughrySupabase.auth.currentUser;
-    if (user == null ||
-        user.appMetadata['role'] == 'admin' ||
-        user.userMetadata?['provider_role'] != null) {
+    if (user == null || user.appMetadata['role'] == 'admin') {
       profile = null;
       return;
     }
@@ -157,9 +153,8 @@ class DughryCustomerAuthStore {
     Map<String, dynamic> metadata,
   ) async {
     final currentUser = dughrySupabase.auth.currentUser;
-    if (currentUser?.userMetadata?['provider_role'] != null ||
-        currentUser?.appMetadata['role'] == 'admin') {
-      throw StateError('جلسة مقدم الخدمة لا يمكن استخدامها كحساب عميل.');
+    if (currentUser?.appMetadata['role'] == 'admin') {
+      throw StateError('لا يمكن استخدام حساب الإدارة كحساب مستخدم.');
     }
     final existing = await dughrySupabase
         .from('customer_profiles')
@@ -167,7 +162,16 @@ class DughryCustomerAuthStore {
         .eq('user_id', id)
         .maybeSingle();
     if (existing != null) {
-      profile = Map<String, dynamic>.from(existing);
+      final current = Map<String, dynamic>.from(existing);
+      final saved = await dughrySupabase.from('customer_profiles').update({
+        'full_name': (metadata['full_name'] as String? ?? current['full_name'] as String? ?? '').trim(),
+        'phone': (metadata['phone'] as String? ?? current['phone'] as String? ?? '').trim(),
+        'governorate_ar': (metadata['governorate_ar'] as String? ?? current['governorate_ar'] as String? ?? '').trim(),
+        'center_ar': (metadata['center_ar'] as String? ?? current['center_ar'] as String? ?? '').trim(),
+        'country_ar': (metadata['country_ar'] as String? ?? current['country_ar'] as String? ?? 'مصر').trim(),
+        'workplace_text': (metadata['workplace_text'] as String? ?? current['workplace_text'] as String? ?? '').trim(),
+      }).eq('user_id', id).select().single();
+      profile = Map<String, dynamic>.from(saved);
       if (profile?['account_status'] == 'suspended') {
         profile = null;
         await dughrySupabase.auth.signOut();
@@ -268,7 +272,7 @@ class DughryCustomerAuthStore {
     }
   }
 
-  static Future<void> continueAsGuest({
+  static Future<void> createOrUpdateAccount({
     required String fullName,
     required String phone,
     required String governorate,
@@ -291,7 +295,7 @@ class DughryCustomerAuthStore {
       'workplace_text': workplace.trim(),
     };
 
-    // Preserve products added before the guest session was created.
+    // Preserve the local cart while the server identity is first created.
     final localCart = DughryAppStateStore.cartItems.map((entry) =>
       DughryCartEntry(product: entry.product, quantity: entry.quantity)
     ).toList();
@@ -299,10 +303,6 @@ class DughryCustomerAuthStore {
     var user = dughrySupabase.auth.currentUser;
     if (user?.appMetadata['role'] == 'admin') {
       throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
-    }
-    if (user?.userMetadata?['provider_role'] != null) {
-      await dughrySupabase.auth.signOut();
-      user = null;
     }
     if (user == null) {
       final response = await dughrySupabase.auth.signInAnonymously(
@@ -398,7 +398,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     super.dispose();
   }
 
-  Future<void> _continueAsGuest() async {
+  Future<void> _createAccount() async {
     if (_name.text.trim().isEmpty || _phone.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('اكتب الاسم ورقم الهاتف للتواصل فقط.'),
@@ -407,7 +407,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     }
     setState(() => _busy = true);
     try {
-      await DughryCustomerAuthStore.continueAsGuest(
+      await DughryCustomerAuthStore.createOrUpdateAccount(
         fullName: _name.text,
         phone: _phone.text,
         governorate: DughryLocationStore.currentGovernorate.nameAr,
@@ -415,14 +415,21 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
         country: _country.text,
         workplace: _workplace.text,
       );
+      var photoSaved = true;
       if (_pickedSignupPhoto != null) {
-        await DughryCustomerAuthStore.saveProfileImage(_pickedSignupPhoto!);
+        try {
+          await DughryCustomerAuthStore.saveProfileImage(_pickedSignupPhoto!);
+        } catch (_) {
+          photoSaved = false;
+        }
       }
       widget.onChanged();
       if (mounted) {
         setState(() {});
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('أهلاً بك في دوجري. حسابك جاهز بدون بريد إلكتروني.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(photoSaved
+              ? 'أهلاً بك في دوجري. تم حفظ حسابك وبياناتك على الخادم.'
+              : 'تم حفظ حسابك وبياناتك، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقًا.'),
         ));
       }
     } catch (error) {
@@ -430,7 +437,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
         final message = error.toString().replaceFirst('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(message.contains('Anonymous sign-ins are disabled')
-              ? 'الدخول السريع يحتاج تفعيل حسابات الضيوف في إعدادات دوجري.'
+              ? 'تعذر إنشاء الحساب حاليًا. حاول مرة أخرى بعد قليل.'
               : message),
         ));
       }
@@ -605,7 +612,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                     fontWeight: FontWeight.w900,
                   )),
               const SizedBox(height: 6),
-              const Text('حسابك محفوظ على هذا الجهاز — بدون بريد إلكتروني أو كلمة مرور.',
+              const Text('حسابك وبياناتك محفوظة على خادم دوجري.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
               const SizedBox(height: 12),
@@ -672,7 +679,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                 )),
               const SizedBox(height: 14),
               const Text(
-                'تقدر تستخدم السلة وطلباتي مباشرة. احتفظ بالتطبيق على جهازك حتى تظل بيانات حساب الضيف متاحة.',
+                'بيانات حسابك محفوظة على خادم دوجري، ويمكنك استخدام السلة وطلباتي مباشرة.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
               ),
@@ -753,12 +760,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: _busy ? null : _continueAsGuest,
+              onPressed: _busy ? null : _createAccount,
               icon: _busy
                   ? const SizedBox(width: 18, height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.arrow_forward_rounded),
-              label: Text(_busy ? 'جارٍ تجهيز حسابك...' : 'متابعة بدون بريد إلكتروني'),
+              label: Text(_busy ? 'جارٍ تجهيز حسابك...' : 'إنشاء حساب مجاني'),
             ),
           ],
         ),
