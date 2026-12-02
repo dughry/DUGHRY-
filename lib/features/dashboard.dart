@@ -3357,37 +3357,37 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           TextButton(
                             onPressed: order.adminApprovalStatus == 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'admin_approval_status': 'approved',
-                              'status_text': 'تمت موافقة الإدارة',
+                              'status_text': 'تم الاستلام',
                             }),
                             child: const Text('موافقة')),
                           TextButton(
                             onPressed: order.adminApprovalStatus == 'rejected' ? null : () => _saveOrderChanges(order.orderId, {
                               'admin_approval_status': 'rejected',
-                              'status_text': 'رفضت الإدارة الطلب',
+                              'status_text': 'ملغي',
                             }),
                             child: const Text('رفض')),
                           TextButton(
                             onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'preparation_status': 'preparing',
-                              'status_text': 'قيد التجهيز',
+                              'status_text': 'قيد التنفيذ',
                             }),
                             child: const Text('قيد التجهيز')),
                           TextButton(
                             onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'preparation_status': 'ready',
-                              'status_text': 'تم التجهيز',
+                              'status_text': 'قيد التنفيذ',
                             }),
                             child: const Text('جاهز')),
                           TextButton(
                             onPressed: order.preparationStatus != 'ready' ? null : () => _saveOrderChanges(order.orderId, {
                               'delivery_status': 'out_for_delivery',
-                              'status_text': 'خرج للتسليم',
+                              'status_text': 'قيد التنفيذ',
                             }),
                             child: const Text('خرج للتسليم')),
                           TextButton(
                             onPressed: order.deliveryStatus != 'out_for_delivery' ? null : () => _saveOrderChanges(order.orderId, {
                               'delivery_status': 'delivered',
-                              'status_text': 'تم التسليم',
+                              'status_text': 'مكتمل',
                             }),
                             child: const Text('تم التسليم')),
                           TextButton(
@@ -3403,7 +3403,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 ? null
                                 : () => _saveOrderChanges(order.orderId, {
                                     'payment_status': 'confirmed',
-                                    'status_text': 'تم التسليم وتأكيد الدفع',
+                                    'status_text': 'مكتمل',
                                   }),
                             child: const Text('تأكيد الدفع')),
                         ]),
