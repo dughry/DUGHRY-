@@ -81,6 +81,46 @@ class ProviderDirectoryRecord {
   }
 }
 
+class DughryAdminSessionStore {
+  static const String _sessionKey = 'dughry_admin_session_v1';
+  static StreamSubscription<AuthState>? _subscription;
+
+  static Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_sessionKey);
+    if (saved != null && saved.isNotEmpty) {
+      try {
+        await dughryAdminSupabase.auth.recoverSession(saved);
+        dughryAdminSupabase.auth.startAutoRefresh();
+        await persistCurrent();
+      } catch (_) {
+        await prefs.remove(_sessionKey);
+      }
+    }
+    _subscription ??= dughryAdminSupabase.auth.onAuthStateChange.listen((state) {
+      unawaited(_save(state.session));
+    });
+  }
+
+  static Future<void> persistCurrent() async {
+    await _save(dughryAdminSupabase.auth.currentSession);
+  }
+
+  static Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sessionKey);
+  }
+
+  static Future<void> _save(Session? session) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (session == null) {
+      await prefs.remove(_sessionKey);
+    } else {
+      await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
+    }
+  }
+}
+
 class DughryPortalStore {
   static final List<RegistrationRequestRecord> records = [];
   static final List<ProviderDirectoryRecord> publicProviders = [];
@@ -100,7 +140,7 @@ class DughryPortalStore {
   }
 
   static bool get isAdminAuthenticated {
-    final user = dughrySupabase.auth.currentUser;
+    final user = dughryAdminSupabase.auth.currentUser;
     return user != null && user.appMetadata['role'] == 'admin';
   }
 
@@ -111,16 +151,18 @@ class DughryPortalStore {
     if (email.trim().isEmpty || password.isEmpty) {
       throw StateError('أدخل البريد الإلكتروني وكلمة المرور.');
     }
-    final response = await dughrySupabase.auth.signInWithPassword(
+    final response = await dughryAdminSupabase.auth.signInWithPassword(
       email: email.trim(),
       password: password,
     );
     final user = response.user;
     if (user == null || user.appMetadata['role'] != 'admin') {
-      await dughrySupabase.auth.signOut();
+      await dughryAdminSupabase.auth.signOut();
       throw StateError('هذا الحساب غير مصرح له بدخول لوحة الإدارة.');
     }
     _adminPreviewSession = false;
+    dughryAdminSupabase.auth.startAutoRefresh();
+    await DughryAdminSessionStore.persistCurrent();
     try {
       await DughryNotificationStore.startRealtime();
     } catch (_) {
@@ -135,7 +177,9 @@ class DughryPortalStore {
     _adminPreviewSession = false;
     if (isAdminAuthenticated) {
       await DughryNotificationStore.stopRealtime();
-      await dughrySupabase.auth.signOut();
+      await dughryAdminSupabase.auth.signOut();
+      dughryAdminSupabase.auth.stopAutoRefresh();
+      await DughryAdminSessionStore.clear();
     }
   }
 
@@ -187,7 +231,7 @@ class DughryPortalStore {
     if (!isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
-    final rows = await dughrySupabase
+    final rows = await dughryAdminSupabase
         .from('registration_requests')
         .select()
         .order('created_at', ascending: false);
@@ -214,7 +258,7 @@ class DughryPortalStore {
     if (!isAdminAuthenticated) {
       throw StateError('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
     }
-    final updated = await dughrySupabase
+    final updated = await dughryAdminSupabase
         .from('registration_requests')
         .update({'status': newStatus.name})
         .eq('id', id)
@@ -356,7 +400,7 @@ class DughryPortalStore {
     if (!isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
-    final deleted = await dughrySupabase
+    final deleted = await dughryAdminSupabase
         .from('registration_requests')
         .delete()
         .eq('id', id)
