@@ -179,7 +179,7 @@ class DughryCustomerAuthStore {
       }
       return;
     }
-    final name = (metadata['full_name'] as String? ?? '').trim();
+    final name = (metadata['full_name'] as String? ?? metadata['name'] as String? ?? '').trim();
     if (name.isEmpty) {
       profile = null;
       return;
@@ -270,6 +270,20 @@ class DughryCustomerAuthStore {
     } catch (_) {
       // Sign-in remains valid; the next refresh retries cloud synchronization.
     }
+  }
+
+  static const String googleRedirectUrl = 'com.dughry.dughry.preview://login-callback';
+
+  static Future<void> signInWithGoogle() async {
+    final currentUser = dughrySupabase.auth.currentUser;
+    if (currentUser?.userMetadata?['provider_role'] != null ||
+        currentUser?.appMetadata['role'] == 'admin') {
+      throw StateError('سجّل الخروج من حساب مقدم الخدمة أو الإدارة أولاً.');
+    }
+    await dughrySupabase.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: googleRedirectUrl,
+    );
   }
 
   static Future<void> createOrUpdateAccount({
