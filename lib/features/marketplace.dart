@@ -179,12 +179,16 @@ class DughryMarketplaceStore {
     required String sellerPhone,
     String? imagePath,
   }) async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null || user.appMetadata['role'] == 'admin') {
+      throw StateError('أنشئ حسابك أولاً قبل إضافة إعلان للسوق.');
+    }
     final listingId = 'MKT-${DateTime.now().microsecondsSinceEpoch}';
     String? imageUrl;
     if (imagePath != null && imagePath.isNotEmpty) {
       final extension = imagePath.toLowerCase().split('.').last;
       final mimeType = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
-      final objectPath = '${DateTime.now().microsecondsSinceEpoch}-$listingId.$extension';
+      final objectPath = '${user.id}/$listingId.$extension';
       final bytes = await File(imagePath).readAsBytes();
       await dughrySupabase.storage.from('market-listings').uploadBinary(
         objectPath, bytes, fileOptions: FileOptions(contentType: mimeType),
@@ -193,6 +197,7 @@ class DughryMarketplaceStore {
     }
     await dughrySupabase.from('market_listings').insert({
       'id': listingId,
+      'owner_user_id': user.id,
       'title': title,
       'description': description,
       'category': category,
