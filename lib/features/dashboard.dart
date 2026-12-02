@@ -1157,7 +1157,6 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   Future<void> _openProviderMenu(
     BuildContext context,
     ProviderDirectoryRecord provider,
-    List<DughryCatalogProduct> items,
   ) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -1288,7 +1287,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () async {
-                            await _openProviderMenu(context, provider, providerProducts);
+                            await _openProviderMenu(context, provider);
                             if (mounted) setState(() {});
                           },
                           icon: const Icon(Icons.shopping_cart_checkout_rounded, size: 15),
