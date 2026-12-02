@@ -328,7 +328,7 @@ class DughryAppStateStore {
     final prefs = await SharedPreferences.getInstance();
     final productById = {for (final product in catalogProducts) product.id: product};
     try {
-      final savedCart = jsonDecode(prefs.getString('cart_items_v1') ?? '[]') as List<dynamic>;
+      final savedCart = jsonDecode(prefs.getString('cart_items_v2') ?? '[]') as List<dynamic>;
       cartItems
         ..clear()
         ..addAll(savedCart.map((raw) {
@@ -342,7 +342,7 @@ class DughryAppStateStore {
       cartItems.clear();
     }
     try {
-      final savedOrders = jsonDecode(prefs.getString('orders_v1') ?? '[]') as List<dynamic>;
+      final savedOrders = jsonDecode(prefs.getString('orders_v2') ?? '[]') as List<dynamic>;
       orders
         ..clear()
         ..addAll(savedOrders.map((raw) {
@@ -389,7 +389,7 @@ class DughryAppStateStore {
 
   static Future<void> _persistCart() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('cart_items_v1', jsonEncode(cartItems.map((entry) => {
+    await prefs.setString('cart_items_v2', jsonEncode(cartItems.map((entry) => {
       'productId': entry.product.id,
       'quantity': entry.quantity,
     }).toList()));
@@ -465,7 +465,7 @@ class DughryAppStateStore {
   static Future<void> clearLocalCartAfterSignOut() async {
     cartItems.clear();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('cart_items_v1', '[]');
+    await prefs.setString('cart_items_v2', '[]');
   }
 
   static Future<void> refreshRemoteOrders() async {
@@ -616,7 +616,7 @@ class DughryAppStateStore {
 
   static Future<void> _persistOrders() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('orders_v1', jsonEncode(orders.map((order) => {
+    await prefs.setString('orders_v2', jsonEncode(orders.map((order) => {
       'orderId': order.orderId,
       'createdAt': order.createdAt.toIso8601String(),
       'governorateAr': order.governorateAr,
@@ -786,226 +786,7 @@ class DughryAppStateStore {
     }
   }
 
-  static const List<DughryCatalogProduct> sampleProducts = [
-    DughryCatalogProduct(
-      id: 'PRD-1',
-      nameAr: 'طقم أدوات مطبخ تجريبي',
-      categoryId: 'home_tools',
-      categoryTitleAr: 'أدوات منزلية',
-      governorateAr: 'القاهرة',
-      price: 165.0,
-      unitLabel: 'لكل 5 كجم',
-      icon: Icons.shopping_bag_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-2',
-      nameAr: 'خلاط كهربائي 900 واط',
-      categoryId: 'electrical_appliances',
-      categoryTitleAr: 'أجهزة كهربائية',
-      governorateAr: 'الجيزة',
-      price: 2450.0,
-      unitLabel: 'لكل قطعة',
-      icon: Icons.soup_kitchen_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-3',
-      nameAr: 'كشف جراحة وعظام',
-      categoryId: 'doctor_booking',
-      categoryTitleAr: 'حجز دكتور',
-      governorateAr: 'المنيا',
-      price: 300.0,
-      unitLabel: 'لكل كشف',
-      icon: Icons.medical_services_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-4',
-      nameAr: 'صيانة وتنظيف تكييف سبليت',
-      categoryId: 'technicians',
-      categoryTitleAr: 'عمال فنيين',
-      governorateAr: 'القاهرة',
-      price: 450.0,
-      unitLabel: 'لكل زيارة',
-      icon: Icons.home_repair_service_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-5',
-      nameAr: 'وجبة مشويات مشكلة',
-      categoryId: 'restaurants',
-      categoryTitleAr: 'مطاعم',
-      governorateAr: 'القاهرة',
-      price: 185.0,
-      unitLabel: 'لكل وجبة',
-      icon: Icons.restaurant_menu_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-6',
-      nameAr: 'بيتزا خضار وسط',
-      categoryId: 'restaurants',
-      categoryTitleAr: 'مطاعم',
-      governorateAr: 'الجيزة',
-      price: 145.0,
-      unitLabel: 'لكل بيتزا',
-      icon: Icons.local_pizza_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-7',
-      nameAr: 'تيشيرت قطني رجالي',
-      categoryId: 'clothing',
-      categoryTitleAr: 'ملابس',
-      governorateAr: 'القاهرة',
-      price: 220.0,
-      unitLabel: 'لكل قطعة',
-      icon: Icons.checkroom_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-8',
-      nameAr: 'حذاء رياضي رجالي',
-      categoryId: 'clothing',
-      categoryTitleAr: 'ملابس',
-      governorateAr: 'الجيزة',
-      price: 850.0,
-      unitLabel: 'لكل زوج',
-      icon: Icons.shopping_bag_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-9',
-      nameAr: 'مروحة حائط 16 بوصة',
-      categoryId: 'electrical_appliances',
-      categoryTitleAr: 'أجهزة كهربائية',
-      governorateAr: 'القاهرة',
-      price: 1290.0,
-      unitLabel: 'لكل قطعة',
-      icon: Icons.toys_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-10',
-      nameAr: 'فلتر زيت سيارة',
-      categoryId: 'spare_parts',
-      categoryTitleAr: 'قطع غيار',
-      governorateAr: 'الجيزة',
-      price: 180.0,
-      unitLabel: 'لكل قطعة',
-      icon: Icons.settings_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-11',
-      nameAr: 'بطارية سيارة 70 أمبير',
-      categoryId: 'spare_parts',
-      categoryTitleAr: 'قطع غيار',
-      governorateAr: 'القاهرة',
-      price: 2700.0,
-      unitLabel: 'لكل بطارية',
-      icon: Icons.battery_charging_full_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-12',
-      nameAr: 'كشف باطنة تجريبي',
-      categoryId: 'doctor_booking',
-      categoryTitleAr: 'حجز دكتور',
-      governorateAr: 'القاهرة',
-      price: 350.0,
-      unitLabel: 'لكل كشف',
-      icon: Icons.medical_services_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-13',
-      nameAr: 'غرفة فندقية لليلة',
-      categoryId: 'hotels',
-      categoryTitleAr: 'فنادق',
-      governorateAr: 'القاهرة',
-      price: 1200.0,
-      unitLabel: 'لليلة',
-      icon: Icons.hotel_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-14',
-      nameAr: 'حجز غرفة فندقية',
-      categoryId: 'hotels',
-      categoryTitleAr: 'فنادق',
-      governorateAr: 'الجيزة',
-      price: 950.0,
-      unitLabel: 'لليلة',
-      icon: Icons.bed_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-15',
-      nameAr: 'طقم أواني طهي',
-      categoryId: 'home_tools',
-      categoryTitleAr: 'أدوات منزلية',
-      governorateAr: 'القاهرة',
-      price: 680.0,
-      unitLabel: 'لكل طقم',
-      icon: Icons.kitchen_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-16',
-      nameAr: 'مشوار داخل القاهرة',
-      categoryId: 'transport',
-      categoryTitleAr: 'مواصلات',
-      governorateAr: 'القاهرة',
-      price: 90.0,
-      unitLabel: 'لكل مشوار',
-      icon: Icons.local_taxi_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-17',
-      nameAr: 'مشوار داخل الجيزة',
-      categoryId: 'transport',
-      categoryTitleAr: 'مواصلات',
-      governorateAr: 'الجيزة',
-      price: 110.0,
-      unitLabel: 'لكل مشوار',
-      icon: Icons.directions_car_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-18',
-      nameAr: 'سماعة بلوتوث مستعملة',
-      categoryId: 'open_market',
-      categoryTitleAr: 'سوق دوجري المفتوح',
-      governorateAr: 'القاهرة',
-      price: 450.0,
-      unitLabel: 'لكل قطعة',
-      icon: Icons.headphones_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-19',
-      nameAr: 'مكتب خشب مستعمل',
-      categoryId: 'open_market',
-      categoryTitleAr: 'سوق دوجري المفتوح',
-      governorateAr: 'الجيزة',
-      price: 750.0,
-      unitLabel: 'لكل قطعة',
-      icon: Icons.chair_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-    DughryCatalogProduct(
-      id: 'PRD-20',
-      nameAr: 'زيارة سباك منزلية',
-      categoryId: 'technicians',
-      categoryTitleAr: 'عمال فنيين',
-      governorateAr: 'الجيزة',
-      price: 300.0,
-      unitLabel: 'لكل زيارة',
-      icon: Icons.plumbing_rounded,
-      badge: 'بيانات تجريبية',
-    ),
-  ];
+  // Products must come from approved provider_catalog_items on the server.
+  // Demo products are seeded as real provider-linked rows, never hard-coded here.
+  static const List<DughryCatalogProduct> sampleProducts = [];
 }
