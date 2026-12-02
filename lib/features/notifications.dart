@@ -39,17 +39,18 @@ class DughryNotificationStore {
   static final ValueNotifier<List<DughryNotificationRecord>> items =
       ValueNotifier<List<DughryNotificationRecord>>([]);
   static RealtimeChannel? _channel;
+  static SupabaseClient? _channelClient;
 
   static int get unreadCount => items.value.where((item) => !item.isRead).length;
 
   static Future<void> refresh() async {
-    final user = dughrySupabase.auth.currentUser;
+    final user = dughryActiveAuthSupabase.auth.currentUser;
     final isAdmin = DughryPortalStore.isAdminAuthenticated;
     if (user == null) {
       items.value = [];
       return;
     }
-    var query = dughrySupabase
+    var query = dughryActiveAuthSupabase
         .from('in_app_notifications')
         .select('id,title,body,event_type,entity_table,entity_id,is_read,created_at');
     query = isAdmin
@@ -66,11 +67,13 @@ class DughryNotificationStore {
   }
 
   static Future<void> startRealtime() async {
-    final user = dughrySupabase.auth.currentUser;
+    final client = dughryActiveAuthSupabase;
+    final user = client.auth.currentUser;
     if (user == null) return;
     await stopRealtime();
     final userId = user.id;
-    _channel = dughrySupabase
+    _channelClient = client;
+    _channel = client
         .channel('dughry-admin-inbox-$userId')
         .onPostgresChanges(
           event: PostgresChangeEvent.insert,
@@ -84,19 +87,21 @@ class DughryNotificationStore {
 
   static Future<void> stopRealtime() async {
     final channel = _channel;
+    final client = _channelClient;
     _channel = null;
-    if (channel != null) {
-      await dughrySupabase.removeChannel(channel);
+    _channelClient = null;
+    if (channel != null && client != null) {
+      await client.removeChannel(channel);
     }
     items.value = [];
   }
 
   static Future<void> markRead(int id) async {
-    final user = dughrySupabase.auth.currentUser;
+    final user = dughryActiveAuthSupabase.auth.currentUser;
     if (user == null) {
       throw StateError('سجل الدخول لعرض الإشعارات.');
     }
-    var update = dughrySupabase
+    var update = dughryActiveAuthSupabase
         .from('in_app_notifications')
         .update({'is_read': true})
         .eq('id', id);
@@ -128,7 +133,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
 
   Future<void> _load() async {
     try {
-      if (dughrySupabase.auth.currentUser != null) {
+      if (dughrySupabase.auth.currentUser != null || dughryAdminSupabase.auth.currentUser != null) {
         await DughryNotificationStore.startRealtime();
       } else {
         await DughryNotificationStore.stopRealtime();
@@ -151,7 +156,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isSignedIn = dughrySupabase.auth.currentUser != null;
+    final isSignedIn = dughrySupabase.auth.currentUser != null || dughryAdminSupabase.auth.currentUser != null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('إشعارات دوجري'),
