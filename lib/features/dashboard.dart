@@ -2023,6 +2023,26 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
     }
   }
 
+  Future<void> _confirmReceived(DughryOrderRecord order) async {
+    try {
+      await dughrySupabase.rpc('confirm_customer_order_received', params: {
+        'p_order_id': order.orderId,
+      });
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تأكيد استلام الطلب وإبلاغ الإدارة.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تأكيد الاستلام: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final orders = DughryAppStateStore.orders;
@@ -2214,6 +2234,27 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   ),
                 ],
               ),
+              if (o.deliveryStatus == 'delivered' && o.customerReceivedAt == null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _confirmReceived(o),
+                    icon: const Icon(Icons.check_circle_outline_rounded),
+                    label: const Text('تأكيد استلام الطلب'),
+                  ),
+                ),
+              ],
+              if (o.customerReceivedAt != null) ...[
+                const SizedBox(height: 10),
+                const Row(
+                  children: [
+                    Icon(Icons.verified_rounded, color: Colors.greenAccent, size: 18),
+                    SizedBox(width: 6),
+                    Text('تم تأكيد استلامك للطلب', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ],
             ],
           ),
         );
