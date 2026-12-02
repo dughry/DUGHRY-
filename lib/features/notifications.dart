@@ -44,6 +44,7 @@ class DughryNotificationStore {
 
   static Future<void> refresh() async {
     final user = dughrySupabase.auth.currentUser;
+    final isAdmin = DughryPortalStore.isAdminAuthenticated;
     if (user == null) {
       items.value = [];
       return;
@@ -150,7 +151,6 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isAdmin = DughryPortalStore.isAdminAuthenticated;
     final isSignedIn = dughrySupabase.auth.currentUser != null;
     return Scaffold(
       appBar: AppBar(
