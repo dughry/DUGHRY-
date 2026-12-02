@@ -1157,7 +1157,6 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   Future<void> _openProviderMenu(
     BuildContext context,
     ProviderDirectoryRecord provider,
-    List<DughryCatalogProduct> items,
   ) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
