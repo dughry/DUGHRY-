@@ -472,7 +472,7 @@ class DughryAppStateStore {
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
-    final rows = await dughrySupabase
+    final rows = await dughryAdminSupabase
         .from('customer_orders')
         .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
         .order('created_at', ascending: false);
@@ -541,7 +541,7 @@ class DughryAppStateStore {
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب الإدارة المعتمد.');
     }
-    final deleted = await dughrySupabase
+    final deleted = await dughryAdminSupabase
         .from('customer_orders')
         .delete()
         .eq('order_id', orderId)
@@ -560,7 +560,7 @@ class DughryAppStateStore {
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب الإدارة المعتمد.');
     }
-    final updated = await dughrySupabase
+    final updated = await dughryAdminSupabase
         .from('customer_orders')
         .update(changes)
         .eq('order_id', orderId)
@@ -578,7 +578,7 @@ class DughryAppStateStore {
       if (!DughryPortalStore.isAdminAuthenticated) {
         throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
       }
-      final updated = await dughrySupabase
+      final updated = await dughryAdminSupabase
           .from('customer_orders')
           .update({'status_text': status})
           .eq('order_id', orderId)
