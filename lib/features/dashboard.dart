@@ -2309,7 +2309,6 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     // An admin identity must never be treated as a customer/provider identity.
     // Offer an explicit, safe switch instead of showing a misleading signup
     // form that fails later with an admin-code message.
-    final currentUser = dughrySupabase.auth.currentUser;
     final adminSession = DughryPortalStore.isAdminAuthenticated;
     if (adminSession) {
       return ListView(
