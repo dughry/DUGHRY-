@@ -1176,7 +1176,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                                 : widget.categoryId == 'hotels'
                                     ? 'عرض الخدمات والحجز'
                                     : widget.categoryId == 'transport'
-                                        ? 'عرض الخدمة'
+                                        ? 'اطلب الخدمة'
                                         : widget.categoryId == 'open_market'
                                             ? 'عرض المنتج'
                                             : 'عرض المنتجات',
