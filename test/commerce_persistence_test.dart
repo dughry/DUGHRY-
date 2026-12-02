@@ -17,7 +17,18 @@ void main() {
   });
 
   test('cart and order history survive a store reload', () async {
-    final product = app.DughryAppStateStore.sampleProducts.first;
+    final product = app.DughryCatalogProduct(
+      id: 'TEST-PERSISTENCE-1',
+      nameAr: 'منتج اختبار الحفظ',
+      categoryId: 'restaurants',
+      categoryTitleAr: 'مطاعم',
+      governorateAr: 'القاهرة',
+      price: 125,
+      unitLabel: 'لكل قطعة',
+      icon: app.DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-MERCHANT-PERSISTENCE',
+    );
 
     await app.DughryAppStateStore.addToCart(product);
     await app.DughryAppStateStore.addToCart(product);
