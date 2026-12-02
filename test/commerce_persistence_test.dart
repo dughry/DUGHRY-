@@ -32,12 +32,13 @@ void main() {
       'القاهرة - مدينة نصر',
     );
     expect(order, isNotNull);
+    expect(order, hasLength(1));
     expect(app.DughryAppStateStore.cartItems, isEmpty);
 
     app.DughryAppStateStore.orders.clear();
     await app.DughryAppStateStore.restoreCommerceState();
     expect(app.DughryAppStateStore.orders, hasLength(1));
-    expect(app.DughryAppStateStore.orders.single.orderId, order!.orderId);
+    expect(app.DughryAppStateStore.orders.single.orderId, order!.single.orderId);
     expect(
       app.DughryAppStateStore.orders.single.totalAmount,
       product.price * 2,
