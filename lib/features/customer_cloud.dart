@@ -286,6 +286,27 @@ class DughryCustomerAuthStore {
     );
   }
 
+  // Link Google to the already-created customer auth user instead of creating
+  // a second identity. This preserves the existing customer_profiles user_id,
+  // cart, addresses and order history.
+  static Future<void> linkGoogleToCurrentAccount() async {
+    final currentUser = dughrySupabase.auth.currentUser;
+    if (currentUser == null) {
+      throw StateError('سجّل الدخول إلى حساب العميل أولاً.');
+    }
+    if (currentUser.userMetadata?['provider_role'] != null ||
+        currentUser.appMetadata['role'] == 'admin') {
+      throw StateError('هذا الخيار مخصص لحساب العميل فقط.');
+    }
+    if ((currentUser.email ?? '').isNotEmpty) {
+      throw StateError('حسابك مرتبط بالفعل ببريد إلكتروني.');
+    }
+    await dughrySupabase.auth.linkIdentity(
+      OAuthProvider.google,
+      redirectTo: googleRedirectUrl,
+    );
+  }
+
   static Future<void> createOrUpdateAccount({
     required String fullName,
     required String phone,
@@ -319,10 +340,10 @@ class DughryCustomerAuthStore {
       throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
     }
     if (user == null) {
-      final response = await dughrySupabase.auth.signInAnonymously(
-        data: metadata,
+      throw StateError(
+        'ابدأ أولاً بزر المتابعة باستخدام Google، ثم أكمل بياناتك. '
+        'بهذا يرتبط حسابك ببريدك وتستطيع الرجوع إليه بعد تسجيل الخروج.',
       );
-      user = response.user;
     } else {
       if (user.appMetadata['role'] == 'admin') {
         throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
@@ -386,11 +407,28 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   bool _busy = false;
   bool _googleBusy = false;
   bool _uploadingPhoto = false;
+  bool _linkingGoogle = false;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
     unawaited(_restore());
+    _authSubscription = dughrySupabase.auth.onAuthStateChange.listen((state) async {
+      if (state.event == AuthChangeEvent.signedOut) {
+        DughryCustomerAuthStore.profile = null;
+        DughryCustomerAuthStore.addresses.clear();
+      } else if (state.event == AuthChangeEvent.signedIn ||
+          state.event == AuthChangeEvent.userUpdated ||
+          state.event == AuthChangeEvent.tokenRefreshed) {
+        try {
+          await DughryCustomerAuthStore.restoreSession();
+        } catch (_) {
+          // Keep the OAuth session available; profile restoration can retry.
+        }
+      }
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _restore() async {
@@ -404,6 +442,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
 
   @override
   void dispose() {
+    _authSubscription?.cancel();
     _name.dispose();
     _phone.dispose();
     _country.dispose();
@@ -648,7 +687,35 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               const Text('حسابك وبياناتك محفوظة على خادم دوجري.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+              if ((dughrySupabase.auth.currentUser?.email ?? '').isEmpty) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _linkingGoogle ? null : () async {
+                    setState(() => _linkingGoogle = true);
+                    try {
+                      await DughryCustomerAuthStore.linkGoogleToCurrentAccount();
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('جارٍ ربط حسابك الحالي بحساب Google. أكمل اختيار البريد نفسه عند ظهوره.')),
+                        );
+                      }
+                    } catch (error) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('تعذر ربط Google: $error')),
+                      );
+                    } finally {
+                      if (mounted) setState(() => _linkingGoogle = false);
+                    }
+                  },
+                  icon: _linkingGoogle
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.link_rounded),
+                  label: Text(_linkingGoogle ? 'جارٍ ربط Google...' : 'ربط هذا الحساب ببريد Google'),
+                ),
+              ],
               const SizedBox(height: 12),
+              Text('البريد: ${dughrySupabase.auth.currentUser?.email ?? 'اربط حساب Google لاستعادة الحساب لاحقًا'}',
+                  style: const TextStyle(color: DughryColors.textLight)),
               Text('الهاتف: ${profile['phone'] ?? 'غير مسجل'}',
                   style: const TextStyle(color: DughryColors.textLight)),
               Text('المحافظة: ${profile['governorate_ar'] ?? 'غير محددة'}',
@@ -783,7 +850,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                 )),
             const SizedBox(height: 8),
             const Text(
-              'لا بريد إلكتروني، لا كلمة مرور، ولا رسائل تحقق. اكتب اسمك ورقمًا للتواصل عند الطلب فقط.',
+              'سجّل باستخدام حساب Google أولاً حتى يرتبط حسابك ببريدك، وتقدر تسجّل خروج وترجع لنفس الحساب. لا نرسل رسائل SMS أو OTP.',
               style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
             ),
             const SizedBox(height: 14),
@@ -798,7 +865,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               label: Text(_googleBusy ? 'جارٍ الاتصال بـ Google...' : 'المتابعة باستخدام Google'),
             ),
             const SizedBox(height: 6),
-            const Text('اختياري — تقدر تكمل التسجيل العادي بدون بريد إلكتروني.',
+            const Text('استخدم نفس حساب Google في كل مرة للرجوع إلى حسابك وطلباتك.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
             const SizedBox(height: 14),
