@@ -73,6 +73,7 @@ class DughryOrderRecord {
   final String paymentStatus;
   final double commissionRate;
   final double commissionAmount;
+  final DateTime? customerReceivedAt;
 
   const DughryOrderRecord({
     required this.orderId,
@@ -93,6 +94,7 @@ class DughryOrderRecord {
     this.paymentStatus = 'unpaid',
     this.commissionRate = 0,
     this.commissionAmount = 0,
+    this.customerReceivedAt,
   });
 }
 
@@ -471,7 +473,7 @@ class DughryAppStateStore {
     }
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -510,6 +512,7 @@ class DughryAppStateStore {
       paymentStatus: row['payment_status'] as String? ?? 'unpaid',
       commissionRate: (row['commission_rate'] as num?)?.toDouble() ?? 0,
       commissionAmount: (row['commission_amount'] as num?)?.toDouble() ?? 0,
+      customerReceivedAt: DateTime.tryParse(row['customer_received_at'] as String? ?? ''),
     );
   }
 
