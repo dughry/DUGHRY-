@@ -21,7 +21,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _activeRole = widget.initialRole;
+    _activeRole = DughryPortalStore.isAdminAuthenticated
+        ? UserRoleType.admin
+        : widget.initialRole;
     _loadPublicProviders();
   }
 
@@ -29,7 +31,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     try {
       await DughryPortalStore.refreshPublicDirectory();
       await DughryAppStateStore.refreshProviderCatalog();
-      if (dughrySupabase.auth.currentUser != null) {
+      if (dughrySupabase.auth.currentUser != null || dughryAdminSupabase.auth.currentUser != null) {
         await DughryNotificationStore.startRealtime();
       }
       if (mounted) setState(() {});
@@ -992,7 +994,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       (g) => g.id == (_governorateId ?? DughryLocationStore.selectedGovernorateId),
       orElse: () => DughryLocationStore.currentGovernorate,
     );
-    final products = DughryAppStateStore.sampleProducts.where((p) =>
+    final products = DughryAppStateStore.catalogProducts.where((p) =>
       p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
     final providers = DughryPortalStore.publicProviders.where((provider) =>
       provider.categoryKey == widget.categoryId &&
@@ -1023,7 +1025,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
-      if (providers.isNotEmpty) ...[
+      if (providers.isNotEmpty && products.isEmpty) ...[
         const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('مقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
           shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: providers.length,
@@ -2308,7 +2310,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     // Offer an explicit, safe switch instead of showing a misleading signup
     // form that fails later with an admin-code message.
     final currentUser = dughrySupabase.auth.currentUser;
-    final adminSession = currentUser?.appMetadata['role'] == 'admin';
+    final adminSession = DughryPortalStore.isAdminAuthenticated;
     if (adminSession) {
       return ListView(
         padding: const EdgeInsets.all(16),
@@ -2814,7 +2816,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (!DughryPortalStore.isAdminAuthenticated) return;
     if (mounted) setState(() { _loadingCustomers = true; _customersError = null; });
     try {
-      final rows = await dughrySupabase.from('customer_profiles')
+      final rows = await dughryAdminSupabase.from('customer_profiles')
           .select('user_id,full_name,phone,governorate_ar,center_ar,created_at,account_status,profile_image_path')
           .order('created_at', ascending: false);
       if (mounted) setState(() {
@@ -2853,7 +2855,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     );
     if (confirmed != true) return;
     try {
-      final changed = await dughrySupabase.from('customer_profiles')
+      final changed = await dughryAdminSupabase.from('customer_profiles')
           .update({'account_status': nextStatus})
           .eq('user_id', userId)
           .select('user_id');
@@ -3634,7 +3636,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               final imagePath = customer['profile_image_path'] as String?;
                               if (imagePath == null || imagePath.isEmpty) return null;
                               try {
-                                return await dughrySupabase.storage
+                                return await dughryAdminSupabase.storage
                                     .from('customer-profiles')
                                     .createSignedUrl(imagePath, 3600);
                               } catch (_) {
