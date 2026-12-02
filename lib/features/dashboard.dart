@@ -29,6 +29,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     try {
       await DughryPortalStore.refreshPublicDirectory();
       await DughryAppStateStore.refreshProviderCatalog();
+      if (dughrySupabase.auth.currentUser != null) {
+        await DughryNotificationStore.startRealtime();
+      }
       if (mounted) setState(() {});
     } catch (_) {
       // Keep browsing available if the public directory is temporarily offline.
