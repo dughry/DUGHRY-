@@ -1,7 +1,7 @@
 name: dughry
 description: "دوجري | DUGHRY - كل احتياجاتك في مكان واحد"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.1+210
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -11,6 +11,14 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  image_picker: ^1.1.2
+  geolocator: ^13.0.2
+  flutter_svg: ^2.0.10+1
+  shared_preferences: ^2.3.2
+  geocoding: ^3.0.0
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  supabase_flutter: ^2.0.0
 
 dev_dependencies:
   flutter_test:
@@ -19,3 +27,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/images/

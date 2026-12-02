@@ -6,6 +6,10 @@ class DughryColors {
   static const Color royalNavyCard = Color(0xFF122E5C);
   static const Color royalNavySurface = Color(0xFF17386E);
 
+  static const Color goldPrimary = Color(0xFFD6B35A);
+  static const Color goldBright = Color(0xFFF2D58A);
+  static const Color goldMuted = Color(0xFF9C7936);
+
   static const Color silverPrimary = Color(0xFFD0D7E2);
   static const Color silverBright = Color(0xFFF4F7FB);
   static const Color silverMuted = Color(0xFF8C9BB0);
@@ -27,6 +31,12 @@ class DughryColors {
       Color(0xFF050E1E),
     ],
     stops: [0.0, 0.55, 1.0],
+  );
+
+  static const LinearGradient goldGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [goldBright, goldPrimary, goldMuted],
   );
 
   static const LinearGradient silverGradient = LinearGradient(

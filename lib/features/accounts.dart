@@ -3,7 +3,8 @@ part of dughry;
 enum RegistrationStatus {
   active('نشط ومفعل فوراً'),
   pendingAdmin('بانتظار موافقة الإدارة'),
-  rejected('مرفوض - يرجى مراجعة البيانات');
+  rejected('مرفوض - يرجى مراجعة البيانات'),
+  suspended('موقوف مؤقتاً');
 
   final String labelAr;
   const RegistrationStatus(this.labelAr);
@@ -21,6 +22,10 @@ class RegistrationRequestRecord {
   final int gracePeriodDays;
   final RegistrationStatus status;
   final DateTime createdAt;
+  final String? profileImagePath;
+  final bool acceptedContract;
+  final String? contractVersion;
+  final DateTime? acceptedAt;
 
   RegistrationRequestRecord({
     required this.id,
@@ -34,24 +39,377 @@ class RegistrationRequestRecord {
     this.gracePeriodDays = 0,
     required this.status,
     DateTime? createdAt,
+    this.profileImagePath,
+    this.acceptedContract = false,
+    this.contractVersion,
+    this.acceptedAt,
   }) : createdAt = createdAt ?? DateTime.now();
+}
+
+class ProviderDirectoryRecord {
+  final String id;
+  final UserRoleType role;
+  final String fullName;
+  final String governorateAr;
+  final String addressOrCenter;
+  final String categoryKey;
+  final String primaryDetail;
+
+  const ProviderDirectoryRecord({
+    required this.id,
+    required this.role,
+    required this.fullName,
+    required this.governorateAr,
+    required this.addressOrCenter,
+    required this.categoryKey,
+    required this.primaryDetail,
+  });
+
+  factory ProviderDirectoryRecord.fromRemote(Map<String, dynamic> row) {
+    return ProviderDirectoryRecord(
+      id: row['provider_id'] as String,
+      role: UserRoleType.values.firstWhere(
+        (role) => role.name == row['role'],
+        orElse: () => UserRoleType.customer,
+      ),
+      fullName: row['display_name'] as String? ?? '',
+      governorateAr: row['governorate_ar'] as String? ?? '',
+      addressOrCenter: row['center_ar'] as String? ?? '',
+      categoryKey: row['category_key'] as String? ?? '',
+      primaryDetail: row['primary_detail'] as String? ?? '',
+    );
+  }
+}
+
+class DughryAdminSessionStore {
+  static const String _sessionKey = 'dughry_admin_session_v1';
+  static StreamSubscription<AuthState>? _subscription;
+
+  static Future<void> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_sessionKey);
+    if (saved != null && saved.isNotEmpty) {
+      try {
+        await dughryAdminSupabase.auth.recoverSession(saved);
+        dughryAdminSupabase.auth.startAutoRefresh();
+        await persistCurrent();
+      } catch (_) {
+        await prefs.remove(_sessionKey);
+      }
+    }
+    _subscription ??= dughryAdminSupabase.auth.onAuthStateChange.listen((state) {
+      unawaited(_save(state.session));
+    });
+  }
+
+  static Future<void> persistCurrent() async {
+    await _save(dughryAdminSupabase.auth.currentSession);
+  }
+
+  static Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_sessionKey);
+  }
+
+  static Future<void> _save(Session? session) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (session == null) {
+      await prefs.remove(_sessionKey);
+    } else {
+      await prefs.setString(_sessionKey, jsonEncode(session.toJson()));
+    }
+  }
 }
 
 class DughryPortalStore {
   static final List<RegistrationRequestRecord> records = [];
+  static final List<ProviderDirectoryRecord> publicProviders = [];
 
   static RegistrationRequestRecord? latestCustomerSession;
-  // لا توجد كلمات مرور تجريبية مضمنة؛ يجب ربط الإدارة بمصادقة خادمية آمنة.
+  static RegistrationRequestRecord? latestActiveSession;
+  static bool _adminPreviewSession = false;
+  static bool get isAdminPreviewSession => _adminPreviewSession;
 
-  static bool verifyAdminPasscode(String input) {
-    return false; // لوحة الإدارة مقفولة حتى تنفيذ المصادقة الآمنة على الخادم.
+  // وضع معاينة محلي لفتح واجهة الإدارة دون اتصال بحساب خادمي.
+  // لا يمنح صلاحيات Supabase ولا يتيح اعتماد الطلبات على الخادم.
+  static void signInAdminPreview(String pin) {
+    if (pin != '1234') {
+      throw StateError('الرقم السري غير صحيح.');
+    }
+    _adminPreviewSession = true;
   }
 
-  static void addRequest(RegistrationRequestRecord record) {
+  static bool get isAdminAuthenticated {
+    final user = dughryAdminSupabase.auth.currentUser;
+    return user != null && user.appMetadata['role'] == 'admin';
+  }
+
+  static Future<void> signInAdmin({
+    required String email,
+    required String password,
+  }) async {
+    if (email.trim().isEmpty || password.isEmpty) {
+      throw StateError('أدخل البريد الإلكتروني وكلمة المرور.');
+    }
+    final response = await dughryAdminSupabase.auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = response.user;
+    if (user == null || user.appMetadata['role'] != 'admin') {
+      await dughryAdminSupabase.auth.signOut();
+      throw StateError('هذا الحساب غير مصرح له بدخول لوحة الإدارة.');
+    }
+    _adminPreviewSession = false;
+    dughryAdminSupabase.auth.startAutoRefresh();
+    await DughryAdminSessionStore.persistCurrent();
+    try {
+      await DughryNotificationStore.startRealtime();
+    } catch (_) {
+      // Authentication remains valid even if the inbox is temporarily offline.
+    }
+  }
+
+  static Future<void> signOutAdmin() async {
+    // Leave local cart and customer-side cached data untouched when switching
+    // away from the admin identity. Preview mode must not hide a real admin
+    // session that is still active underneath it.
+    _adminPreviewSession = false;
+    if (isAdminAuthenticated) {
+      await DughryNotificationStore.stopRealtime();
+      await dughryAdminSupabase.auth.signOut();
+      dughryAdminSupabase.auth.stopAutoRefresh();
+      await DughryAdminSessionStore.clear();
+    }
+  }
+
+  static RegistrationRequestRecord _recordFromRemote(Map<String, dynamic> row) {
+    final roleName = row['role'] as String? ?? 'customer';
+    final statusName = row['status'] as String? ?? 'pendingAdmin';
+    return RegistrationRequestRecord(
+      id: row['id'] as String,
+      role: UserRoleType.values.firstWhere(
+        (role) => role.name == roleName,
+        orElse: () => UserRoleType.customer,
+      ),
+      fullName: row['full_name'] as String? ?? '',
+      phone: row['phone'] as String? ?? '',
+      governorateAr: row['governorate_ar'] as String? ?? '',
+      addressOrCenter: row['address_or_center'] as String? ?? '',
+      primaryDetail: row['primary_detail'] as String? ?? '',
+      secondaryDetail: row['secondary_detail'] as String? ?? '',
+      gracePeriodDays: (row['grace_period_days'] as num?)?.toInt() ?? 0,
+      status: RegistrationStatus.values.firstWhere(
+        (status) => status.name == statusName,
+        orElse: () => RegistrationStatus.pendingAdmin,
+      ),
+      createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? DateTime.now(),
+      profileImagePath: row['profile_image_path'] as String?,
+      acceptedContract: row['accepted_contract'] as bool? ?? false,
+      contractVersion: row['contract_version'] as String?,
+      acceptedAt: DateTime.tryParse(row['accepted_at'] as String? ?? ''),
+    );
+  }
+
+  static Future<void> refreshPublicDirectory() async {
+    final rows = await dughrySupabase
+        .from('provider_directory')
+        .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+        .eq('status', 'active')
+        .order('display_name');
+    final providers = (rows as List<dynamic>)
+        .map((row) => ProviderDirectoryRecord.fromRemote(
+              Map<String, dynamic>.from(row as Map),
+            ))
+        .toList();
+    publicProviders
+      ..clear()
+      ..addAll(providers);
+  }
+
+  static Future<void> refreshRemoteRequests() async {
+    if (!isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final rows = await dughryAdminSupabase
+        .from('registration_requests')
+        .select()
+        .order('created_at', ascending: false);
+    final remoteRecords = (rows as List<dynamic>)
+        .map((row) => _recordFromRemote(Map<String, dynamic>.from(row as Map)))
+        .toList();
+    final remoteIds = remoteRecords.map((record) => record.id).toSet();
+    records.removeWhere((record) =>
+        record.role != UserRoleType.customer && remoteIds.contains(record.id));
+    records.addAll(remoteRecords);
+    records.sort((left, right) => right.createdAt.compareTo(left.createdAt));
+    await _persistRecords();
+  }
+
+  static Future<void> updateRemoteStatus(
+    String id,
+    RegistrationStatus newStatus,
+  ) async {
+    if (_adminPreviewSession) {
+      updateStatus(id, newStatus);
+      await _persistRecords();
+      return;
+    }
+    if (!isAdminAuthenticated) {
+      throw StateError('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
+    }
+    final updated = await dughryAdminSupabase
+        .from('registration_requests')
+        .update({'status': newStatus.name})
+        .eq('id', id)
+        .select('id');
+    if ((updated as List).isEmpty) {
+      throw StateError('لم يتم تحديث الطلب على الخادم.');
+    }
+    updateStatus(id, newStatus);
+  }
+
+  static Future<void> restoreRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      final raw = jsonDecode(prefs.getString('registration_records_v1') ?? '[]') as List<dynamic>;
+      records
+        ..clear()
+        ..addAll(raw.map((item) {
+          final value = Map<String, dynamic>.from(item as Map);
+          return RegistrationRequestRecord(
+            id: value['id'] as String,
+            role: UserRoleType.values.firstWhere((role) => role.name == value['role'],
+              orElse: () => UserRoleType.customer),
+            fullName: value['fullName'] as String? ?? '',
+            phone: value['phone'] as String? ?? '',
+            governorateAr: value['governorateAr'] as String? ?? '',
+            addressOrCenter: value['addressOrCenter'] as String? ?? '',
+            primaryDetail: value['primaryDetail'] as String? ?? '',
+            secondaryDetail: value['secondaryDetail'] as String? ?? '',
+            gracePeriodDays: (value['gracePeriodDays'] as num?)?.toInt() ?? 0,
+            status: RegistrationStatus.values.firstWhere((status) => status.name == value['status'],
+              orElse: () => RegistrationStatus.pendingAdmin),
+            createdAt: DateTime.tryParse(value['createdAt'] as String? ?? '') ?? DateTime.now(),
+            profileImagePath: value['profileImagePath'] as String?,
+            acceptedContract: value['acceptedContract'] as bool? ?? false,
+            contractVersion: value['contractVersion'] as String?,
+            acceptedAt: DateTime.tryParse(value['acceptedAt'] as String? ?? ''),
+          );
+        }));
+      final activeRecords = records.where((r) => r.status == RegistrationStatus.active).toList();
+      final customerRecords = records.where((r) => r.role == UserRoleType.customer).toList();
+      latestActiveSession = activeRecords.isEmpty ? null : activeRecords.first;
+      latestCustomerSession = customerRecords.isEmpty ? null : customerRecords.first;
+    } catch (_) {
+      records.clear();
+    }
+  }
+
+  static Future<void> _persistRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('registration_records_v1', jsonEncode(records.map((record) => {
+      'id': record.id, 'role': record.role.name, 'fullName': record.fullName,
+      'phone': record.phone, 'governorateAr': record.governorateAr,
+      'addressOrCenter': record.addressOrCenter, 'primaryDetail': record.primaryDetail,
+      'secondaryDetail': record.secondaryDetail, 'gracePeriodDays': record.gracePeriodDays,
+      'status': record.status.name, 'createdAt': record.createdAt.toIso8601String(),
+      'profileImagePath': record.profileImagePath, 'acceptedContract': record.acceptedContract,
+      'contractVersion': record.contractVersion, 'acceptedAt': record.acceptedAt?.toIso8601String(),
+    }).toList()));
+  }
+
+  static Future<void> addRequest(RegistrationRequestRecord record) async {
+    if (record.role != UserRoleType.customer) {
+      final providerUser = dughrySupabase.auth.currentUser;
+      if (providerUser == null || providerUser.appMetadata['role'] == 'admin') {
+        throw StateError('أنشئ حساب مستخدم أولاً.');
+      }
+      await dughrySupabase.from('registration_requests').insert({
+        'id': record.id,
+        'user_id': providerUser.id,
+        'email': providerUser.email,
+        'role': record.role.name,
+        'full_name': record.fullName,
+        'phone': record.phone,
+        'governorate_ar': record.governorateAr,
+        'address_or_center': record.addressOrCenter,
+        'primary_detail': record.primaryDetail,
+        'secondary_detail': record.secondaryDetail,
+        'grace_period_days': record.gracePeriodDays,
+        'status': 'pendingAdmin',
+        'created_at': record.createdAt.toUtc().toIso8601String(),
+        'profile_image_path': DughryCustomerAuthStore.profile?['profile_image_path'],
+        'accepted_contract': record.acceptedContract,
+        'contract_version': record.contractVersion,
+        'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
+      });
+    }
     records.insert(0, record);
+    latestActiveSession = record;
     if (record.role == UserRoleType.customer) {
       latestCustomerSession = record;
     }
+    await _persistRecords();
+  }
+
+  static Future<Map<String, dynamic>> signInProvider({
+    required String email,
+    required String password,
+    required UserRoleType role,
+  }) async {
+    final response = await dughrySupabase.auth.signInWithPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = response.user;
+    if (user == null) {
+      throw StateError('تعذر تسجيل الدخول. راجع البريد وكلمة المرور.');
+    }
+    final providerRole = user.userMetadata?['provider_role'];
+    if (providerRole != role.name) {
+      await dughrySupabase.auth.signOut();
+      throw StateError('هذا البريد غير مسجل كنوع مقدم الخدمة المختار. استخدم البريد الذي أنشأت به حساب مقدم الخدمة.');
+    }
+    final application = await dughrySupabase
+        .from('registration_requests')
+        .select('id, role, status, full_name')
+        .eq('user_id', user.id)
+        .maybeSingle();
+    if (application == null) {
+      return <String, dynamic>{
+        'id': '',
+        'role': role.name,
+        'status': 'not_submitted',
+        'full_name': '',
+      };
+    }
+    if (application['role'] != role.name) {
+      await dughrySupabase.auth.signOut();
+      throw StateError('نوع طلب مقدم الخدمة لا يطابق نوع الحساب المختار.');
+    }
+    return Map<String, dynamic>.from(application);
+  }
+
+  static Future<void> deleteRemoteRecord(String id) async {
+    if (_adminPreviewSession) {
+      records.removeWhere((record) => record.id == id);
+      await _persistRecords();
+      return;
+    }
+    if (!isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final deleted = await dughryAdminSupabase
+        .from('registration_requests')
+        .delete()
+        .eq('id', id)
+        .select('id');
+    if ((deleted as List).isEmpty) {
+      throw StateError('لم يتم حذف الحساب من خادم دوجري.');
+    }
+    records.removeWhere((record) => record.id == id);
+    await _persistRecords();
   }
 
   static void updateStatus(String id, RegistrationStatus newStatus) {
@@ -70,7 +428,12 @@ class DughryPortalStore {
         gracePeriodDays: old.gracePeriodDays,
         status: newStatus,
         createdAt: old.createdAt,
+        profileImagePath: old.profileImagePath,
+        acceptedContract: old.acceptedContract,
+        contractVersion: old.contractVersion,
+        acceptedAt: old.acceptedAt,
       );
+      unawaited(_persistRecords());
     }
   }
 }
@@ -97,11 +460,17 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _addressCtrl = TextEditingController();
   final _activityOrSpecCtrl = TextEditingController();
   final _secondaryCtrl = TextEditingController();
+  final _providerEmailCtrl = TextEditingController();
+  final _providerPasswordCtrl = TextEditingController();
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
+  String _selectedCenter = '';
   String _merchantCategory = 'مواد غذائية وسوبر ماركت';
   int _graceDays = 15;
   int _experienceYears = 3;
+  File? _profileImage;
+  bool _acceptedContract = false;
+  final ImagePicker _imagePicker = ImagePicker();
 
   final List<String> _merchantCategories = [
     'مواد غذائية وسوبر ماركت',
@@ -131,7 +500,14 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   @override
   void initState() {
     super.initState();
-    _addressCtrl.text = DughryLocationStore.selectedCenter;
+    final initialGov = DughryLocationStore.governorates.firstWhere(
+      (gov) => gov.nameAr == _selectedGov,
+      orElse: () => DughryLocationStore.governorates.first,
+    );
+    final initialAreas = DughryLocationStore.areasForGovernorate(initialGov.id);
+    _selectedCenter = initialAreas.contains(DughryLocationStore.selectedCenter)
+        ? DughryLocationStore.selectedCenter
+        : (initialAreas.isNotEmpty ? initialAreas.first : '');
     if (widget.role == UserRoleType.doctor) {
       _activityOrSpecCtrl.text = _medicalSpecialties.first;
     } else if (widget.role == UserRoleType.technician) {
@@ -146,13 +522,42 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     _addressCtrl.dispose();
     _activityOrSpecCtrl.dispose();
     _secondaryCtrl.dispose();
+    _providerEmailCtrl.dispose();
+    _providerPasswordCtrl.dispose();
     super.dispose();
   }
 
-  void _submitForm() {
+  Future<void> _pickProfileImage() async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 82,
+        maxWidth: 1200,
+        maxHeight: 1200,
+      );
+      if (picked != null && mounted) {
+        setState(() => _profileImage = File(picked.path));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح الاستوديو. حاول مرة أخرى.')),
+      );
+    }
+  }
+
+  Future<void> _submitForm() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final isCustomer = widget.role == UserRoleType.customer;
+    if (!isCustomer && !_acceptedContract) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('يجب قراءة اتفاقية دوجري والموافقة عليها أولاً.'),
+        ),
+      );
+      return;
+    }
     final primaryDetail = switch (widget.role) {
       UserRoleType.merchant => _merchantCategory,
       UserRoleType.doctor => _activityOrSpecCtrl.text.trim().isEmpty
@@ -173,7 +578,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           ? 'قيد نقابة الأطباء'
           : _secondaryCtrl.text.trim(),
       UserRoleType.technician =>
-        'خبرة $_experienceYears سنوات - ${_secondaryCtrl.text.trim().isEmpty ? _addressCtrl.text.trim() : _secondaryCtrl.text.trim()}',
+        'خبرة $_experienceYears سنوات - ${_secondaryCtrl.text.trim().isEmpty ? _selectedCenter : _secondaryCtrl.text.trim()}',
       UserRoleType.customer => _secondaryCtrl.text.trim(),
       UserRoleType.admin => _secondaryCtrl.text.trim(),
     };
@@ -184,16 +589,75 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       fullName: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
       governorateAr: _selectedGov,
-      addressOrCenter: _addressCtrl.text.trim(),
+      addressOrCenter: '$_selectedCenter${_addressCtrl.text.trim().isEmpty ? '' : ' - ${_addressCtrl.text.trim()}'}',
       primaryDetail: primaryDetail,
       secondaryDetail: secondaryDetail,
       gracePeriodDays: widget.role == UserRoleType.merchant ? _graceDays : 0,
       status: isCustomer
           ? RegistrationStatus.active
           : RegistrationStatus.pendingAdmin,
+      profileImagePath: _profileImage?.path,
+      acceptedContract: !isCustomer && _acceptedContract,
+      contractVersion: isCustomer ? null : 'DEMO-1.0',
+      acceptedAt: isCustomer ? null : DateTime.now(),
     );
 
-    DughryPortalStore.addRequest(record);
+    try {
+      if (widget.role == UserRoleType.admin) {
+        throw StateError('لا يمكن إنشاء حساب إدارة من شاشة تسجيل المستخدمين.');
+      }
+      if (isCustomer) {
+        await DughryCustomerAuthStore.createOrUpdateAccount(
+          fullName: record.fullName,
+          phone: record.phone,
+          governorate: record.governorateAr,
+          center: _selectedCenter,
+          country: 'مصر',
+          workplace: _addressCtrl.text.trim(),
+        );
+        if (_profileImage != null) {
+          try {
+            await DughryCustomerAuthStore.saveProfileImage(XFile(_profileImage!.path));
+          } catch (_) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('تم حفظ بيانات الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقًا.'),
+            ));
+          }
+        }
+      } else {
+        final email = _providerEmailCtrl.text.trim();
+        final password = _providerPasswordCtrl.text;
+        final existingUser = dughrySupabase.auth.currentUser;
+        if (existingUser != null && existingUser.userMetadata?['provider_role'] != null) {
+          throw StateError('سجّل الخروج من الحساب الحالي قبل إنشاء حساب مقدم خدمة جديد.');
+        }
+        final response = await dughrySupabase.auth.signUp(
+          email: email,
+          password: password,
+          data: {
+            'provider_role': widget.role.name,
+            'full_name': record.fullName,
+            'phone': record.phone,
+            'governorate_ar': record.governorateAr,
+            'center_ar': _selectedCenter,
+          },
+        );
+        if (response.user == null) {
+          throw StateError('تعذر إنشاء حساب مقدم الخدمة. راجع البريد وكلمة المرور.');
+        }
+        if (response.session == null) {
+          throw StateError('تأكيد البريد الإلكتروني ما زال مفعّلًا على الخادم. أوقف تأكيد البريد مؤقتًا حتى يعمل التسجيل دون رسالة Gmail.');
+        }
+        await DughryPortalStore.addRequest(record);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message = error.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+      ));
+      return;
+    }
     widget.onSubmitted();
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -201,8 +665,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         backgroundColor: DughryColors.royalNavyCard,
         content: Text(
           isCustomer
-              ? 'تم إنشاء سجل حساب تجريبي على هذا الجهاز'
-              : 'تم حفظ طلب التسجيل تجريبياً على هذا الجهاز (${record.status.labelAr})',
+              ? 'تم إنشاء حسابك وحفظ بياناته على خادم دوجري'
+              : 'تم حفظ طلبك على خادم دوجري بنجاح (${record.status.labelAr})',
           style: const TextStyle(color: DughryColors.textLight),
         ),
       ),
@@ -255,6 +719,97 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
           ),
+          if (widget.role != UserRoleType.customer && widget.role != UserRoleType.admin) ...[
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _providerEmailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'البريد الإلكتروني لمقدم الخدمة'),
+              validator: (value) => value == null || !value.trim().contains('@')
+                  ? 'أدخل بريدًا إلكترونيًا صحيحًا' : null,
+            ),
+            const SizedBox(height: 9),
+            TextFormField(
+              controller: _providerPasswordCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'كلمة المرور (8 أحرف على الأقل)'),
+              validator: (value) => value == null || value.length < 8
+                  ? 'كلمة المرور يجب ألا تقل عن 8 أحرف' : null,
+            ),
+            const SizedBox(height: 5),
+            const Text(
+              'لن نطلب رسالة تأكيد Gmail؛ يلزم فقط أن يكون تأكيد البريد متوقفًا في إعدادات الخادم.',
+              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10),
+            ),
+          ],
+          if (widget.role != UserRoleType.admin) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: DughryColors.royalNavyCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: DughryColors.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 29,
+                    backgroundColor: DughryColors.royalNavySurface,
+                    backgroundImage: _profileImage == null
+                        ? null
+                        : FileImage(_profileImage!),
+                    child: _profileImage == null
+                        ? const Icon(
+                            Icons.person_rounded,
+                            color: DughryColors.silverBright,
+                            size: 28,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'الصورة الشخصية أو شعار النشاط',
+                          style: TextStyle(
+                            color: DughryColors.textLight,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          'اختياري - يمكنك إضافتها أو تخطيها',
+                          style: TextStyle(
+                            color: DughryColors.textSecondary,
+                            fontSize: 10,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _pickProfileImage,
+                          icon: const Icon(Icons.photo_library_outlined, size: 17),
+                          label: const Text('اختيار من الاستوديو'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_profileImage != null)
+                    IconButton(
+                      tooltip: 'حذف الصورة',
+                      onPressed: () => setState(() => _profileImage = null),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: DughryColors.crimsonRed,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: _selectedGov,
@@ -268,19 +823,52 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 .map((g) => DropdownMenuItem(value: g, child: Text(g)))
                 .toList(),
             onChanged: (val) {
-              if (val != null) setState(() => _selectedGov = val);
+              if (val != null) {
+                final selected = DughryLocationStore.governorates.firstWhere(
+                  (gov) => gov.nameAr == val,
+                  orElse: () => DughryLocationStore.governorates.first,
+                );
+                final areas = DughryLocationStore.areasForGovernorate(selected.id);
+                setState(() {
+                  _selectedGov = val;
+                  _selectedCenter = areas.isNotEmpty ? areas.first : '';
+                });
+              }
             },
           ),
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final selected = DughryLocationStore.governorates.firstWhere(
+              (gov) => gov.nameAr == _selectedGov,
+              orElse: () => DughryLocationStore.governorates.first,
+            );
+            final areas = DughryLocationStore.areasForGovernorate(selected.id);
+            return DropdownButtonFormField<String>(
+              value: areas.contains(_selectedCenter) ? _selectedCenter : null,
+              dropdownColor: DughryColors.royalNavyCard,
+              decoration: const InputDecoration(
+                labelText: 'اختر المركز أو المدينة',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+              items: areas.map((area) =>
+                DropdownMenuItem(value: area, child: Text(area))).toList(),
+              onChanged: areas.isEmpty ? null : (value) {
+                if (value != null) setState(() => _selectedCenter = value);
+              },
+              validator: (value) =>
+                value == null || value.isEmpty ? 'اختر المركز أو المدينة' : null,
+            );
+          }),
           const SizedBox(height: 10),
           TextFormField(
             controller: _addressCtrl,
             decoration: const InputDecoration(
-              labelText: 'المركز أو العنوان التفصيلي',
+              labelText: 'العنوان التفصيلي (اختياري)',
+              hintText: 'اسم الشارع ورقم العقار وأي علامة مميزة',
               filled: true,
               fillColor: DughryColors.royalNavyCard,
             ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'يرجى إدخال العنوان' : null,
           ),
           if (widget.role == UserRoleType.merchant) ...[
             const SizedBox(height: 10),
@@ -360,6 +948,58 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 ),
                 Text('$_experienceYears سنة'),
               ],
+            ),
+          ],
+          if (widget.role != UserRoleType.customer &&
+              widget.role != UserRoleType.admin) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: DughryColors.royalNavyCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: DughryColors.silverPrimary.withValues(alpha: 0.35)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0',
+                    style: TextStyle(
+                      color: DughryColors.silverBright,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.',
+                    style: TextStyle(
+                      color: DughryColors.textSecondary,
+                      fontSize: 11,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  CheckboxListTile(
+                    value: _acceptedContract,
+                    onChanged: (value) => setState(
+                      () => _acceptedContract = value ?? false,
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    activeColor: DughryColors.silverPrimary,
+                    checkColor: DughryColors.royalNavyDeep,
+                    title: const Text(
+                      'قرأت الشروط وأوافق على اتفاقية دوجري',
+                      style: TextStyle(
+                        color: DughryColors.textLight,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
           const SizedBox(height: 16),

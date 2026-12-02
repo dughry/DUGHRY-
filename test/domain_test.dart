@@ -1,13 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dughry/main.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   setUp(() {
     DughryAppStateStore.cartItems.clear();
     DughryAppStateStore.orders.clear();
     DughryLocationStore.selectedGovernorateId = 'cairo';
     DughryLocationStore.selectedCenter = 'مدينة نصر';
     DughryLocationStore.isGpsSynced = false;
+    DughryLocationStore.centerAvailabilityOverrides.clear();
+    DughryLocationStore.availabilityOverrides.clear();
+    DughryAppStateStore.hiddenCategoryIds.clear();
   });
 
   tearDown(() {
@@ -17,25 +27,130 @@ void main() {
 
   test('the location catalogue contains all 27 governorates', () {
     expect(DughryLocationStore.governorates, hasLength(27));
-    expect(DughryAppStateStore.categories, hasLength(10));
+    expect(DughryAppStateStore.categories, hasLength(11));
+    expect(
+      DughryAppStateStore.categories.any((category) => category.id == 'supermarkets'),
+      isTrue,
+    );
+  });
+
+  test('the administrative catalogue includes every governorate and El Adwa', () {
+    expect(DughryLocationStore.officialDistricts, hasLength(27));
+    final total = DughryLocationStore.officialDistricts.values
+        .fold<int>(0, (sum, areas) => sum + areas.length);
+    expect(total, greaterThanOrEqualTo(365));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز العدوة'));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز مغاغة'));
+    for (final governorate in DughryLocationStore.governorates) {
+      expect(DughryLocationStore.areasForGovernorate(governorate.id), isNotEmpty,
+          reason: 'Missing administrative areas for ${governorate.nameAr}');
+    }
   });
 
   test('Minya is available only in El Adwa', () {
     DughryLocationStore.selectedGovernorateId = 'minya';
     DughryLocationStore.selectedCenter = 'مركز العدوة';
     expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
-
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
   });
 
-  test('checkout rejects a cart item from another governorate', () {
-    final gizaProduct = DughryAppStateStore.sampleProducts.firstWhere(
-      (product) => product.governorateAr == 'الجيزة',
+  test('admin can suspend and reactivate an approved provider account', () {
+    final record = RegistrationRequestRecord(
+      id: 'REQ-TEST-1',
+      role: UserRoleType.technician,
+      fullName: 'فني اختبار',
+      phone: '01000000000',
+      governorateAr: 'القاهرة',
+      addressOrCenter: 'مدينة نصر',
+      primaryDetail: 'كهرباء',
+      secondaryDetail: 'خبرة',
+      status: RegistrationStatus.active,
     );
-    DughryAppStateStore.addToCart(gizaProduct);
+    DughryPortalStore.records
+      ..clear()
+      ..add(record);
+    DughryPortalStore.updateStatus(record.id, RegistrationStatus.suspended);
+    expect(DughryPortalStore.records.single.status, RegistrationStatus.suspended);
+    DughryPortalStore.updateStatus(record.id, RegistrationStatus.active);
+    expect(DughryPortalStore.records.single.status, RegistrationStatus.active);
+    DughryPortalStore.records.clear();
+  });
 
-    expect(DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر'), isNull);
+  test('center availability defaults match the launch rollout', () {
+    expect(DughryLocationStore.isCenterAvailable('cairo', 'مدينة نصر'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('giza', 'الدقي'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'مركز العدوة'), isTrue);
+    expect(DughryLocationStore.isGovernorateAvailable(DughryLocationStore.currentGovernorate), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'العدوة'), isTrue);
+    expect(DughryLocationStore.isCenterAvailable('minya', 'مغاغة'), isFalse);
+    expect(DughryLocationStore.isCenterAvailable('alexandria', 'سموحة'), isFalse);
+  });
+
+  test('closing a governorate closes its otherwise enabled centers', () {
+    DughryLocationStore.selectedGovernorateId = 'minya';
+    DughryLocationStore.selectedCenter = 'مركز العدوة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+    DughryLocationStore.availabilityOverrides['minya'] = false;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.availabilityOverrides['minya'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+  });
+
+  test('admin center overrides control current area availability', () {
+    DughryLocationStore.selectedGovernorateId = 'alexandria';
+    DughryLocationStore.selectedCenter = 'سموحة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.centerAvailabilityOverrides['alexandria::سموحة'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    DughryLocationStore.availabilityOverrides['alexandria'] = true;
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+  });
+
+  test('admin can hide and restore a customer category', () {
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
+    DughryAppStateStore.hiddenCategoryIds.add('restaurants');
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isFalse);
+    DughryAppStateStore.hiddenCategoryIds.remove('restaurants');
+    expect(DughryAppStateStore.isCategoryVisible('restaurants'), isTrue);
+  });
+
+  test('checkout rejects an unavailable delivery area', () async {
+    DughryLocationStore.selectedGovernorateId = 'alexandria';
+    DughryLocationStore.selectedCenter = 'سموحة';
+    final product = DughryCatalogProduct(
+      id: 'TEST-CAIRO-1',
+      nameAr: 'منتج اختبار القاهرة',
+      categoryId: 'restaurants',
+      categoryTitleAr: 'مطاعم',
+      governorateAr: 'القاهرة',
+      price: 100,
+      unitLabel: 'لكل قطعة',
+      icon: DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-MERCHANT-1',
+    );
+    await DughryAppStateStore.addToCart(product);
+    expect(await DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
+    expect(DughryAppStateStore.cartItems, hasLength(1));
+    expect(DughryAppStateStore.orders, isEmpty);
+  });
+
+  test('checkout rejects a cart item from another governorate', () async {
+    final gizaProduct = DughryCatalogProduct(
+      id: 'TEST-GIZA-1',
+      nameAr: 'منتج اختبار الجيزة',
+      categoryId: 'restaurants',
+      categoryTitleAr: 'مطاعم',
+      governorateAr: 'الجيزة',
+      price: 120,
+      unitLabel: 'لكل قطعة',
+      icon: DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-MERCHANT-2',
+    );
+    await DughryAppStateStore.addToCart(gizaProduct);
+    expect(await DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر'), isNull);
     expect(DughryAppStateStore.cartItems, hasLength(1));
     expect(DughryAppStateStore.orders, isEmpty);
   });

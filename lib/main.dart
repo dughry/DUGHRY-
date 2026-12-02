@@ -1,9 +1,19 @@
 library dughry;
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 // ignore: deprecated_member_use
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -11,12 +21,51 @@ part 'core/theme.dart';
 part 'core/location.dart';
 part 'app/shell.dart';
 part 'features/accounts.dart';
+part 'features/customer_cloud.dart';
 part 'features/catalog.dart';
 part 'features/dashboard.dart';
 part 'features/location_picker.dart';
+part 'features/marketplace.dart';
+part 'features/notifications.dart';
 
-void main() {
+const String dughrySupabaseUrl = 'https://spgeybmfbxoswauxlboa.supabase.co';
+const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT';
+
+final SupabaseClient dughrySupabase = Supabase.instance.client;
+
+// جلسة الإدارة مستقلة عن جلسة العميل/مقدم الخدمة.
+final SupabaseClient dughryAdminSupabase = SupabaseClient(
+  dughrySupabaseUrl,
+  dughrySupabasePublishableKey,
+  authOptions: const AuthClientOptions(authFlowType: AuthFlowType.implicit),
+);
+
+SupabaseClient get dughryActiveAuthSupabase =>
+    DughryPortalStore.isAdminAuthenticated
+        ? dughryAdminSupabase
+        : dughrySupabase;
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: dughrySupabaseUrl,
+    publishableKey: dughrySupabasePublishableKey,
+  );
+  await DughryAdminSessionStore.restore();
+  await DughryCustomerAuthStore.restoreSession();
+  await DughryLocationStore.restore();
+  await DughryAppStateStore.restoreCommerceState();
+  await DughryPortalStore.restoreRecords();
+  await DughryMarketplaceStore.restore();
+  await DughryAppStateStore.restoreCategoryVisibility();
+  await DughryAppStateStore.restoreCategories();
+  if (DughryPortalStore.isAdminAuthenticated) {
+    try {
+      await DughryNotificationStore.startRealtime();
+    } catch (_) {
+      // Keep the app available if the in-app inbox is temporarily unreachable.
+    }
+  }
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

@@ -2,8 +2,12 @@ name: Build DUGHRY Flutter APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "prototype-wow-preview", "gold-113-home-images-admin", "fix-build-125-cart-orders-search-images", "fix-build-126-profile-cart-reference", "fix-golden-128-logo-only", "feature/admin-panel-golden-131", "development/**", "feature/admin-pin-preview-210", "integration/**", "foundation/**", "feature/merchant-order-lifecycle-from-294", "feature/**" ]
   workflow_dispatch:
+
+concurrency:
+  group: dughry-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -28,20 +32,141 @@ jobs:
         run: |
           cp lib/main.dart /tmp/main.dart.bak
           cp pubspec.yaml /tmp/pubspec.yaml.bak
-          rm -rf android ios web linux macos windows test
+          if [ -d test ]; then cp -a test /tmp/test.bak; fi
+          rm -rf android ios web linux macos windows
           flutter create --org com.dughry --project-name dughry --platforms=android .
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
-          sed -i 's/gradle-[0-9.]*-[a-z]*.zip/gradle-8.9-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          if [ -d /tmp/test.bak ]; then rm -rf test; cp -a /tmp/test.bak test; fi
+          # Current Android plugins (location, image picker, shared preferences) require compileSdk 36.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 36/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
+          fi
+          sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip#' android/gradle/wrapper/gradle-wrapper.properties
+          # Work around an Android Lint crash in image_picker_android during release builds.
+          if [ -f android/build.gradle.kts ]; then
+            cat >> android/build.gradle.kts <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
+          elif [ -f android/build.gradle ]; then
+            cat >> android/build.gradle <<'GRADLE'
+          allprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
+              }
+          }
+          GRADLE
+          fi
+          # Keep the preview installable beside the existing DUGHRY app.
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/com\\.dughry\\.dughry/com.dughry.dughry.preview/g' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/com\\.dughry\\.dughry/com.dughry.dughry.preview/g' android/app/build.gradle
+          fi
+          sed -i 's/android:label="dughry"/android:label="DUGHRY تجربة"/' android/app/src/main/AndroidManifest.xml
+          # Register the Supabase OAuth return link for Google sign-in.
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          if "login-callback" not in content:
+              intent_filter = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.dughry.dughry.preview" android:host="login-callback" />
+                      </intent-filter>"""
+              content = content.replace(
+                  "</activity>",
+                  intent_filter + chr(10) + "        </activity>",
+                  1,
+              )
+              if "login-callback" not in content:
+                  raise SystemExit("Could not register OAuth callback")
+          manifest.write_text(content)
+          PY
+          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />#' android/app/src/main/AndroidManifest.xml
+
+      - name: Install Android SDK 36
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install Android NDK 28.2 with retry
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_VERSION="28.2.13676358"
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK $NDK_VERSION (attempt $attempt/3)"
+            # sdkmanager closes stdin after accepting its licenses; the "yes"
+            # process then exits with SIGPIPE (141). Do not treat that harmless
+            # producer exit as an NDK installation failure.
+            set +o pipefail
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION"
+            sdkmanager_status=${PIPESTATUS[1]}
+            set -o pipefail
+            if [ "$sdkmanager_status" -eq 0 ] && [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+              echo "NDK $NDK_VERSION is ready"
+              exit 0
+            fi
+            echo "NDK installation attempt $attempt failed (sdkmanager exit: $sdkmanager_status); clearing incomplete download"
+            rm -rf "$ANDROID_HOME/ndk/$NDK_VERSION" "$HOME/.android/cache"
+            sleep 5
+          done
+          echo "ERROR: Android NDK $NDK_VERSION could not be installed after 3 attempts"
+          exit 1
 
       - name: Get dependencies
         run: flutter pub get
 
-      - name: Build release APK
+      - name: Align Android plugin compile SDK versions
+        run: |
+          # Some Flutter plugins (notably geocoding_android) pin their own
+          # Android library compile SDK. Align cached plugin projects with app SDK 36.
+          find "$HOME/.pub-cache" -type f -name "build.gradle*" -print0 |
+          while IFS= read -r -d '' gradle_file; do
+            sed -i -E \
+              -e 's/compileSdkVersion[[:space:]]*=?[[:space:]]*[0-9]+/compileSdkVersion 36/g' \
+              -e 's/compileSdk[[:space:]]*=?[[:space:]]*[0-9]+/compileSdk = 36/g' \
+              "$gradle_file"
+          done
+          echo "Checking geocoding_android compile SDK:"
+          grep -R -n -E 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+' "$HOME/.pub-cache/hosted"/*/geocoding_android-*/android || true
+          if grep -R -n -E 'compileSdk(Version)?[[:space:]]*=?[[:space:]]*33' "$HOME/.pub-cache/hosted"/*/geocoding_android-*/android; then
+            echo "ERROR: geocoding_android is still pinned to compileSdk 33"
+            exit 1
+          fi
+
+      - name: Format Dart sources
+        run: dart format lib test
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run automated tests
+        run: flutter test
+
+      - name: Build full universal release APK
         run: flutter build apk --release
+
+      - name: Report APK size
+        run: ls -lh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dughry-release-apk
+          name: DUGHRY-210-preview-release-universal
           path: build/app/outputs/flutter-apk/app-release.apk
+
+# Rebuild trigger for the unified provider-card update.
