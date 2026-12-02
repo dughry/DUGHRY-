@@ -44,7 +44,6 @@ class DughryNotificationStore {
 
   static Future<void> refresh() async {
     final user = dughrySupabase.auth.currentUser;
-    final isAdmin = DughryPortalStore.isAdminAuthenticated;
     if (user == null) {
       items.value = [];
       return;
