@@ -118,8 +118,17 @@ void main() {
   test('checkout rejects an unavailable delivery area', () async {
     DughryLocationStore.selectedGovernorateId = 'alexandria';
     DughryLocationStore.selectedCenter = 'سموحة';
-    final product = DughryAppStateStore.sampleProducts.firstWhere(
-      (item) => item.governorateAr == 'القاهرة',
+    final product = DughryCatalogProduct(
+      id: 'TEST-CAIRO-1',
+      nameAr: 'منتج اختبار القاهرة',
+      categoryId: 'restaurants',
+      categoryTitleAr: 'مطاعم',
+      governorateAr: 'القاهرة',
+      price: 100,
+      unitLabel: 'لكل قطعة',
+      icon: DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-MERCHANT-1',
     );
     await DughryAppStateStore.addToCart(product);
     expect(await DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
@@ -128,8 +137,17 @@ void main() {
   });
 
   test('checkout rejects a cart item from another governorate', () async {
-    final gizaProduct = DughryAppStateStore.sampleProducts.firstWhere(
-      (product) => product.governorateAr == 'الجيزة',
+    final gizaProduct = DughryCatalogProduct(
+      id: 'TEST-GIZA-1',
+      nameAr: 'منتج اختبار الجيزة',
+      categoryId: 'restaurants',
+      categoryTitleAr: 'مطاعم',
+      governorateAr: 'الجيزة',
+      price: 120,
+      unitLabel: 'لكل قطعة',
+      icon: DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-MERCHANT-2',
     );
     await DughryAppStateStore.addToCart(gizaProduct);
     expect(await DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر'), isNull);
