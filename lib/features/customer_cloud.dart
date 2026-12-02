@@ -518,6 +518,38 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     }
   }
 
+  Future<void> _editCustomerDetails() async {
+    final profile = DughryCustomerAuthStore.profile ?? const <String, dynamic>{};
+    _name.text = profile['full_name'] as String? ?? '';
+    _phone.text = profile['phone'] as String? ?? '';
+    _country.text = profile['country_ar'] as String? ?? 'مصر';
+    _workplace.text = profile['workplace_text'] as String? ?? '';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('استكمال بيانات حساب العميل',
+            style: TextStyle(color: DughryColors.silverBright)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم')),
+            TextField(controller: _phone, keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'رقم الهاتف للتواصل')),
+            TextField(controller: _country, decoration: const InputDecoration(labelText: 'بلد الإقامة')),
+            TextField(controller: _workplace, decoration: const InputDecoration(labelText: 'مكان العمل أو المنطقة')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('حفظ البيانات')),
+        ],
+      ),
+    );
+    if (saved == true) await _createAccount();
+  }
+
   Future<void> _showAddressEditor({Map<String, dynamic>? existing}) async {
     final label = TextEditingController(text: existing?['label'] as String? ?? 'المنزل');
     final governorate = TextEditingController(
@@ -687,6 +719,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               const Text('حسابك وبياناتك محفوظة على خادم دوجري.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _editCustomerDetails,
+                icon: const Icon(Icons.edit_rounded),
+                label: const Text('استكمال أو تعديل بياناتي'),
+              ),
               if ((dughrySupabase.auth.currentUser?.email ?? '').isEmpty) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
