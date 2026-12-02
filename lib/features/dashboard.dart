@@ -1287,7 +1287,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () async {
-                            await _openProviderMenu(context, provider, providerProducts);
+                            await _openProviderMenu(context, provider);
                             if (mounted) setState(() {});
                           },
                           icon: const Icon(Icons.shopping_cart_checkout_rounded, size: 15),
