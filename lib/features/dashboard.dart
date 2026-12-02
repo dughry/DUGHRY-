@@ -972,6 +972,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   Future<void> _loadPublicProviders() async {
     try {
       await DughryPortalStore.refreshPublicDirectory();
+      await DughryAppStateStore.refreshProviderCatalog();
       if (mounted) setState(() {});
     } catch (_) {
       // Product results remain available if the provider directory is offline.
