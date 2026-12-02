@@ -129,12 +129,14 @@ class DughryPortalStore {
   }
 
   static Future<void> signOutAdmin() async {
-    if (_adminPreviewSession) {
-      _adminPreviewSession = false;
-      return;
+    // Leave local cart and customer-side cached data untouched when switching
+    // away from the admin identity. Preview mode must not hide a real admin
+    // session that is still active underneath it.
+    _adminPreviewSession = false;
+    if (isAdminAuthenticated) {
+      await DughryNotificationStore.stopRealtime();
+      await dughrySupabase.auth.signOut();
     }
-    await DughryNotificationStore.stopRealtime();
-    await dughrySupabase.auth.signOut();
   }
 
   static RegistrationRequestRecord _recordFromRemote(Map<String, dynamic> row) {
