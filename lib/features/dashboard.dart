@@ -28,6 +28,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   Future<void> _loadPublicProviders() async {
     try {
       await DughryPortalStore.refreshPublicDirectory();
+      await DughryAppStateStore.refreshProviderCatalog();
       if (mounted) setState(() {});
     } catch (_) {
       // Keep browsing available if the public directory is temporarily offline.
@@ -406,6 +407,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
   Future<void> _loadPublicProviders() async {
     try {
       await DughryPortalStore.refreshPublicDirectory();
+      await DughryAppStateStore.refreshProviderCatalog();
       if (mounted) setState(() {});
     } catch (_) {
       // Search remains usable with cached/local content if the directory is offline.
@@ -429,7 +431,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
 
   Widget _buildSearchResults() {
     final query = _normalizeSearch(_searchQuery);
-    final products = DughryAppStateStore.sampleProducts.where((p) =>
+    final products = DughryAppStateStore.catalogProducts.where((p) =>
       _normalizeSearch('${p.nameAr} ${p.categoryTitleAr} ${p.governorateAr}').contains(query)).toList();
     final categories = DughryAppStateStore.categories.where((c) =>
       DughryAppStateStore.isCategoryVisible(c.id) &&
@@ -1938,7 +1940,7 @@ class _CartTabView extends StatelessWidget {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         backgroundColor: DughryColors.royalNavySurface,
-                        content: Text('تم إرسال الطلب ${created.orderId} إلى خادم دوجري بنجاح.'),
+                        content: Text('تم إرسال ${created.length} طلب/طلبات إلى التجار المعنيين بنجاح.'),
                       ),
                     );
                   } catch (error) {
