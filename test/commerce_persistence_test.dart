@@ -29,6 +29,7 @@ void main() {
       badge: 'اختبار',
       providerId: 'TEST-MERCHANT-PERSISTENCE',
     );
+    app.DughryAppStateStore.providerCatalogProducts.add(product);
 
     await app.DughryAppStateStore.addToCart(product);
     await app.DughryAppStateStore.addToCart(product);
