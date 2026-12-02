@@ -366,6 +366,7 @@ class DughryAppStateStore {
             paymentStatus: value['paymentStatus'] as String? ?? 'unpaid',
             commissionRate: (value['commissionRate'] as num?)?.toDouble() ?? 0,
             commissionAmount: (value['commissionAmount'] as num?)?.toDouble() ?? 0,
+            customerReceivedAt: DateTime.tryParse(value['customerReceivedAt'] as String? ?? ''),
           );
         }));
     } catch (_) {
@@ -521,7 +522,7 @@ class DughryAppStateStore {
     if (userId == null) return;
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
         .eq('customer_user_id', userId)
         .order('created_at', ascending: false);
     orders
@@ -608,6 +609,7 @@ class DughryAppStateStore {
       paymentStatus: old.paymentStatus,
       commissionRate: old.commissionRate,
       commissionAmount: old.commissionAmount,
+      customerReceivedAt: old.customerReceivedAt,
     );
     await _persistOrders();
   }
@@ -633,6 +635,7 @@ class DughryAppStateStore {
       'paymentStatus': order.paymentStatus,
       'commissionRate': order.commissionRate,
       'commissionAmount': order.commissionAmount,
+      'customerReceivedAt': order.customerReceivedAt?.toIso8601String(),
     }).toList()));
   }
 
