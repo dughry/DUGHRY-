@@ -43,14 +43,19 @@ class DughryNotificationStore {
   static int get unreadCount => items.value.where((item) => !item.isRead).length;
 
   static Future<void> refresh() async {
-    if (!DughryPortalStore.isAdminAuthenticated) {
+    final user = dughrySupabase.auth.currentUser;
+    final isAdmin = DughryPortalStore.isAdminAuthenticated;
+    if (user == null) {
       items.value = [];
       return;
     }
-    final rows = await dughrySupabase
+    var query = dughrySupabase
         .from('in_app_notifications')
-        .select('id,title,body,event_type,entity_table,entity_id,is_read,created_at')
-        .eq('audience', 'admin')
+        .select('id,title,body,event_type,entity_table,entity_id,is_read,created_at');
+    query = isAdmin
+        ? query.eq('audience', 'admin')
+        : query.eq('audience', 'user').eq('recipient_user_id', user.id);
+    final rows = await query
         .order('created_at', ascending: false)
         .limit(100);
     items.value = (rows as List)
@@ -61,9 +66,10 @@ class DughryNotificationStore {
   }
 
   static Future<void> startRealtime() async {
-    if (!DughryPortalStore.isAdminAuthenticated) return;
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) return;
     await stopRealtime();
-    final userId = dughrySupabase.auth.currentUser!.id;
+    final userId = user.id;
     _channel = dughrySupabase
         .channel('dughry-admin-inbox-$userId')
         .onPostgresChanges(
@@ -86,14 +92,18 @@ class DughryNotificationStore {
   }
 
   static Future<void> markRead(int id) async {
-    if (!DughryPortalStore.isAdminAuthenticated) {
-      throw StateError('سجل الدخول بحساب الإدارة لعرض الإشعارات.');
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) {
+      throw StateError('سجل الدخول لعرض الإشعارات.');
     }
-    await dughrySupabase
+    var update = dughrySupabase
         .from('in_app_notifications')
         .update({'is_read': true})
-        .eq('id', id)
-        .eq('audience', 'admin');
+        .eq('id', id);
+    update = DughryPortalStore.isAdminAuthenticated
+        ? update.eq('audience', 'admin')
+        : update.eq('audience', 'user').eq('recipient_user_id', user.id);
+    await update;
     await refresh();
   }
 }
@@ -118,7 +128,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
 
   Future<void> _load() async {
     try {
-      if (DughryPortalStore.isAdminAuthenticated) {
+      if (dughrySupabase.auth.currentUser != null) {
         await DughryNotificationStore.startRealtime();
       } else {
         await DughryNotificationStore.stopRealtime();
@@ -142,6 +152,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final isAdmin = DughryPortalStore.isAdminAuthenticated;
+    final isSignedIn = dughrySupabase.auth.currentUser != null;
     return Scaffold(
       appBar: AppBar(
         title: const Text('إشعارات دوجري'),
@@ -154,12 +165,12 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
           ),
         ],
       ),
-      body: !_loading && !isAdmin
+      body: !_loading && !isSignedIn
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'صندوق إشعارات الإدارة يظهر بعد تسجيل الدخول بحساب إداري موثّق. وضع المعاينة المحلي لا يملك صلاحية الخادم.',
+                  'سجّل الدخول بحسابك لعرض إشعاراتك المحفوظة على الخادم.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: DughryColors.textLight, height: 1.7),
                 ),
