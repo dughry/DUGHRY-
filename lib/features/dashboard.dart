@@ -989,6 +989,18 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     ProviderDirectoryRecord provider,
     List<DughryCatalogProduct> items,
   ) async {
+    // Refresh the public menu at the moment the customer opens a restaurant.
+    // This avoids showing a stale/empty list from the first screen load.
+    try {
+      await DughryPortalStore.refreshPublicDirectory();
+      await DughryAppStateStore.refreshProviderCatalog();
+    } catch (_) {
+      // Keep already loaded products available if the network refresh fails.
+    }
+    if (!context.mounted) return;
+    final currentItems = DughryAppStateStore.catalogProducts
+        .where((product) => product.providerId == provider.id)
+        .toList();
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -1010,7 +1022,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                 ]),
                 Text(provider.primaryDetail, style: const TextStyle(color: DughryColors.textSecondary)),
                 const SizedBox(height: 12),
-                if (items.isEmpty)
+                if (currentItems.isEmpty)
                   const Expanded(child: Center(child: Text(
                     'المطعم لم يضف أصنافًا وأسعارًا منشورة حتى الآن. لا يمكن إرسال طلب قبل ظهور قائمة بأسعار واضحة.',
                     textAlign: TextAlign.center,
@@ -1019,10 +1031,10 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                 else
                   Expanded(
                     child: ListView.separated(
-                      itemCount: items.length,
+                      itemCount: currentItems.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
                       itemBuilder: (context, index) {
-                        final product = items[index];
+                        final product = currentItems[index];
                         return Container(
                           padding: const EdgeInsets.all(11),
                           decoration: BoxDecoration(color: DughryColors.royalNavyDeep, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
@@ -1110,9 +1122,10 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
               borderRadius: BorderRadius.circular(19),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () {
+                onTap: () async {
                   if (provider.role == UserRoleType.merchant) {
-                    _openProviderMenu(context, provider, providerProducts);
+                    await _openProviderMenu(context, provider, providerProducts);
+                    if (mounted) setState(() {});
                   } else {
                     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
                       backgroundColor: DughryColors.royalNavyCard,
@@ -1131,8 +1144,28 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                     const Spacer(),
                     Text('${provider.role.labelAr} • ${provider.governorateAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.bold)),
                     Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
-                    if (provider.role == UserRoleType.merchant)
-                      Align(alignment: Alignment.centerRight, child: Text(providerProducts.isEmpty ? 'عرض المطعم' : 'عرض القائمة والشراء', style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900))),
+                    if (provider.role == UserRoleType.merchant) ...[
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 34,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: DughryColors.goldBright,
+                            foregroundColor: DughryColors.royalNavyDeep,
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () async {
+                            await _openProviderMenu(context, provider, providerProducts);
+                            if (mounted) setState(() {});
+                          },
+                          icon: const Icon(Icons.shopping_cart_checkout_rounded, size: 15),
+                          label: const Text('افتح المطعم واشترِ', maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ],
                   ]))),
                 ]),
               ),
