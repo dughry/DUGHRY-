@@ -77,24 +77,22 @@ jobs:
           # Register the Supabase OAuth return link for Google sign-in.
           python3 - <<'PY'
           from pathlib import Path
-          import re
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
           if "login-callback" not in content:
-              intent_filter = """<intent-filter>
+              intent_filter = """            <intent-filter>
                           <action android:name="android.intent.action.VIEW" />
                           <category android:name="android.intent.category.DEFAULT" />
                           <category android:name="android.intent.category.BROWSABLE" />
                           <data android:scheme="com.dughry.dughry.preview" android:host="login-callback" />
                       </intent-filter>"""
-              content, count = re.subn(
-                  r"(?m)^(\\s*)</activity>",
-                  lambda match: f"{match.group(1)}{intent_filter}\\n{match.group(1)}</activity>",
-                  content,
-                  count=1,
+              content = content.replace(
+                  "</activity>",
+                  intent_filter + chr(10) + "        </activity>",
+                  1,
               )
-              if count != 1:
-                  raise SystemExit("Could not register the OAuth callback in AndroidManifest.xml")
+              if "login-callback" not in content:
+                  raise SystemExit("Could not register OAuth callback")
           manifest.write_text(content)
           PY
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />#' android/app/src/main/AndroidManifest.xml
