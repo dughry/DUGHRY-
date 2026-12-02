@@ -132,7 +132,7 @@ class DughryMarketplaceStore {
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
-    final remote = await dughrySupabase
+    final remote = await dughryAdminSupabase
         .from('market_listings')
         .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status')
         .order('created_at', ascending: false);
@@ -236,7 +236,7 @@ class DughryMarketplaceStore {
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
-    final updated = await dughrySupabase
+    final updated = await dughryAdminSupabase
         .from('market_listings')
         .update({'status': status.name})
         .eq('id', id)
