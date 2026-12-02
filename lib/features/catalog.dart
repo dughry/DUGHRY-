@@ -695,17 +695,6 @@ class DughryAppStateStore {
       final count = totalCartCount;
       final latitude = DughryLocationStore.currentLatitude;
       final longitude = DughryLocationStore.currentLongitude;
-      final itemsPayload = cartItems.map((entry) {
-        final product = entry.product;
-        if (product.providerId == null) {
-          throw StateError('هذا الصنف تجريبي أو غير مرتبط بتاجر معتمد، لذلك لا يمكن إرسال طلب حقيقي عليه.');
-        }
-        return {
-          'product_id': product.id,
-          'quantity': entry.quantity,
-        };
-      }).toList();
-
       final testSubmitter = submitOrderOverride;
       final createdRecords = <DughryOrderRecord>[];
       if (testSubmitter != null) {
@@ -738,6 +727,16 @@ class DughryAppStateStore {
           itemsSummary: cartItems.map((entry) => '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)').join('، '),
         ));
       } else {
+        final itemsPayload = cartItems.map((entry) {
+          final product = entry.product;
+          if (product.providerId == null) {
+            throw StateError('هذا الصنف تجريبي أو غير مرتبط بتاجر معتمد، لذلك لا يمكن إرسال طلب حقيقي عليه.');
+          }
+          return {
+            'product_id': product.id,
+            'quantity': entry.quantity,
+          };
+        }).toList();
         final response = await dughrySupabase.rpc('create_customer_orders_for_providers', params: {
           'p_order_id_prefix': orderPrefix,
           'p_governorate_ar': selectedGovernorate,
