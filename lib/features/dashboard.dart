@@ -954,6 +954,174 @@ class _HomeTabViewState extends State<_HomeTabView> {
 
 
 
+class _ProviderCatalogPage extends StatefulWidget {
+  final ProviderDirectoryRecord provider;
+  final String categoryId;
+  final ValueChanged<DughryCatalogProduct> onAddToCart;
+
+  const _ProviderCatalogPage({
+    required this.provider,
+    required this.categoryId,
+    required this.onAddToCart,
+  });
+
+  @override
+  State<_ProviderCatalogPage> createState() => _ProviderCatalogPageState();
+}
+
+class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
+  bool _loading = true;
+  List<DughryCatalogProduct> _items = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMenu();
+  }
+
+  Future<void> _loadMenu() async {
+    try {
+      await DughryPortalStore.refreshPublicDirectory();
+      await DughryAppStateStore.refreshProviderCatalog();
+    } catch (_) {
+      // Keep the last successfully loaded menu visible while offline.
+    }
+    final items = DughryAppStateStore.catalogProducts
+        .where((product) =>
+            product.providerId == widget.provider.id &&
+            product.categoryId == widget.categoryId)
+        .toList();
+    if (mounted) setState(() {
+      _items = items;
+      _loading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: DughryColors.royalNavyDeep,
+      appBar: AppBar(
+        backgroundColor: DughryColors.royalNavyDeep,
+        title: Text(widget.provider.fullName,
+            style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+      ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(widget.provider.primaryDetail,
+                      style: const TextStyle(color: DughryColors.textSecondary)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${widget.provider.governorateAr} • ${widget.provider.addressOrCenter}',
+                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('قائمة منتجات التاجر',
+                      style: TextStyle(color: DughryColors.goldBright, fontSize: 17, fontWeight: FontWeight.w900)),
+                ],
+              ),
+            ),
+            if (_loading)
+              const Expanded(child: Center(child: CircularProgressIndicator()))
+            else if (_items.isEmpty)
+              const Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'التاجر لم يضف منتجات هذا القسم بعد. ستظهر قائمته هنا فور نشر الأصناف.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: DughryColors.textLight, height: 1.6),
+                    ),
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
+                  itemCount: _items.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 9),
+                  itemBuilder: (context, index) {
+                    final product = _items[index];
+                    return Container(
+                      padding: const EdgeInsets.all(11),
+                      decoration: BoxDecoration(
+                        color: DughryColors.royalNavyCard,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: DughryColors.borderSubtle),
+                      ),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              width: 76,
+                              height: 76,
+                              child: product.imageUrl == null || product.imageUrl!.isEmpty
+                                  ? const ColoredBox(
+                                      color: DughryColors.royalNavySurface,
+                                      child: Icon(Icons.shopping_bag_rounded, color: DughryColors.goldBright, size: 32),
+                                    )
+                                  : Image.network(
+                                      product.imageUrl!,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => const ColoredBox(
+                                        color: DughryColors.royalNavySurface,
+                                        child: Icon(Icons.broken_image_outlined, color: DughryColors.goldBright),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(product.nameAr,
+                                    style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
+                                if (product.description.isNotEmpty) ...[
+                                  const SizedBox(height: 3),
+                                  Text(product.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                                ],
+                                const SizedBox(height: 5),
+                                Text('${product.price.toStringAsFixed(2)} ج.م ${product.unitLabel}',
+                                    style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            tooltip: 'أضف للسلة',
+                            onPressed: () {
+                              widget.onAddToCart(product);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('تمت إضافة ${product.nameAr} إلى السلة.')),
+                              );
+                            },
+                            icon: const Icon(Icons.add_shopping_cart_rounded),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CatalogResultsTabView extends StatefulWidget {
   final String categoryId;
   final VoidCallback onClear;
@@ -991,109 +1159,16 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     ProviderDirectoryRecord provider,
     List<DughryCatalogProduct> items,
   ) async {
-    // Refresh the public menu at the moment the customer opens a restaurant.
-    // This avoids showing a stale/empty list from the first screen load.
-    try {
-      await DughryPortalStore.refreshPublicDirectory();
-      await DughryAppStateStore.refreshProviderCatalog();
-    } catch (_) {
-      // Keep already loaded products available if the network refresh fails.
-    }
-    if (!context.mounted) return;
-    final currentItems = DughryAppStateStore.catalogProducts
-        .where((product) =>
-            product.providerId == provider.id &&
-            product.categoryId == widget.categoryId)
-        .toList();
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: DughryColors.royalNavyCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
-                  Expanded(child: Text(provider.fullName, style: const TextStyle(color: DughryColors.goldBright, fontSize: 18, fontWeight: FontWeight.w900))),
-                  IconButton(onPressed: () => Navigator.pop(sheetContext), icon: const Icon(Icons.close_rounded, color: DughryColors.textLight)),
-                ]),
-                Text(provider.primaryDetail, style: const TextStyle(color: DughryColors.textSecondary)),
-                const SizedBox(height: 12),
-                if (currentItems.isEmpty)
-                  const Expanded(child: Center(child: Text(
-                    'التاجر لم ينشر منتجات هذا القسم بأسعارها بعد. ستظهر القائمة هنا فور اعتماد الأصناف.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: DughryColors.textLight, height: 1.6),
-                  )))
-                else
-                  Expanded(
-                    child: ListView.separated(
-                      itemCount: currentItems.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        final product = currentItems[index];
-                        return Container(
-                          padding: const EdgeInsets.all(11),
-                          decoration: BoxDecoration(color: DughryColors.royalNavyDeep, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
-                          child: Row(children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: SizedBox(
-                                width: 66,
-                                height: 66,
-                                child: product.imageUrl == null || product.imageUrl!.isEmpty
-                                    ? const ColoredBox(
-                                        color: DughryColors.royalNavySurface,
-                                        child: Icon(Icons.shopping_bag_rounded, color: DughryColors.goldBright, size: 30),
-                                      )
-                                    : Image.network(
-                                        product.imageUrl!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) => const ColoredBox(
-                                          color: DughryColors.royalNavySurface,
-                                          child: Icon(Icons.broken_image_outlined, color: DughryColors.goldBright),
-                                        ),
-                                      ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(product.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
-                              if (product.description.isNotEmpty) ...[
-                                const SizedBox(height: 3),
-                                Text(product.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                              ],
-                              const SizedBox(height: 4),
-                              Text('${product.price.toStringAsFixed(2)} ج.م ${product.unitLabel}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
-                            ])),
-                            const SizedBox(width: 8),
-                            FilledButton.icon(
-                              onPressed: () {
-                                widget.onAddToCart(product);
-                                Navigator.pop(sheetContext);
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تمت إضافة ${product.nameAr} إلى السلة.')));
-                              },
-                              icon: const Icon(Icons.add_shopping_cart_rounded, size: 17),
-                              label: const Text('أضف للسلة'),
-                            ),
-                          ]),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _ProviderCatalogPage(
+          provider: provider,
+          categoryId: widget.categoryId,
+          onAddToCart: widget.onAddToCart,
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
   @override
@@ -1166,7 +1241,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         ]),
       ),
       if (providers.isNotEmpty) ...[
-        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('المطاعم ومقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('التجار ومقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
           shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: providers.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, childAspectRatio: 0.64),
@@ -1181,7 +1256,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
               child: InkWell(
                 onTap: () async {
                   if (provider.role == UserRoleType.merchant) {
-                    await _openProviderMenu(context, provider, providerProducts);
+                    await _openProviderMenu(context, provider);
                     if (mounted) setState(() {});
                   } else {
                     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
@@ -1241,7 +1316,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           },
         ),
       ],
-      if (products.isNotEmpty) GridView.builder(
+      if (false && products.isNotEmpty) GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: products.length,
