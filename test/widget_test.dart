@@ -3,6 +3,7 @@ import 'package:dughry/main.dart';
 
 void main() {
   testWidgets('DUGHRY opens the customer dashboard in Arabic', (tester) async {
+    addTearDown(() => dughryAdminSupabase.auth.stopAutoRefresh());
     await tester.pumpWidget(const DughryApp());
     await tester.pumpAndSettle();
 
