@@ -2659,6 +2659,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           if (_formRole == UserRoleType.merchant &&
               dughrySupabase.auth.currentUser != null)
             const _MerchantOrdersPanel(),
+          if (_formRole == UserRoleType.merchant &&
+              dughrySupabase.auth.currentUser != null)
+            const _MerchantCatalogPanel(),
           if (_formRole == UserRoleType.customer)
             CustomerAccountPanel(onChanged: widget.onRefresh)
           else
@@ -2913,6 +2916,128 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   }
 }
 
+class _MerchantCatalogPanel extends StatefulWidget {
+  const _MerchantCatalogPanel();
+  @override
+  State<_MerchantCatalogPanel> createState() => _MerchantCatalogPanelState();
+}
+
+class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
+  String? _providerId;
+  String _categoryKey = 'merchant_other';
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _items = [];
+
+  @override
+  void initState() { super.initState(); _refresh(); }
+
+  Future<void> _refresh() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) { if (mounted) setState(() { _loading = false; _providerId = null; }); return; }
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final request = await dughrySupabase.from('registration_requests')
+          .select('id').eq('user_id', user.id).eq('role', 'merchant')
+          .eq('status', 'active').limit(1).maybeSingle();
+      if (request == null) {
+        if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
+        return;
+      }
+      final providerId = request['id'] as String;
+      final directory = await dughrySupabase.from('provider_directory')
+          .select('category_key').eq('provider_id', providerId).maybeSingle();
+      final rows = await dughrySupabase.from('provider_catalog_items')
+          .select('id,name,price,unit_label,status,description')
+          .eq('provider_id', providerId).order('created_at', ascending: false);
+      if (mounted) setState(() {
+        _providerId = providerId;
+        _categoryKey = directory?['category_key'] as String? ?? 'merchant_other';
+        _items = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() { _loading = false; _error = 'تعذر تحميل قائمة منتجاتك: $error'; });
+    }
+  }
+
+  Future<void> _addItem() async {
+    final name = TextEditingController();
+    final price = TextEditingController();
+    final unit = TextEditingController(text: 'لكل قطعة');
+    final description = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('إضافة صنف جديد', style: TextStyle(color: DughryColors.goldBright)),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف')) ,
+          TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر بالجنيه')) ,
+          TextField(controller: unit, decoration: const InputDecoration(labelText: 'وحدة البيع')) ,
+          TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف مختصر (اختياري)')) ,
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            final parsed = double.tryParse(price.text.trim().replaceAll(',', '.'));
+            if (name.text.trim().isEmpty || parsed == null || parsed <= 0) return;
+            Navigator.pop(dialogContext, true);
+          }, child: const Text('حفظ الصنف')),
+        ],
+      ),
+    );
+    if (saved == true && _providerId != null) {
+      final parsed = double.parse(price.text.trim().replaceAll(',', '.'));
+      try {
+        await dughrySupabase.from('provider_catalog_items').insert({
+          'provider_id': _providerId,
+          'name': name.text.trim(),
+          'description': description.text.trim(),
+          'category_key': _categoryKey,
+          'price': parsed,
+          'unit_label': unit.text.trim().isEmpty ? 'لكل قطعة' : unit.text.trim(),
+          'status': 'active',
+        });
+        await _refresh();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نشر الصنف بسعره في دوجري.')));
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الصنف: $error')));
+      }
+    }
+    name.dispose(); price.dispose(); unit.dispose(); description.dispose();
+  }
+
+  Future<void> _deleteItem(String id) async {
+    try {
+      await dughrySupabase.from('provider_catalog_items').delete().eq('id', id).eq('provider_id', _providerId!);
+      await _refresh();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حذف الصنف: $error')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
+    if (_error != null) return Card(child: ListTile(title: const Text('قائمة منتجات متجرك'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
+    if (_providerId == null) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('إدارة قائمة الأصناف ستظهر بعد اعتماد حساب التاجر من الإدارة.', style: TextStyle(color: DughryColors.textLight))));
+    return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('قائمة منتجات وأسعار متجرك', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
+        IconButton(onPressed: _addItem, icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright), tooltip: 'إضافة صنف'),
+      ]),
+      if (_items.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول صنف وسعره حتى يظهر للعملاء في القسم.', style: TextStyle(color: DughryColors.textSecondary)))
+      else ..._items.map((item) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(item['name'] as String? ?? 'صنف', style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
+        subtitle: Text('${(item['price'] as num).toStringAsFixed(2)} ج.م • ${item['unit_label'] ?? 'لكل قطعة'} • ${item['status']}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+        trailing: IconButton(onPressed: () => _deleteItem(item['id'] as String), icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed)),
+      )),
+    ])));
+  }
+}
 class _AdminPreviewPanel extends StatefulWidget {
   final VoidCallback onLogout;
   const _AdminPreviewPanel({required this.onLogout});
