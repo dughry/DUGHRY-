@@ -386,6 +386,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
   final _workplace = TextEditingController();
   XFile? _pickedSignupPhoto;
   bool _busy = false;
+  bool _googleBusy = false;
   bool _uploadingPhoto = false;
 
   @override
@@ -457,6 +458,26 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() => _googleBusy = true);
+    try {
+      await DughryCustomerAuthStore.signInWithGoogle();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('جارٍ فتح تسجيل الدخول الآمن من Google...'),
+        ));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('تعذر بدء تسجيل الدخول باستخدام Google: $error'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
     }
   }
 
@@ -721,6 +742,21 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               'لا بريد إلكتروني، لا كلمة مرور، ولا رسائل تحقق. اكتب اسمك ورقمًا للتواصل عند الطلب فقط.',
               style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
             ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: (_busy || _googleBusy) ? null : _signInWithGoogle,
+              icon: _googleBusy
+                  ? const SizedBox(width: 18, height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('G', style: TextStyle(
+                      color: Color(0xFF4285F4), fontSize: 18,
+                      fontWeight: FontWeight.w900)),
+              label: Text(_googleBusy ? 'جارٍ الاتصال بـ Google...' : 'المتابعة باستخدام Google'),
+            ),
+            const SizedBox(height: 6),
+            const Text('اختياري — تقدر تكمل التسجيل العادي بدون بريد إلكتروني.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
             const SizedBox(height: 14),
             Center(
               child: InkWell(
