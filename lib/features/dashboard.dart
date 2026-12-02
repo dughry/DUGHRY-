@@ -1166,7 +1166,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         ]),
       ),
       if (providers.isNotEmpty) ...[
-        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('المطاعم ومقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('التجار ومقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
           shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: providers.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, childAspectRatio: 0.64),
@@ -1241,7 +1241,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           },
         ),
       ],
-      if (products.isNotEmpty) GridView.builder(
+      if (false && products.isNotEmpty) GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: products.length,
