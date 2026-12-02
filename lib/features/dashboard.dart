@@ -2094,6 +2094,7 @@ class _OrdersTabView extends StatefulWidget {
 class _OrdersTabViewState extends State<_OrdersTabView> {
   bool _loading = false;
   String? _error;
+  Set<String> _reviewedOrderIds = {};
 
   @override
   void initState() {
@@ -2106,6 +2107,16 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
     setState(() { _loading = true; _error = null; });
     try {
       await DughryAppStateStore.refreshCustomerOrders();
+      final userId = DughryCustomerAuthStore.userId;
+      if (userId != null) {
+        final reviews = await dughrySupabase
+            .from('customer_order_reviews')
+            .select('order_id')
+            .eq('customer_user_id', userId);
+        _reviewedOrderIds = (reviews as List)
+            .map((row) => (row as Map)['order_id'] as String)
+            .toSet();
+      }
     } catch (error) {
       _error = 'تعذر تحميل طلباتك من الخادم: $error';
     } finally {
@@ -2130,6 +2141,55 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
           SnackBar(content: Text('تعذر تأكيد الاستلام: $error')),
         );
       }
+    }
+  }
+
+  Future<void> _submitReview(DughryOrderRecord order) async {
+    var rating = 5;
+    final comment = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: DughryColors.royalNavyCard,
+          title: const Text('قيّم تجربتك مع التاجر', style: TextStyle(color: DughryColors.goldBright)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<int>(
+              initialValue: rating,
+              decoration: const InputDecoration(labelText: 'التقييم'),
+              items: List.generate(5, (index) => DropdownMenuItem(value: index + 1, child: Text('${index + 1} نجوم'))),
+              onChanged: (value) { if (value != null) setDialogState(() => rating = value); },
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: comment,
+              maxLines: 3,
+              maxLength: 1000,
+              decoration: const InputDecoration(labelText: 'اكتب رأيك (اختياري)', border: OutlineInputBorder()),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إرسال التقييم')),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true) { comment.dispose(); return; }
+    try {
+      await dughrySupabase.rpc('submit_customer_order_review', params: {
+        'p_order_id': order.orderId,
+        'p_rating': rating,
+        'p_review_text': comment.text.trim(),
+      });
+      if (mounted) {
+        setState(() => _reviewedOrderIds.add(order.orderId));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شكرًا لك، تم حفظ تقييمك.')));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ التقييم: $error')));
+    } finally {
+      comment.dispose();
     }
   }
 
@@ -2344,6 +2404,18 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                     Text('تم تأكيد استلامك للطلب', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w700)),
                   ],
                 ),
+                const SizedBox(height: 5),
+                Text(o.paymentStatus == 'confirmed' ? 'الدفع: تم تأكيد الدفع عند الاستلام نقدًا' : 'الدفع: لم يتم تأكيد الدفع',
+                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                if (!_reviewedOrderIds.contains(o.orderId)) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                    onPressed: () => _submitReview(o),
+                    icon: const Icon(Icons.star_rate_rounded),
+                    label: const Text('قيّم التاجر والطلب'),
+                  )),
+                ] else
+                  const Padding(padding: EdgeInsets.only(top: 7), child: Text('شكرًا لك، تم تسجيل تقييمك.', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w700))),
               ],
             ],
           ),
@@ -2815,6 +2887,8 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                     Text('العميل: ${order.customerFullName} • ${order.customerPhone}',
                       style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                     Text('العنوان: ${order.governorateAr} - ${order.addressText}',
+                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    Text(order.paymentStatus == 'confirmed' ? 'الدفع: تم تأكيد الدفع نقدًا عند الاستلام' : 'الدفع: نقدًا عند الاستلام - بانتظار التأكيد',
                       style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                     const SizedBox(height: 7),
                     Row(
