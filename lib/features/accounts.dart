@@ -414,6 +414,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _addressCtrl = TextEditingController();
   final _activityOrSpecCtrl = TextEditingController();
   final _secondaryCtrl = TextEditingController();
+  final _providerEmailCtrl = TextEditingController();
+  final _providerPasswordCtrl = TextEditingController();
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
   String _selectedCenter = '';
@@ -474,6 +476,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     _addressCtrl.dispose();
     _activityOrSpecCtrl.dispose();
     _secondaryCtrl.dispose();
+    _providerEmailCtrl.dispose();
+    _providerPasswordCtrl.dispose();
     super.dispose();
   }
 
@@ -556,36 +560,50 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       if (widget.role == UserRoleType.admin) {
         throw StateError('لا يمكن إنشاء حساب إدارة من شاشة تسجيل المستخدمين.');
       }
-      await DughryCustomerAuthStore.createOrUpdateAccount(
-        fullName: record.fullName,
-        phone: record.phone,
-        governorate: record.governorateAr,
-        center: _selectedCenter,
-        country: 'مصر',
-        workplace: _addressCtrl.text.trim(),
-      );
-      if (_profileImage != null) {
-        try {
-          await DughryCustomerAuthStore.saveProfileImage(XFile(_profileImage!.path));
-        } catch (_) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('تم حفظ بيانات الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقًا.'),
-          ));
+      if (isCustomer) {
+        await DughryCustomerAuthStore.createOrUpdateAccount(
+          fullName: record.fullName,
+          phone: record.phone,
+          governorate: record.governorateAr,
+          center: _selectedCenter,
+          country: 'مصر',
+          workplace: _addressCtrl.text.trim(),
+        );
+        if (_profileImage != null) {
+          try {
+            await DughryCustomerAuthStore.saveProfileImage(XFile(_profileImage!.path));
+          } catch (_) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('تم حفظ بيانات الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقًا.'),
+            ));
+          }
         }
-      }
-      if (!isCustomer) {
-        final providerUser = dughrySupabase.auth.currentUser;
-        if (providerUser == null) throw StateError('تعذر إنشاء هوية الحساب على الخادم.');
-        final existingApplication = await dughrySupabase
-            .from('registration_requests')
-            .select('id')
-            .eq('user_id', providerUser.id)
-            .maybeSingle();
-        if (existingApplication != null) {
-          throw StateError('يوجد طلب تسجيل محفوظ لهذا الحساب بالفعل.');
+      } else {
+        final email = _providerEmailCtrl.text.trim();
+        final password = _providerPasswordCtrl.text;
+        final existingUser = dughrySupabase.auth.currentUser;
+        if (existingUser != null && existingUser.userMetadata?['provider_role'] != null) {
+          throw StateError('سجّل الخروج من الحساب الحالي قبل إنشاء حساب مقدم خدمة جديد.');
         }
+        final response = await dughrySupabase.auth.signUp(
+          email: email,
+          password: password,
+          data: {
+            'provider_role': widget.role.name,
+            'full_name': record.fullName,
+            'phone': record.phone,
+            'governorate_ar': record.governorateAr,
+            'center_ar': _selectedCenter,
+          },
+        );
+        if (response.user == null) {
+          throw StateError('تعذر إنشاء حساب مقدم الخدمة. راجع البريد وكلمة المرور.');
+        }
+        if (response.session == null) {
+          throw StateError('تأكيد البريد الإلكتروني ما زال مفعّلًا على الخادم. أوقف تأكيد البريد مؤقتًا حتى يعمل التسجيل دون رسالة Gmail.');
+        }
+        await DughryPortalStore.addRequest(record);
       }
-      await DughryPortalStore.addRequest(record);
     } catch (error) {
       if (!mounted) return;
       final message = error.toString().replaceFirst('Exception: ', '');
@@ -657,9 +675,26 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           ),
           if (widget.role != UserRoleType.customer && widget.role != UserRoleType.admin) ...[
             const SizedBox(height: 8),
+            TextFormField(
+              controller: _providerEmailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              textDirection: TextDirection.ltr,
+              decoration: const InputDecoration(labelText: 'البريد الإلكتروني لمقدم الخدمة'),
+              validator: (value) => value == null || !value.trim().contains('@')
+                  ? 'أدخل بريدًا إلكترونيًا صحيحًا' : null,
+            ),
+            const SizedBox(height: 9),
+            TextFormField(
+              controller: _providerPasswordCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'كلمة المرور (8 أحرف على الأقل)'),
+              validator: (value) => value == null || value.length < 8
+                  ? 'كلمة المرور يجب ألا تقل عن 8 أحرف' : null,
+            ),
+            const SizedBox(height: 5),
             const Text(
-              'لا تحتاج إلى بريد إلكتروني أو كلمة مرور. بياناتك تُحفظ مباشرة على خادم دوجري.',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              'لن نطلب رسالة تأكيد Gmail؛ يلزم فقط أن يكون تأكيد البريد متوقفًا في إعدادات الخادم.',
+              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10),
             ),
           ],
           if (widget.role != UserRoleType.admin) ...[
