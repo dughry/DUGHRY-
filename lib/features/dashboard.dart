@@ -2304,6 +2304,75 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
       );
     }
 
+    // An admin identity must never be treated as a customer/provider identity.
+    // Offer an explicit, safe switch instead of showing a misleading signup
+    // form that fails later with an admin-code message.
+    final currentUser = dughrySupabase.auth.currentUser;
+    final adminSession = currentUser?.appMetadata['role'] == 'admin';
+    if (adminSession) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: DughryColors.royalNavyCard,
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.admin_panel_settings_rounded,
+                      color: DughryColors.goldBright, size: 42),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'جلسة الإدارة مفتوحة حاليًا',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: DughryColors.silverBright,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'لا يمكن استخدام حساب الإدارة كحساب عميل أو مقدم خدمة. '
+                    'للانتقال إلى حسابك الشخصي، اضغط تبديل الحساب ثم أنشئ حسابك أو سجّل الدخول.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: DughryColors.textSecondary, height: 1.5),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'تبديل الحساب لا يحذف السلة المحلية أو الطلبات المحفوظة على الجهاز.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      try {
+                        await DughryPortalStore.signOutAdmin();
+                        if (!mounted) return;
+                        widget.onRoleChanged(UserRoleType.customer);
+                        setState(() => _formRole = UserRoleType.customer);
+                        widget.onRefresh();
+                      } catch (error) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('تعذر تبديل الحساب: $error')),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.switch_account_rounded),
+                    label: const Text('تبديل إلى حساب المستخدم'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
