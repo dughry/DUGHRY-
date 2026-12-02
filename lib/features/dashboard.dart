@@ -1079,9 +1079,18 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     );
     final products = DughryAppStateStore.catalogProducts.where((p) =>
       p.categoryId == widget.categoryId && p.governorateAr == gov.nameAr).toList();
+    // A merchant belongs in a category when either the public directory
+    // classifies it there OR it has active catalog items in that category.
+    // The catalog is the source of truth for what customers can actually buy.
+    final categoryProductProviderIds = products
+        .map((product) => product.providerId)
+        .whereType<String>()
+        .toSet();
     final providers = DughryPortalStore.publicProviders.where((provider) =>
-      provider.categoryKey == widget.categoryId &&
-      provider.governorateAr == gov.nameAr).toList();
+      provider.governorateAr == gov.nameAr &&
+      (provider.categoryKey == widget.categoryId ||
+       (provider.role == UserRoleType.merchant &&
+        categoryProductProviderIds.contains(provider.id)))).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         IconButton(onPressed: widget.onClear, icon: const Icon(Icons.arrow_forward_rounded, color: DughryColors.goldBright)),
@@ -1160,9 +1169,20 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                             if (mounted) setState(() {});
                           },
                           icon: const Icon(Icons.shopping_cart_checkout_rounded, size: 15),
-                          label: const Text('افتح المطعم واشترِ', maxLines: 1,
+                          label: Text(
+                            widget.categoryId == 'restaurants'
+                                ? 'عرض المنيو والشراء'
+                                : widget.categoryId == 'hotels'
+                                    ? 'عرض الخدمات والحجز'
+                                    : widget.categoryId == 'transport'
+                                        ? 'عرض الخدمة'
+                                        : widget.categoryId == 'open_market'
+                                            ? 'عرض المنتج'
+                                            : 'عرض المنتجات',
+                            maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+                          ),
                         ),
                       ),
                     ],
