@@ -26,6 +26,7 @@ class DughryCatalogProduct {
   final String unitLabel;
   final IconData icon;
   final String badge;
+  final String? providerId;
 
   const DughryCatalogProduct({
     required this.id,
@@ -37,6 +38,7 @@ class DughryCatalogProduct {
     required this.unitLabel,
     required this.icon,
     required this.badge,
+    this.providerId,
   });
 }
 
@@ -278,10 +280,51 @@ class DughryAppStateStore {
 
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
+  static final List<DughryCatalogProduct> providerCatalogProducts = [];
+  static List<DughryCatalogProduct> get catalogProducts => [
+    ...providerCatalogProducts,
+    ...sampleProducts,
+  ];
+
+  static Future<void> refreshProviderCatalog() async {
+    final rows = await dughrySupabase
+        .from('provider_catalog_items')
+        .select('id,provider_id,name,category_key,price,unit_label')
+        .eq('status', 'active')
+        .order('created_at', ascending: false);
+    final providers = {for (final p in DughryPortalStore.publicProviders) p.id: p};
+    final loaded = <DughryCatalogProduct>[];
+    for (final raw in rows as List) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final providerId = row['provider_id'] as String;
+      final provider = providers[providerId];
+      if (provider == null || provider.role != UserRoleType.merchant) continue;
+      final categoryId = row['category_key'] as String? ?? '';
+      final category = categories.firstWhere(
+        (item) => item.id == categoryId,
+        orElse: () => categories.first,
+      );
+      loaded.add(DughryCatalogProduct(
+        id: row['id'] as String,
+        nameAr: row['name'] as String? ?? 'منتج',
+        categoryId: categoryId,
+        categoryTitleAr: category.titleAr,
+        governorateAr: provider.governorateAr,
+        price: (row['price'] as num).toDouble(),
+        unitLabel: row['unit_label'] as String? ?? 'لكل قطعة',
+        icon: category.icon,
+        badge: 'من تاجر معتمد',
+        providerId: providerId,
+      ));
+    }
+    providerCatalogProducts
+      ..clear()
+      ..addAll(loaded);
+  }
 
   static Future<void> restoreCommerceState() async {
     final prefs = await SharedPreferences.getInstance();
-    final productById = {for (final product in sampleProducts) product.id: product};
+    final productById = {for (final product in catalogProducts) product.id: product};
     try {
       final savedCart = jsonDecode(prefs.getString('cart_items_v1') ?? '[]') as List<dynamic>;
       cartItems
@@ -363,6 +406,7 @@ class DughryAppStateStore {
           'governorateAr': entry.product.governorateAr,
           'unitLabel': entry.product.unitLabel,
           'badge': entry.product.badge,
+          'providerId': entry.product.providerId,
         },
       }, onConflict: 'user_id,product_id');
     }
@@ -388,7 +432,7 @@ class DughryAppStateStore {
         .select()
         .eq('user_id', userId)
         .order('created_at');
-    final productById = {for (final product in sampleProducts) product.id: product};
+    final productById = {for (final product in catalogProducts) product.id: product};
     cartItems.clear();
     for (final raw in rows as List) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -404,6 +448,7 @@ class DughryAppStateStore {
         unitLabel: snapshot['unitLabel'] as String? ?? 'للقطعة',
         icon: Icons.shopping_bag_rounded,
         badge: snapshot['badge'] as String? ?? 'محفوظ',
+        providerId: snapshot['providerId'] as String?,
       );
       cartItems.add(DughryCartEntry(
         product: product,
@@ -633,77 +678,104 @@ class DughryAppStateStore {
     }
   }
 
-  static Future<DughryOrderRecord?> checkoutCart(String locationLabel) async {
+  static Future<List<DughryOrderRecord>?> checkoutCart(String locationLabel) async {
     if (_checkoutInProgress) return null;
     _checkoutInProgress = true;
     try {
-    if (cartItems.isEmpty) return null;
-    if (!DughryLocationStore.isCurrentAreaAvailable) return null;
-    final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
-    if (cartItems.any((entry) => entry.product.governorateAr != selectedGovernorate)) {
-      return null;
-    }
-    if (submitOrderOverride == null && !DughryCustomerAuthStore.isSignedIn) {
-      throw StateError('أنشئ حساب عميل أو سجل الدخول أولاً لحفظ الطلب باسمك.');
-    }
-    final amount = cartSubtotal;
-    final count = totalCartCount;
-    final orderId = 'ORD-${DateTime.now().microsecondsSinceEpoch}';
-    final createdAt = DateTime.now();
-    final summaryText = 'طلب يحتوي على $count عنصر من دوجري';
-    final latitude = DughryLocationStore.currentLatitude;
-    final longitude = DughryLocationStore.currentLongitude;
-    final itemsPayload = cartItems.map((entry) => {
-      'product_id': entry.product.id,
-      'product_name': entry.product.nameAr,
-      'category_id': entry.product.categoryId,
-      'unit_price': entry.product.price,
-      'quantity': entry.quantity,
-    }).toList();
+      if (cartItems.isEmpty) return null;
+      if (!DughryLocationStore.isCurrentAreaAvailable) return null;
+      final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
+      if (cartItems.any((entry) => entry.product.governorateAr != selectedGovernorate)) return null;
+      if (submitOrderOverride == null && !DughryCustomerAuthStore.isSignedIn) {
+        throw StateError('أنشئ حساب عميل أو سجل الدخول أولاً لحفظ الطلب باسمك.');
+      }
 
-    final testSubmitter = submitOrderOverride;
-    if (testSubmitter != null) {
-      await testSubmitter({
-        'order_id': orderId,
-        'governorate_ar': locationLabel,
-        'summary_text': summaryText,
-        'total_amount': amount,
-        'items': itemsPayload,
-      });
-    } else {
-      await dughrySupabase.rpc('create_customer_order', params: {
-        'p_order_id': orderId,
-        'p_governorate_ar': selectedGovernorate,
-        'p_summary_text': summaryText,
-        'p_total_amount': amount,
-        'p_latitude': latitude,
-        'p_longitude': longitude,
-        'p_address_text': locationLabel,
-        'p_items': itemsPayload,
-      });
-    }
+      final orderPrefix = 'ORD-${DateTime.now().microsecondsSinceEpoch}';
+      final createdAt = DateTime.now();
+      final count = totalCartCount;
+      final latitude = DughryLocationStore.currentLatitude;
+      final longitude = DughryLocationStore.currentLongitude;
+      final itemsPayload = cartItems.map((entry) {
+        final product = entry.product;
+        if (product.providerId == null) {
+          throw StateError('هذا الصنف تجريبي أو غير مرتبط بتاجر معتمد، لذلك لا يمكن إرسال طلب حقيقي عليه.');
+        }
+        return {
+          'product_id': product.id,
+          'quantity': entry.quantity,
+        };
+      }).toList();
 
-    final record = DughryOrderRecord(
-      orderId: orderId,
-      createdAt: createdAt,
-      governorateAr: selectedGovernorate,
-      summaryText: summaryText,
-      totalAmount: amount,
-      statusText: 'بانتظار الاستلام',
-      latitude: latitude,
-      longitude: longitude,
-      customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
-      customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
-      addressText: locationLabel,
-      itemsSummary: cartItems.map((entry) =>
-        '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)'
-      ).join('، '),
-    );
-    orders.insert(0, record);
-    cartItems.clear();
-    await _persistCart();
-    await _persistOrders();
-    return record;
+      final testSubmitter = submitOrderOverride;
+      final createdRecords = <DughryOrderRecord>[];
+      if (testSubmitter != null) {
+        final orderId = orderPrefix;
+        await testSubmitter({
+          'order_id': orderId,
+          'governorate_ar': locationLabel,
+          'summary_text': 'طلب يحتوي على $count عنصر من دوجري',
+          'total_amount': cartSubtotal,
+          'items': cartItems.map((entry) => {
+            'product_id': entry.product.id,
+            'product_name': entry.product.nameAr,
+            'category_id': entry.product.categoryId,
+            'unit_price': entry.product.price,
+            'quantity': entry.quantity,
+          }).toList(),
+        });
+        createdRecords.add(DughryOrderRecord(
+          orderId: orderId,
+          createdAt: createdAt,
+          governorateAr: selectedGovernorate,
+          summaryText: 'طلب يحتوي على $count عنصر من دوجري',
+          totalAmount: cartSubtotal,
+          statusText: 'بانتظار الاستلام',
+          latitude: latitude,
+          longitude: longitude,
+          customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
+          customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
+          addressText: locationLabel,
+          itemsSummary: cartItems.map((entry) => '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)').join('، '),
+        ));
+      } else {
+        final response = await dughrySupabase.rpc('create_customer_orders_for_providers', params: {
+          'p_order_id_prefix': orderPrefix,
+          'p_governorate_ar': selectedGovernorate,
+          'p_latitude': latitude,
+          'p_longitude': longitude,
+          'p_address_text': locationLabel,
+          'p_items': itemsPayload,
+        });
+        final result = Map<String, dynamic>.from(response as Map);
+        final remoteOrders = (result['orders'] as List? ?? const []);
+        if (remoteOrders.isEmpty) throw StateError('لم ينشئ الخادم أي طلب.');
+        for (final raw in remoteOrders) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          final providerId = row['provider_id'] as String;
+          final providerItems = cartItems.where((entry) => entry.product.providerId == providerId).toList();
+          final total = (row['total_amount'] as num).toDouble();
+          createdRecords.add(DughryOrderRecord(
+            orderId: row['order_id'] as String,
+            createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? createdAt,
+            governorateAr: selectedGovernorate,
+            summaryText: 'طلب من تاجر دوجري',
+            totalAmount: total,
+            statusText: 'بانتظار الاستلام',
+            latitude: latitude,
+            longitude: longitude,
+            customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
+            customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
+            addressText: locationLabel,
+            itemsSummary: providerItems.map((entry) => '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)').join('، '),
+          ));
+        }
+      }
+
+      orders.insertAll(0, createdRecords);
+      cartItems.clear();
+      await _persistCart();
+      await _persistOrders();
+      return createdRecords;
     } finally {
       _checkoutInProgress = false;
     }
