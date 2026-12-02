@@ -2385,6 +2385,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             },
           ),
           const SizedBox(height: 12),
+          if (_formRole == UserRoleType.merchant &&
+              dughrySupabase.auth.currentUser != null)
+            const _MerchantOrdersPanel(),
           if (_formRole == UserRoleType.customer)
             CustomerAccountPanel(onChanged: widget.onRefresh)
           else
@@ -2397,6 +2400,242 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             ),
         ],
       ],
+    );
+  }
+}
+
+class _MerchantOrdersPanel extends StatefulWidget {
+  const _MerchantOrdersPanel();
+
+  @override
+  State<_MerchantOrdersPanel> createState() => _MerchantOrdersPanelState();
+}
+
+class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
+  String? _providerId;
+  bool _loading = true;
+  String? _error;
+  List<DughryOrderRecord> _orders = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() { _loading = false; _providerId = null; _orders = []; });
+      return;
+    }
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final request = await dughrySupabase
+          .from('registration_requests')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('role', 'merchant')
+          .eq('status', 'active')
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (request == null) {
+        if (mounted) setState(() { _providerId = null; _orders = []; _loading = false; });
+        return;
+      }
+      final providerId = request['id'] as String;
+      final rows = await dughrySupabase
+          .from('customer_orders')
+          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
+          .eq('assigned_provider_id', providerId)
+          .order('created_at', ascending: false)
+          .limit(100);
+      final orders = (rows as List)
+          .map((raw) => DughryAppStateStore._orderFromRemote(
+                Map<String, dynamic>.from(raw as Map),
+              ))
+          .toList();
+      if (mounted) setState(() {
+        _providerId = providerId;
+        _orders = orders;
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'تعذر تحميل طلبات المتجر: $error';
+      });
+    }
+  }
+
+  Future<void> _act(DughryOrderRecord order, String action) async {
+    try {
+      await dughrySupabase.rpc('update_merchant_order_status', params: {
+        'p_order_id': order.orderId,
+        'p_action': action,
+      });
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تحديث حالة الطلب وإبلاغ العميل.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحديث الطلب: $error')),
+        );
+      }
+    }
+  }
+
+  List<Widget> _actions(DughryOrderRecord order) {
+    if (order.statusText == 'ملغي' || order.statusText == 'مكتمل') return [];
+    if (order.adminApprovalStatus != 'approved' &&
+        order.statusText == 'بانتظار الاستلام') {
+      return [
+        OutlinedButton(
+          onPressed: () => _act(order, 'accept'),
+          child: const Text('قبول الطلب'),
+        ),
+        TextButton(
+          onPressed: () => _act(order, 'reject'),
+          child: const Text('اعتذار عن الطلب'),
+        ),
+      ];
+    }
+    if (order.preparationStatus == 'not_started' &&
+        order.statusText == 'تم الاستلام') {
+      return [FilledButton(
+        onPressed: () => _act(order, 'preparing'),
+        child: const Text('بدء التجهيز'),
+      )];
+    }
+    if (order.preparationStatus == 'preparing') {
+      return [FilledButton(
+        onPressed: () => _act(order, 'ready'),
+        child: const Text('الطلب جاهز'),
+      )];
+    }
+    if (order.preparationStatus == 'ready' &&
+        order.deliveryStatus == 'not_started') {
+      return [FilledButton(
+        onPressed: () => _act(order, 'out_for_delivery'),
+        child: const Text('خرج للتوصيل'),
+      )];
+    }
+    if (order.deliveryStatus == 'out_for_delivery') {
+      return [FilledButton(
+        onPressed: () => _act(order, 'delivered'),
+        child: const Text('تأكيد التسليم'),
+      )];
+    }
+    return [];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(18),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+    if (_error != null) {
+      return Card(
+        child: ListTile(
+          title: const Text('طلبات متجرك'),
+          subtitle: Text(_error!),
+          trailing: IconButton(
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ),
+      );
+    }
+    if (_providerId == null) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(14),
+          child: Text(
+            'طلبات المتجر ستظهر هنا بعد اعتماد حساب التاجر من الإدارة.',
+            style: TextStyle(color: DughryColors.textLight),
+          ),
+        ),
+      );
+    }
+    return Card(
+      color: DughryColors.royalNavyCard,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('طلبات متجرك',
+                    style: TextStyle(color: DughryColors.goldBright,
+                      fontWeight: FontWeight.w900, fontSize: 16)),
+                ),
+                IconButton(
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                  tooltip: 'تحديث الطلبات',
+                ),
+              ],
+            ),
+            if (_orders.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: Text('لا توجد طلبات جديدة حتى الآن.',
+                  style: TextStyle(color: DughryColors.textSecondary)),
+              )
+            else
+              ..._orders.map((order) => Container(
+                margin: const EdgeInsets.only(top: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: DughryColors.royalNavyDeep,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: DughryColors.borderSubtle),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('طلب ${order.orderId}',
+                      style: const TextStyle(color: DughryColors.silverBright,
+                        fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 6),
+                    Text(order.itemsSummary.isEmpty ? order.summaryText : order.itemsSummary,
+                      style: const TextStyle(color: DughryColors.textLight, height: 1.5)),
+                    const SizedBox(height: 5),
+                    Text('العميل: ${order.customerFullName} • ${order.customerPhone}',
+                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    Text('العنوان: ${order.governorateAr} - ${order.addressText}',
+                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        Expanded(child: Text(order.statusText,
+                          style: const TextStyle(color: DughryColors.goldBright,
+                            fontWeight: FontWeight.w800))),
+                        Text('${order.totalAmount.toStringAsFixed(2)} ج.م',
+                          style: const TextStyle(color: DughryColors.silverBright,
+                            fontWeight: FontWeight.w900)),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, runSpacing: 6, children: _actions(order)),
+                  ],
+                ),
+              )),
+          ],
+        ),
+      ),
     );
   }
 }
