@@ -439,7 +439,7 @@ class DughryLocationStore {
   static final Map<String, bool> centerAvailabilityOverrides = {};
 
   static bool isCenterAvailable(String governorateId, String center) {
-    final key = '$governorateId::$center';
+    final key = '$governorateId::${canonicalAreaLabel(center)}';
     final saved = centerAvailabilityOverrides[key];
     if (saved != null) return saved;
     if (governorateId == 'cairo' || governorateId == 'giza') return true;
@@ -476,7 +476,7 @@ class DughryLocationStore {
   static Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
     selectedGovernorateId = prefs.getString('location_governorate') ?? selectedGovernorateId;
-    selectedCenter = prefs.getString('location_center') ?? selectedCenter;
+    selectedCenter = canonicalAreaLabel(prefs.getString('location_center') ?? selectedCenter);
     currentLatitude = prefs.getDouble('location_latitude');
     currentLongitude = prefs.getDouble('location_longitude');
     currentAddress = prefs.getString('location_address') ?? '';
@@ -497,6 +497,7 @@ class DughryLocationStore {
   static Future<void> persist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('location_governorate', selectedGovernorateId);
+    selectedCenter = canonicalAreaLabel(selectedCenter);
     await prefs.setString('location_center', selectedCenter);
     if (currentLatitude != null) await prefs.setDouble('location_latitude', currentLatitude!);
     if (currentLongitude != null) await prefs.setDouble('location_longitude', currentLongitude!);
