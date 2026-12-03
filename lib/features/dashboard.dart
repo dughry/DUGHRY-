@@ -1181,17 +1181,8 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   // Normalize Arabic location labels before matching server records. This
   // prevents invisible spaces, diacritics, and common Arabic letter variants
   // from hiding an otherwise active provider or catalog item.
-  String _normalizeAreaLabel(String value) {
-    return value
-        .replaceAll(RegExp(r'[ًٌٍَُِّْـ]'), '')
-        .replaceAll('أ', 'ا')
-        .replaceAll('إ', 'ا')
-        .replaceAll('آ', 'ا')
-        .replaceAll('ى', 'ي')
-        .replaceAll('ة', 'ه')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
-  }
+  String _normalizeAreaLabel(String value) =>
+      DughryLocationStore.normalizeAreaLabel(value);
 
   @override
   void initState() {
