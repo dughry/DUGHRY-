@@ -45,6 +45,23 @@ void main() {
     expect(provider.addressOrCenter, 'مدينة نصر');
   });
 
+  test('Nasr City administrative labels resolve to the same customer area', () {
+    final areas = DughryLocationStore.areasForGovernorate('cairo');
+    expect(areas, contains('مدينة نصر'));
+    expect(areas.where((area) =>
+        DughryLocationStore.normalizeAreaLabel(area) ==
+        DughryLocationStore.normalizeAreaLabel('مدينة نصر')), hasLength(1));
+    expect(
+      DughryLocationStore.normalizeAreaLabel('قسم أول مدينة نصر'),
+      DughryLocationStore.normalizeAreaLabel('مدينة نصر'),
+    );
+    expect(
+      DughryLocationStore.normalizeAreaLabel('قسم ثانمدينةنصر'),
+      DughryLocationStore.normalizeAreaLabel('مدينة نصر'),
+    );
+    expect(DughryLocationStore.canonicalAreaLabel('قسم أول مدينة نصر'), 'مدينة نصر');
+  });
+
   test('the location catalogue contains all 27 governorates', () {
     expect(DughryLocationStore.governorates, hasLength(27));
     expect(DughryAppStateStore.categories, hasLength(11));
