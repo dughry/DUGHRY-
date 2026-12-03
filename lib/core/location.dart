@@ -397,10 +397,9 @@ class DughryLocationStore {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final compact = cleaned.replaceAll(' ', '');
-    if (compact == 'قسماولمدينه نصر' ||
-        compact == 'قسمثانمدينه نصر' ||
-        compact == 'قسمثانمدينه نصر' ||
-        compact == 'قسمثانيمدينه نصر') {
+    if (compact == 'قسماولمدينهنصر' ||
+        compact == 'قسمثانمدينهنصر' ||
+        compact == 'قسمثانيمدينهنصر') {
       return 'مدينة نصر';
     }
     return value.replaceAll(RegExp(r'\s+'), ' ').trim();
