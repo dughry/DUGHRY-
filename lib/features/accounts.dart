@@ -327,7 +327,16 @@ class DughryPortalStore {
     if (record.role != UserRoleType.customer) {
       final providerUser = dughrySupabase.auth.currentUser;
       if (providerUser == null || providerUser.appMetadata['role'] == 'admin') {
-        throw StateError('أنشئ حساب مستخدم أولاً.');
+        throw StateError('سجّل الدخول بحسابك الشخصي باستخدام Google أولاً.');
+      }
+      final existingProvider = await dughrySupabase
+          .from('registration_requests')
+          .select('id, provider_type, status')
+          .eq('user_id', providerUser.id)
+          .inFilter('role', ['merchant', 'doctor', 'technician'])
+          .maybeSingle();
+      if (existingProvider != null) {
+        throw StateError('هذا الحساب لديه نشاط تجاري بالفعل. لا يمكن فتح نشاط ثانٍ بنفس الحساب.');
       }
       await dughrySupabase.from('registration_requests').insert({
         'id': record.id,
@@ -469,8 +478,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _addressCtrl = TextEditingController();
   final _activityOrSpecCtrl = TextEditingController();
   final _secondaryCtrl = TextEditingController();
-  final _providerEmailCtrl = TextEditingController();
-  final _providerPasswordCtrl = TextEditingController();
+  bool _googleBusy = false;
+  StreamSubscription<AuthState>? _authSubscription;
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
   String _selectedCenter = '';
@@ -499,6 +508,18 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   @override
   void initState() {
     super.initState();
+    _authSubscription = dughrySupabase.auth.onAuthStateChange.listen((state) async {
+      if (state.event == AuthChangeEvent.signedIn ||
+          state.event == AuthChangeEvent.userUpdated ||
+          state.event == AuthChangeEvent.tokenRefreshed) {
+        try {
+          await DughryCustomerAuthStore.restoreSession();
+        } catch (_) {
+          // Keep the selected provider form available while profile sync retries.
+        }
+      }
+      if (mounted) setState(() {});
+    });
     final initialGov = DughryLocationStore.governorates.firstWhere(
       (gov) => gov.nameAr == _selectedGov,
       orElse: () => DughryLocationStore.governorates.first,
@@ -521,9 +542,24 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     _addressCtrl.dispose();
     _activityOrSpecCtrl.dispose();
     _secondaryCtrl.dispose();
-    _providerEmailCtrl.dispose();
-    _providerPasswordCtrl.dispose();
+    _authSubscription?.cancel();
     super.dispose();
+  }
+
+  Future<void> _continueWithGoogle() async {
+    if (dughrySupabase.auth.currentUser != null) return;
+    setState(() => _googleBusy = true);
+    try {
+      await DughryCustomerAuthStore.signInWithGoogle();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('تعذر بدء الدخول باستخدام Google: $error'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
   }
 
   Future<void> _pickProfileImage() async {
@@ -623,29 +659,14 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           }
         }
       } else {
-        final email = _providerEmailCtrl.text.trim();
-        final password = _providerPasswordCtrl.text;
         final existingUser = dughrySupabase.auth.currentUser;
-        if (existingUser != null && existingUser.userMetadata?['provider_role'] != null) {
-          throw StateError('سجّل الخروج من الحساب الحالي قبل إنشاء حساب مقدم خدمة جديد.');
+        if (existingUser == null) {
+          throw StateError('اضغط «المتابعة باستخدام Google» أولاً، ثم ارجع لإكمال بيانات النشاط.');
         }
-        final response = await dughrySupabase.auth.signUp(
-          email: email,
-          password: password,
-          data: {
-            'provider_role': widget.role.name,
-            'full_name': record.fullName,
-            'phone': record.phone,
-            'governorate_ar': record.governorateAr,
-            'center_ar': _selectedCenter,
-          },
-        );
-        if (response.user == null) {
-          throw StateError('تعذر إنشاء حساب مقدم الخدمة. راجع البريد وكلمة المرور.');
+        if (existingUser.appMetadata['role'] == 'admin') {
+          throw StateError('استخدم حسابك الشخصي، وليس حساب الإدارة، لفتح النشاط.');
         }
-        if (response.session == null) {
-          throw StateError('تأكيد البريد الإلكتروني ما زال مفعّلًا على الخادم. أوقف تأكيد البريد مؤقتًا حتى يعمل التسجيل دون رسالة Gmail.');
-        }
+        await DughryCustomerAuthStore.restoreSession();
         await DughryPortalStore.addRequest(record);
       }
     } catch (error) {
@@ -717,28 +738,40 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
           ),
-          if (widget.role != UserRoleType.customer && widget.role != UserRoleType.admin) ...[
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _providerEmailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              textDirection: TextDirection.ltr,
-              decoration: const InputDecoration(labelText: 'البريد الإلكتروني لمقدم الخدمة'),
-              validator: (value) => value == null || !value.trim().contains('@')
-                  ? 'أدخل بريدًا إلكترونيًا صحيحًا' : null,
-            ),
-            const SizedBox(height: 9),
-            TextFormField(
-              controller: _providerPasswordCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'كلمة المرور (8 أحرف على الأقل)'),
-              validator: (value) => value == null || value.length < 8
-                  ? 'كلمة المرور يجب ألا تقل عن 8 أحرف' : null,
-            ),
-            const SizedBox(height: 5),
-            const Text(
-              'لن نطلب رسالة تأكيد Gmail؛ يلزم فقط أن يكون تأكيد البريد متوقفًا في إعدادات الخادم.',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10),
+          if (widget.role.isProvider) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: DughryColors.royalNavyCard,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: DughryColors.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('حساب Google المرتبط بدوجري',
+                      style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(
+                    dughrySupabase.auth.currentUser?.email ?? 'لم يتم تسجيل الدخول بعد',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: DughryColors.textSecondary),
+                  ),
+                  if (dughrySupabase.auth.currentUser == null) ...[
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _googleBusy ? null : _continueWithGoogle,
+                      icon: const Icon(Icons.g_mobiledata_rounded),
+                      label: Text(_googleBusy ? 'جارٍ فتح Google...' : 'المتابعة باستخدام Google'),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 6),
+                    const Text('سيُضاف النشاط إلى حساب العميل الحالي نفسه، دون إنشاء حساب جديد.',
+                        style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  ],
+                ],
+              ),
             ),
           ],
           if (widget.role != UserRoleType.admin) ...[
