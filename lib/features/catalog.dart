@@ -313,7 +313,9 @@ class DughryAppStateStore {
       final providerId = row['provider_id'] as String;
       final provider = providers[providerId];
       if (provider == null || !provider.role.isProvider) continue;
-      final categoryId = row['category_key'] as String? ?? '';
+      final categoryId = UserRoleType.normalizeCategoryKey(
+        row['category_key'] as String? ?? '',
+      );
       final category = categories.firstWhere(
         (item) => item.id == categoryId,
         orElse: () => categories.first,
