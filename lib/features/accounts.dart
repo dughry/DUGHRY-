@@ -78,7 +78,9 @@ class ProviderDirectoryRecord {
           ),
       fullName: row['display_name'] as String? ?? '',
       governorateAr: row['governorate_ar'] as String? ?? '',
-      addressOrCenter: row['center_ar'] as String? ?? '',
+      addressOrCenter: DughryLocationStore.canonicalAreaLabel(
+        row['center_ar'] as String? ?? '',
+      ),
       categoryKey: categoryKey,
       primaryDetail: row['primary_detail'] as String? ?? '',
     );
