@@ -3333,7 +3333,20 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   Widget build(BuildContext context) {
     if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
     if (_error != null) return Card(child: ListTile(title: const Text('مساحتك الخاصة'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
-    if (_providerId == null) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('مساحتك الخاصة ستظهر بعد اعتماد حساب مقدم الخدمة.', style: TextStyle(color: DughryColors.textLight))));
+    if (_providerId == null) {
+      return Card(
+        color: DughryColors.royalNavyCard,
+        child: ListTile(
+          title: const Text('مساحتك الخاصة'),
+          subtitle: const Text('ستظهر بعد اعتماد حساب مقدم الخدمة. اضغط تحديث بعد وصول الموافقة.'),
+          trailing: IconButton(
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
+            tooltip: 'تحديث حالة الحساب',
+          ),
+        ),
+      );
+    }
     return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text('مساحتك الخاصة — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
