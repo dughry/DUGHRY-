@@ -1280,7 +1280,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         ]),
       ),
       if (providers.isNotEmpty) ...[
-        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('التجار ومقدمو الخدمة المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('مقدمو الخدمات المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
           shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: providers.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 11, mainAxisSpacing: 12, childAspectRatio: 0.64),
@@ -3947,7 +3947,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
     final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
-    final merchants = records.where((r) => r.role.isProvider).length;
+    final providersCount = records.where((r) => r.role.isProvider).length;
     final technicians = records.where((r) => r.role == UserRoleType.technician).length;
     final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
     final pendingListings = DughryMarketplaceStore.listings
@@ -4444,7 +4444,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   )),
                   const SizedBox(height: 18),
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
-                  Text('التجار: $merchants • الفنيون: $technicians • الأطباء: $doctors',
+                  Text('مقدمو الخدمات: $providersCount • الفنيون: $technicians • الأطباء: $doctors',
                     style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                   if (pending.isEmpty)
                     const Padding(
