@@ -405,7 +405,6 @@ class DughryLocationStore {
       RegExp(r'^(?:اول|ثان|ثاني|ثالث)\s*'),
       '',
     );
-    candidate = candidate.replaceFirst(RegExp(r'^مركز\s*'), '');
     final compactCandidate = candidate.replaceAll(' ', '');
 
     // If a police-district or center label points to a city already present
