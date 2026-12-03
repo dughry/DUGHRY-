@@ -313,6 +313,7 @@ class DughryAppStateStore {
       final providerId = row['provider_id'] as String;
       final provider = providers[providerId];
       if (provider == null || !provider.role.isProvider) continue;
+      // Keep legacy singular database keys aligned with current category IDs.
       final categoryId = UserRoleType.normalizeCategoryKey(
         row['category_key'] as String? ?? '',
       );
