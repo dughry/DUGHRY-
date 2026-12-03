@@ -60,6 +60,8 @@ void main() {
       DughryLocationStore.normalizeAreaLabel('مدينة نصر'),
     );
     expect(DughryLocationStore.canonicalAreaLabel('قسم أول مدينة نصر'), 'مدينة نصر');
+    expect(DughryLocationStore.areasForGovernorate('cairo'), isNot(contains('قسم أول مدينة نصر')));
+    expect(DughryLocationStore.canonicalServiceCityLabel('مدينة نصر - قرية طموه'), 'مدينة نصر');
   });
 
   test('the location catalogue contains all 27 governorates', () {
@@ -76,8 +78,8 @@ void main() {
     final total = DughryLocationStore.officialDistricts.values
         .fold<int>(0, (sum, areas) => sum + areas.length);
     expect(total, greaterThanOrEqualTo(365));
-    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز العدوة'));
-    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مركز مغاغة'));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('العدوة'));
+    expect(DughryLocationStore.areasForGovernorate('minya'), contains('مغاغة'));
     for (final governorate in DughryLocationStore.governorates) {
       expect(DughryLocationStore.areasForGovernorate(governorate.id), isNotEmpty,
           reason: 'Missing administrative areas for ${governorate.nameAr}');
