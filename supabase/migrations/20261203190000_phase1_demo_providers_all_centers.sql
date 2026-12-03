@@ -620,9 +620,14 @@ seed as (
 )
 insert into public.provider_catalog_items
 (provider_id, name, description, category_key, price, unit_label, status)
-select provider_id, item_name, description, category_key, price, unit_label, 'active'
-from seed
-on conflict do nothing;
+select s.provider_id, s.item_name, s.description, s.category_key, s.price, s.unit_label, 'active'
+from seed s
+where not exists (
+  select 1 from public.provider_catalog_items existing
+  where existing.provider_id=s.provider_id
+    and existing.name=s.item_name
+    and existing.category_key=s.category_key
+);
 
 -- Ensure provider directory reflects all active demo providers even if the sync trigger was previously absent.
 insert into public.provider_directory
