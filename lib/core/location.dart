@@ -384,10 +384,49 @@ class DughryLocationStore {
     'red_sea': ['قسم حلايب', 'قسم أول الغردقة', 'قسم ثان الغردقة', 'قسم مرسى علم', 'قسم القصير', 'قسم رأس غارب', 'قسم سفاجا', 'قسم شلاتين', 'الغردقة', 'الشلاتين'],
   };
 
+  // Canonicalize administrative aliases so customers and providers use the
+  // same area identity even when one flow previously stored a police-district label.
+  static String canonicalAreaLabel(String value) {
+    final cleaned = value
+        .replaceAll(RegExp(r'[ًٌٍَُِّْـ]'), '')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final compact = cleaned.replaceAll(' ', '');
+    if (compact == 'قسماولمدينه نصر' ||
+        compact == 'قسمثانمدينه نصر' ||
+        compact == 'قسمثانمدينه نصر' ||
+        compact == 'قسمثانيمدينه نصر') {
+      return 'مدينة نصر';
+    }
+    return value.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static String normalizeAreaLabel(String value) {
+    return canonicalAreaLabel(value)
+        .replaceAll(RegExp(r'[ًٌٍَُِّْـ]'), '')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
   static List<String> areasForGovernorate(String governorateId) {
     final districts = officialDistricts[governorateId] ?? const <String>[];
     final cities = majorCities[governorateId] ?? const <String>[];
-    return <String>{...districts, ...cities}.toList();
+    final unique = <String, String>{};
+    for (final area in [...districts, ...cities]) {
+      final canonical = canonicalAreaLabel(area);
+      unique.putIfAbsent(normalizeAreaLabel(canonical), () => canonical);
+    }
+    return unique.values.toList();
   }
 
   static String selectedGovernorateId = 'cairo';
