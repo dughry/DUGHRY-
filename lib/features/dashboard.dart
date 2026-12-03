@@ -957,7 +957,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
 class _ProviderCatalogPage extends StatefulWidget {
   final ProviderDirectoryRecord provider;
   final String categoryId;
-  final ValueChanged<DughryCatalogProduct> onAddToCart;
+  final Future<void> Function(DughryCatalogProduct) onAddToCart;
 
   const _ProviderCatalogPage({
     required this.provider,
@@ -971,6 +971,7 @@ class _ProviderCatalogPage extends StatefulWidget {
 
 class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
   bool _loading = true;
+  String? _error;
   List<DughryCatalogProduct> _items = [];
 
   @override
@@ -980,21 +981,28 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
   }
 
   Future<void> _loadMenu() async {
+    if (mounted) setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       await DughryPortalStore.refreshPublicDirectory();
       await DughryAppStateStore.refreshProviderCatalog();
+      final items = DughryAppStateStore.catalogProducts
+          .where((product) =>
+              product.providerId == widget.provider.id &&
+              product.categoryId == widget.categoryId)
+          .toList();
+      if (mounted) setState(() {
+        _items = items;
+        _loading = false;
+      });
     } catch (_) {
-      // Keep the last successfully loaded menu visible while offline.
+      if (mounted) setState(() {
+        _error = 'تعذر تحميل المنتجات حاليًا. تحقق من الاتصال وحاول مرة أخرى.';
+        _loading = false;
+      });
     }
-    final items = DughryAppStateStore.catalogProducts
-        .where((product) =>
-            product.providerId == widget.provider.id &&
-            product.categoryId == widget.categoryId)
-        .toList();
-    if (mounted) setState(() {
-      _items = items;
-      _loading = false;
-    });
   }
 
   @override
@@ -1030,13 +1038,37 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
             ),
             if (_loading)
               const Expanded(child: Center(child: CircularProgressIndicator()))
+            else if (_error != null)
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off_rounded,
+                            color: DughryColors.goldBright, size: 34),
+                        const SizedBox(height: 10),
+                        Text(_error!, textAlign: TextAlign.center,
+                            style: const TextStyle(color: DughryColors.textLight)),
+                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: _loadMenu,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('إعادة المحاولة'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
             else if (_items.isEmpty)
               const Expanded(
                 child: Center(
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'التاجر لم يضف منتجات هذا القسم بعد. ستظهر قائمته هنا فور نشر الأصناف.',
+                      'لا توجد منتجات منشورة لهذا التاجر في هذا القسم حتى الآن.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: DughryColors.textLight, height: 1.6),
                     ),
@@ -1101,11 +1133,19 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                           const SizedBox(width: 8),
                           IconButton.filled(
                             tooltip: 'أضف للسلة',
-                            onPressed: () {
-                              widget.onAddToCart(product);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('تمت إضافة ${product.nameAr} إلى السلة.')),
-                              );
+                            onPressed: () async {
+                              try {
+                                await widget.onAddToCart(product);
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('تمت إضافة ${product.nameAr} إلى السلة.')),
+                                );
+                              } catch (_) {
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('تعذر حفظ المنتج في السلة. تحقق من الاتصال وحاول مرة أخرى.')),
+                                );
+                              }
                             },
                             icon: const Icon(Icons.add_shopping_cart_rounded),
                           ),
@@ -1125,7 +1165,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
 class _CatalogResultsTabView extends StatefulWidget {
   final String categoryId;
   final VoidCallback onClear;
-  final ValueChanged<DughryCatalogProduct> onAddToCart;
+  final Future<void> Function(DughryCatalogProduct) onAddToCart;
   const _CatalogResultsTabView({
     required this.categoryId,
     required this.onClear,
@@ -3884,10 +3924,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       style: TextStyle(color: DughryColors.silverBright,
                         fontSize: 18, fontWeight: FontWeight.w900)),
                   ),
-                  IconButton(
-                    tooltip: 'تسجيل الخروج من الإدارة',
+                  OutlinedButton.icon(
                     onPressed: widget.onLogout,
-                    icon: const Icon(Icons.logout_rounded, color: Colors.white),
+                    icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
+                    label: const Text('تسجيل الخروج',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: DughryColors.goldBright.withValues(alpha: .8)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
                 ],
               ),
