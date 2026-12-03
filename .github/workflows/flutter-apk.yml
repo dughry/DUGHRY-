@@ -169,4 +169,4 @@ jobs:
           name: DUGHRY-402-preview-release-universal
           path: build/app/outputs/flutter-apk/app-release.apk
 
-# Build 402: city-level selectors and village-level free-text addresses.
+# Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
