@@ -166,7 +166,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-401-preview-release-universal
+          name: DUGHRY-402-preview-release-universal
           path: build/app/outputs/flutter-apk/app-release.apk
 
-# Rebuild trigger for the unified provider-card update.
+# Build 402: city-level selectors and village-level free-text addresses.
