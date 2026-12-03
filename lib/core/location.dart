@@ -272,7 +272,7 @@ class DughryLocationStore {
       id: 'minya',
       nameAr: 'المنيا',
       isAvailable: false,
-      availableCenters: ['مركز العدوة'],
+      availableCenters: ['العدوة'],
       comingSoonNote: 'مركز العدوة متاح حالياً - باقي مراكز المنيا قريباً',
       lat: 28.1099,
       lng: 30.7503,
@@ -432,15 +432,24 @@ class DughryLocationStore {
         .trim();
   }
 
+  // Customer/provider selectors stop at main cities and service centers.
+  // Villages stay in the free-text delivery/service address and never clutter
+  // the main location dropdown.
   static List<String> areasForGovernorate(String governorateId) {
-    final districts = officialDistricts[governorateId] ?? const <String>[];
     final cities = majorCities[governorateId] ?? const <String>[];
     final unique = <String, String>{};
-    for (final area in [...districts, ...cities]) {
+    for (final area in cities) {
       final canonical = canonicalAreaLabel(area);
       unique.putIfAbsent(normalizeAreaLabel(canonical), () => canonical);
     }
     return unique.values.toList();
+  }
+
+  // Provider rows historically store the selected city and optional street
+  // details in one text column. Match on the city prefix, not the full address.
+  static String canonicalServiceCityLabel(String value) {
+    final city = value.split(RegExp(r'\\s+-\\s+')).first.trim();
+    return canonicalAreaLabel(city);
   }
 
   static String selectedGovernorateId = 'cairo';
