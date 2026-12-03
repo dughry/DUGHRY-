@@ -448,7 +448,7 @@ class DughryLocationStore {
   // Provider rows historically store the selected city and optional street
   // details in one text column. Match on the city prefix, not the full address.
   static String canonicalServiceCityLabel(String value) {
-    final city = value.split(RegExp(r'\\s+-\\s+')).first.trim();
+    final city = value.split(RegExp(r'\s+-\s+')).first.trim();
     return canonicalAreaLabel(city);
   }
 
