@@ -1246,7 +1246,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         .toSet();
     final providers = DughryPortalStore.publicProviders.where((provider) =>
       _normalizeAreaLabel(provider.governorateAr) == normalizedGovernorate &&
-      _normalizeAreaLabel(provider.addressOrCenter) == normalizedCenter &&
+      _normalizeAreaLabel(DughryLocationStore.canonicalServiceCityLabel(provider.addressOrCenter)) == normalizedCenter &&
       (provider.categoryKey == widget.categoryId ||
        categoryProductProviderIds.contains(provider.id))).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
@@ -1971,7 +1971,7 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
           const SizedBox(height: 8),
           TextField(
             controller: workplace,
-            decoration: const InputDecoration(labelText: 'مكان العمل أو المنطقة (اختياري)'),
+            decoration: const InputDecoration(labelText: 'اسم القرية / مكان العمل أو العنوان التفصيلي (اختياري)'),
           ),
         ],
       ),
