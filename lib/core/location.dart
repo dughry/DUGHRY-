@@ -2,14 +2,84 @@ part of dughry;
 
 enum UserRoleType {
   customer('عميل', Icons.person_rounded),
-  merchant('تاجر', Icons.storefront_rounded),
-  technician('فني', Icons.handyman_rounded),
-  doctor('دكتور', Icons.medical_services_rounded),
+  // Kept for older accounts; new registrations use one of the ten types below.
+  merchant('تاجر سابق', Icons.storefront_rounded),
+  restaurantOwner('صاحب مطعم', Icons.restaurant_rounded),
+  clothingShopOwner('صاحب محل ملابس', Icons.checkroom_rounded),
+  electricalApplianceShopOwner('صاحب محل أجهزة كهربائية', Icons.electrical_services_rounded),
+  sparePartsShopOwner('صاحب محل قطع غيار', Icons.car_repair_rounded),
+  homeToolsShopOwner('صاحب محل أدوات منزلية', Icons.home_repair_service_rounded),
+  supermarketOwner('صاحب سوبر ماركت', Icons.local_grocery_store_rounded),
+  transportProvider('مقدم خدمات نقل', Icons.local_shipping_rounded),
+  hotelOwner('صاحب فندق', Icons.hotel_rounded),
+  doctor('طبيب', Icons.medical_services_rounded),
+  technician('فني / عامل', Icons.handyman_rounded),
   admin('إدارة', Icons.admin_panel_settings_rounded);
 
   final String labelAr;
   final IconData icon;
   const UserRoleType(this.labelAr, this.icon);
+
+  static const List<UserRoleType> registrationOptions = [
+    restaurantOwner,
+    clothingShopOwner,
+    electricalApplianceShopOwner,
+    sparePartsShopOwner,
+    homeToolsShopOwner,
+    supermarketOwner,
+    transportProvider,
+    hotelOwner,
+    doctor,
+    technician,
+  ];
+
+  bool get isProvider => this != customer && this != admin;
+
+  String get categoryKey => switch (this) {
+    restaurantOwner => 'restaurants',
+    clothingShopOwner => 'clothing',
+    electricalApplianceShopOwner => 'electrical_appliances',
+    sparePartsShopOwner => 'spare_parts',
+    homeToolsShopOwner => 'home_tools',
+    supermarketOwner => 'supermarkets',
+    transportProvider => 'transport',
+    hotelOwner => 'hotels',
+    doctor => 'doctor_booking',
+    technician => 'technicians',
+    merchant => 'merchant_other',
+    customer || admin => '',
+  };
+
+  String get registrationDetailLabel => switch (this) {
+    doctor => 'التخصص الطبي',
+    technician => 'الحرفة / مجال الخدمة',
+    _ => 'وصف النشاط أو المنتجات والخدمات',
+  };
+
+  String get catalogItemLabel => switch (this) {
+    restaurantOwner => 'وجبة',
+    hotelOwner => 'غرفة أو خدمة',
+    doctor => 'خدمة أو كشف',
+    technician => 'خدمة أو صنعة',
+    transportProvider => 'خدمة نقل',
+    _ => 'منتج',
+  };
+
+  String get defaultUnitLabel => switch (this) {
+    restaurantOwner => 'لكل وجبة',
+    hotelOwner => 'لليلة',
+    doctor => 'لكل كشف',
+    technician => 'لكل زيارة',
+    transportProvider => 'لكل مشوار',
+    _ => 'لكل قطعة',
+  };
+
+  static UserRoleType? fromCategoryKey(String key) {
+    for (final role in registrationOptions) {
+      if (role.categoryKey == key) return role;
+    }
+    return null;
+  }
 }
 
 class GovernorateItem {
