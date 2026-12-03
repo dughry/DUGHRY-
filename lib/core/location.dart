@@ -21,56 +21,56 @@ enum UserRoleType {
   const UserRoleType(this.labelAr, this.icon);
 
   static const List<UserRoleType> registrationOptions = [
-    restaurantOwner,
-    clothingShopOwner,
-    electricalApplianceShopOwner,
-    sparePartsShopOwner,
-    homeToolsShopOwner,
-    supermarketOwner,
-    transportProvider,
-    hotelOwner,
-    doctor,
-    technician,
+    UserRoleType.restaurantOwner,
+    UserRoleType.clothingShopOwner,
+    UserRoleType.electricalApplianceShopOwner,
+    UserRoleType.sparePartsShopOwner,
+    UserRoleType.homeToolsShopOwner,
+    UserRoleType.supermarketOwner,
+    UserRoleType.transportProvider,
+    UserRoleType.hotelOwner,
+    UserRoleType.doctor,
+    UserRoleType.technician,
   ];
 
   bool get isProvider => this != customer && this != admin;
 
   String get categoryKey => switch (this) {
-    restaurantOwner => 'restaurants',
-    clothingShopOwner => 'clothing',
-    electricalApplianceShopOwner => 'electrical_appliances',
-    sparePartsShopOwner => 'spare_parts',
-    homeToolsShopOwner => 'home_tools',
-    supermarketOwner => 'supermarkets',
-    transportProvider => 'transport',
-    hotelOwner => 'hotels',
-    doctor => 'doctor_booking',
-    technician => 'technicians',
-    merchant => 'merchant_other',
-    customer || admin => '',
+    UserRoleType.restaurantOwner => 'restaurants',
+    UserRoleType.clothingShopOwner => 'clothing',
+    UserRoleType.electricalApplianceShopOwner => 'electrical_appliances',
+    UserRoleType.sparePartsShopOwner => 'spare_parts',
+    UserRoleType.homeToolsShopOwner => 'home_tools',
+    UserRoleType.supermarketOwner => 'supermarkets',
+    UserRoleType.transportProvider => 'transport',
+    UserRoleType.hotelOwner => 'hotels',
+    UserRoleType.doctor => 'doctor_booking',
+    UserRoleType.technician => 'technicians',
+    UserRoleType.merchant => 'merchant_other',
+    UserRoleType.customer || UserRoleType.admin => '',
   };
 
   String get registrationDetailLabel => switch (this) {
-    doctor => 'التخصص الطبي',
-    technician => 'الحرفة / مجال الخدمة',
+    UserRoleType.doctor => 'التخصص الطبي',
+    UserRoleType.technician => 'الحرفة / مجال الخدمة',
     _ => 'وصف النشاط أو المنتجات والخدمات',
   };
 
   String get catalogItemLabel => switch (this) {
-    restaurantOwner => 'وجبة',
-    hotelOwner => 'غرفة أو خدمة',
-    doctor => 'خدمة أو كشف',
-    technician => 'خدمة أو صنعة',
-    transportProvider => 'خدمة نقل',
+    UserRoleType.restaurantOwner => 'وجبة',
+    UserRoleType.hotelOwner => 'غرفة أو خدمة',
+    UserRoleType.doctor => 'خدمة أو كشف',
+    UserRoleType.technician => 'خدمة أو صنعة',
+    UserRoleType.transportProvider => 'خدمة نقل',
     _ => 'منتج',
   };
 
   String get defaultUnitLabel => switch (this) {
-    restaurantOwner => 'لكل وجبة',
-    hotelOwner => 'لليلة',
-    doctor => 'لكل كشف',
-    technician => 'لكل زيارة',
-    transportProvider => 'لكل مشوار',
+    UserRoleType.restaurantOwner => 'لكل وجبة',
+    UserRoleType.hotelOwner => 'لليلة',
+    UserRoleType.doctor => 'لكل كشف',
+    UserRoleType.technician => 'لكل زيارة',
+    UserRoleType.transportProvider => 'لكل مشوار',
     _ => 'لكل قطعة',
   };
 
