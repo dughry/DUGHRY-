@@ -3924,10 +3924,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       style: TextStyle(color: DughryColors.silverBright,
                         fontSize: 18, fontWeight: FontWeight.w900)),
                   ),
-                  IconButton(
-                    tooltip: 'تسجيل الخروج من الإدارة',
+                  OutlinedButton.icon(
                     onPressed: widget.onLogout,
-                    icon: const Icon(Icons.logout_rounded, color: Colors.white),
+                    icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
+                    label: const Text('تسجيل الخروج',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: DughryColors.goldBright.withValues(alpha: .8)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
                 ],
               ),
