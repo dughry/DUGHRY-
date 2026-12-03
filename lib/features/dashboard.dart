@@ -1287,14 +1287,22 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           itemBuilder: (context, index) {
             final provider = providers[index];
             final providerProducts = products.where((product) => product.providerId == provider.id).toList();
-            final providerIcon = provider.role == UserRoleType.doctor ? Icons.medical_services_rounded : provider.role == UserRoleType.technician ? Icons.handyman_rounded : Icons.storefront_rounded;
+            final providerIcon = provider.role == UserRoleType.doctor
+                ? Icons.medical_services_rounded
+                : provider.role == UserRoleType.technician
+                    ? Icons.handyman_rounded
+                    : provider.role == UserRoleType.hotelOwner
+                        ? Icons.hotel_rounded
+                        : provider.role == UserRoleType.restaurantOwner
+                            ? Icons.restaurant_rounded
+                            : Icons.storefront_rounded;
             return Material(
               color: DughryColors.royalNavyCard,
               borderRadius: BorderRadius.circular(19),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () async {
-                  if (provider.role == UserRoleType.merchant) {
+                  if (provider.role.isProvider) {
                     await _openProviderMenu(context, provider);
                     if (mounted) setState(() {});
                   } else {
@@ -1315,7 +1323,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                     const Spacer(),
                     Text('${provider.role.labelAr} • ${provider.governorateAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.bold)),
                     Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
-                    if (provider.role == UserRoleType.merchant) ...[
+                    if (provider.role.isProvider) ...[
                       const SizedBox(height: 6),
                       SizedBox(
                         height: 34,
@@ -2698,9 +2706,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   @override
   void initState() {
     super.initState();
-    _formRole = widget.activeRole == UserRoleType.admin
-        ? UserRoleType.customer
-        : widget.activeRole;
+    _formRole = UserRoleType.registrationOptions.contains(widget.activeRole)
+        ? widget.activeRole
+        : UserRoleType.customer;
   }
 
   @override
@@ -2856,9 +2864,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: UserRoleType.values
-                    .where((r) => r != UserRoleType.admin)
-                    .map((r) {
+                children: UserRoleType.registrationOptions.map((r) {
                   final selected = widget.activeRole == r;
                   return ChoiceChip(
                     label: Text(r.labelAr),
@@ -2897,11 +2903,8 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               filled: true,
               fillColor: DughryColors.royalNavyCard,
             ),
-            items: UserRoleType.values
-                .where((r) => r != UserRoleType.admin)
-                .map(
-                  (r) => DropdownMenuItem(value: r, child: Text(r.labelAr)),
-                )
+            items: UserRoleType.registrationOptions
+                .map((r) => DropdownMenuItem(value: r, child: Text(r.labelAr)))
                 .toList(),
             onChanged: (val) {
               if (val != null) setState(() => _formRole = val);
@@ -2911,9 +2914,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           if (_formRole == UserRoleType.merchant &&
               dughrySupabase.auth.currentUser != null)
             const _MerchantOrdersPanel(),
-          if (_formRole == UserRoleType.merchant &&
+          if (_formRole.isProvider &&
               dughrySupabase.auth.currentUser != null)
-            const _MerchantCatalogPanel(),
+            _ProviderCatalogPanel(role: _formRole),
           if (_formRole == UserRoleType.customer)
             CustomerAccountPanel(onChanged: widget.onRefresh)
           else
@@ -3185,15 +3188,16 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   }
 }
 
-class _MerchantCatalogPanel extends StatefulWidget {
-  const _MerchantCatalogPanel();
+class _ProviderCatalogPanel extends StatefulWidget {
+  final UserRoleType role;
+  const _ProviderCatalogPanel({required this.role});
   @override
-  State<_MerchantCatalogPanel> createState() => _MerchantCatalogPanelState();
+  State<_ProviderCatalogPanel> createState() => _ProviderCatalogPanelState();
 }
 
-class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
+class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   String? _providerId;
-  String _categoryKey = 'merchant_other';
+  String _categoryKey = '';
   bool _loading = true;
   String? _error;
   List<Map<String, dynamic>> _items = [];
@@ -3207,8 +3211,13 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
       final request = await dughrySupabase.from('registration_requests')
-          .select('id').eq('user_id', user.id).eq('role', 'merchant')
-          .eq('status', 'active').limit(1).maybeSingle();
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('role', 'merchant')
+          .eq('provider_type', widget.role.name)
+          .eq('status', 'active')
+          .limit(1)
+          .maybeSingle();
       if (request == null) {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
@@ -3221,7 +3230,7 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
           .eq('provider_id', providerId).order('created_at', ascending: false);
       if (mounted) setState(() {
         _providerId = providerId;
-        _categoryKey = directory?['category_key'] as String? ?? 'merchant_other';
+        _categoryKey = directory?['category_key'] as String? ?? widget.role.categoryKey;
         _items = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
         _loading = false;
       });
@@ -3233,14 +3242,14 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
   Future<void> _addItem() async {
     final name = TextEditingController();
     final price = TextEditingController();
-    final unit = TextEditingController(text: 'لكل قطعة');
+    final unit = TextEditingController(text: widget.role.defaultUnitLabel);
     final description = TextEditingController();
     XFile? pickedImage;
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: DughryColors.royalNavyCard,
-        title: const Text('إضافة صنف جديد', style: TextStyle(color: DughryColors.goldBright)),
+        title: Text('إضافة ${widget.role.catalogItemLabel} جديد', style: const TextStyle(color: DughryColors.goldBright)),
         content: SingleChildScrollView(child: StatefulBuilder(
           builder: (dialogContext, setDialogState) => Column(mainAxisSize: MainAxisSize.min, children: [
           OutlinedButton.icon(
@@ -3261,9 +3270,9 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
                 child: Image.file(File(pickedImage!.path), height: 110, fit: BoxFit.cover),
               ),
             ),
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'اسم الصنف')) ,
+          TextField(controller: name, decoration: InputDecoration(labelText: 'اسم ${widget.role.catalogItemLabel}')) ,
           TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر بالجنيه')) ,
-          TextField(controller: unit, decoration: const InputDecoration(labelText: 'وحدة البيع')) ,
+          TextField(controller: unit, decoration: InputDecoration(labelText: 'وحدة ${widget.role.catalogItemLabel}')) ,
           TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف مختصر (اختياري)')) ,
         ]))),
         actions: [
@@ -3298,12 +3307,12 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
           'description': description.text.trim(),
           'category_key': _categoryKey,
           'price': parsed,
-          'unit_label': unit.text.trim().isEmpty ? 'لكل قطعة' : unit.text.trim(),
+          'unit_label': unit.text.trim().isEmpty ? widget.role.defaultUnitLabel : unit.text.trim(),
           'image_url': imageUrl,
           'status': 'active',
         });
         await _refresh();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم نشر الصنف وصورته وسعره في دوجري.')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ ${widget.role.catalogItemLabel} وسعره في مساحة دوجري الخاصة بك.')));
       } catch (error) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الصنف: $error')));
       }
@@ -3323,15 +3332,15 @@ class _MerchantCatalogPanelState extends State<_MerchantCatalogPanel> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
-    if (_error != null) return Card(child: ListTile(title: const Text('قائمة منتجات متجرك'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
-    if (_providerId == null) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('إدارة قائمة الأصناف ستظهر بعد اعتماد حساب التاجر من الإدارة.', style: TextStyle(color: DughryColors.textLight))));
+    if (_error != null) return Card(child: ListTile(title: const Text('مساحتك الخاصة'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
+    if (_providerId == null) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Text('مساحتك الخاصة ستظهر بعد اعتماد حساب مقدم الخدمة.', style: TextStyle(color: DughryColors.textLight))));
     return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Expanded(child: Text('قائمة منتجات وأسعار متجرك', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        Expanded(child: Text('مساحتك الخاصة — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
         IconButton(onPressed: _addItem, icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright), tooltip: 'إضافة صنف'),
       ]),
-      if (_items.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول صنف وسعره حتى يظهر للعملاء في القسم.', style: TextStyle(color: DughryColors.textSecondary)))
+      if (_items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول ${widget.role.catalogItemLabel} وسعره حتى يظهر للعملاء في القسم.', style: const TextStyle(color: DughryColors.textSecondary)))
       else ..._items.map((item) => ListTile(
         contentPadding: EdgeInsets.zero,
         leading: item['image_url'] == null || (item['image_url'] as String).isEmpty
@@ -3938,7 +3947,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
     final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
-    final merchants = records.where((r) => r.role == UserRoleType.merchant).length;
+    final merchants = records.where((r) => r.role.isProvider).length;
     final technicians = records.where((r) => r.role == UserRoleType.technician).length;
     final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
     final pendingListings = DughryMarketplaceStore.listings
