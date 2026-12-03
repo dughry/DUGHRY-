@@ -475,7 +475,6 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
   String _selectedCenter = '';
   int _experienceYears = 3;
-  int _experienceYears = 3;
   File? _profileImage;
   bool _acceptedContract = false;
   final ImagePicker _imagePicker = ImagePicker();
