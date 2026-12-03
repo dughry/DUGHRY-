@@ -1178,6 +1178,21 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   String? _governorateId;
   String? _center;
 
+  // Normalize Arabic location labels before matching server records. This
+  // prevents invisible spaces, diacritics, and common Arabic letter variants
+  // from hiding an otherwise active provider or catalog item.
+  String _normalizeAreaLabel(String value) {
+    return value
+        .replaceAll(RegExp(r'[ًٌٍَُِّْـ]'), '')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1225,10 +1240,12 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         (gov.id == DughryLocationStore.selectedGovernorateId
             ? DughryLocationStore.selectedCenter
             : (availableCenters.isNotEmpty ? availableCenters.first : ''));
+    final normalizedGovernorate = _normalizeAreaLabel(gov.nameAr);
+    final normalizedCenter = _normalizeAreaLabel(center);
     final products = DughryAppStateStore.catalogProducts.where((p) =>
       p.categoryId == widget.categoryId &&
-      p.governorateAr == gov.nameAr &&
-      p.centerAr == center).toList();
+      _normalizeAreaLabel(p.governorateAr) == normalizedGovernorate &&
+      _normalizeAreaLabel(p.centerAr) == normalizedCenter).toList();
     // A merchant belongs in a category when either the public directory
     // classifies it there OR it has active catalog items in that category.
     // The catalog is the source of truth for what customers can actually buy.
@@ -1237,11 +1254,10 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         .whereType<String>()
         .toSet();
     final providers = DughryPortalStore.publicProviders.where((provider) =>
-      provider.governorateAr == gov.nameAr &&
-      provider.addressOrCenter == center &&
+      _normalizeAreaLabel(provider.governorateAr) == normalizedGovernorate &&
+      _normalizeAreaLabel(provider.addressOrCenter) == normalizedCenter &&
       (provider.categoryKey == widget.categoryId ||
-       (provider.role == UserRoleType.merchant &&
-        categoryProductProviderIds.contains(provider.id)))).toList();
+       categoryProductProviderIds.contains(provider.id))).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         IconButton(onPressed: widget.onClear, icon: const Icon(Icons.arrow_forward_rounded, color: DughryColors.goldBright)),
