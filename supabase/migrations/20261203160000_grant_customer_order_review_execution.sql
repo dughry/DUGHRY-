@@ -1,0 +1,1 @@
+grant execute on function private.submit_customer_order_review(text, smallint, text) to authenticated;

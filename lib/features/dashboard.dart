@@ -2359,6 +2359,26 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
     }
   }
 
+  Future<void> _confirmPayment(DughryOrderRecord order) async {
+    try {
+      await dughrySupabase.rpc('confirm_customer_order_payment', params: {
+        'p_order_id': order.orderId,
+      });
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تسجيل تأكيدك للدفع. بانتظار تأكيد التاجر.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تأكيد الدفع: $error')),
+        );
+      }
+    }
+  }
+
   Future<void> _submitReview(DughryOrderRecord order) async {
     var rating = 5;
     final comment = TextEditingController();
@@ -2620,8 +2640,25 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   ],
                 ),
                 const SizedBox(height: 5),
-                Text(o.paymentStatus == 'confirmed' ? 'الدفع: تم تأكيد الدفع عند الاستلام نقدًا' : 'الدفع: لم يتم تأكيد الدفع',
+                Text(
+                  o.paymentStatus == 'confirmed'
+                      ? 'الدفع: تم التأكيد من العميل والتاجر'
+                      : o.customerPaidAt != null && o.merchantPaidAt == null
+                          ? 'الدفع: أكدت الدفع — بانتظار تأكيد التاجر'
+                          : o.merchantPaidAt != null && o.customerPaidAt == null
+                              ? 'الدفع: التاجر أكد التحصيل — بانتظار تأكيدك'
+                              : 'الدفع: لم يتم تأكيده من الطرفين بعد',
                   style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                if (o.paymentMethod == 'cash_on_delivery' &&
+                    o.paymentStatus != 'confirmed' &&
+                    o.customerPaidAt == null) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                    onPressed: () => _confirmPayment(o),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: const Text('تأكيد أنني دفعت المبلغ'),
+                  )),
+                ],
                 if (!_reviewedOrderIds.contains(o.orderId)) ...[
                   const SizedBox(height: 8),
                   SizedBox(width: double.infinity, child: OutlinedButton.icon(
@@ -2936,7 +2973,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       final providerId = request['id'] as String;
       final rows = await dughrySupabase
           .from('customer_orders')
-          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
+          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
           .eq('assigned_provider_id', providerId)
           .order('created_at', ascending: false)
           .limit(100);
@@ -2980,7 +3017,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   }
 
   List<Widget> _actions(DughryOrderRecord order) {
-    if (order.statusText == 'ملغي' || order.statusText == 'مكتمل') return [];
+    if (order.statusText == 'ملغي') return [];
     if (order.adminApprovalStatus != 'approved' &&
         order.statusText == 'بانتظار الاستلام') {
       return [
@@ -3012,6 +3049,16 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       return [FilledButton(
         onPressed: () => _act(order, 'out_for_delivery'),
         child: const Text('خرج للتوصيل'),
+      )];
+    }
+    if (order.deliveryStatus == 'delivered' &&
+        order.customerReceivedAt != null &&
+        order.paymentMethod == 'cash_on_delivery' &&
+        order.merchantPaidAt == null) {
+      return [FilledButton.icon(
+        onPressed: () => _act(order, 'confirm_payment'),
+        icon: const Icon(Icons.payments_rounded),
+        label: const Text('تأكيد استلام المبلغ'),
       )];
     }
     if (order.deliveryStatus == 'out_for_delivery') {
@@ -3106,7 +3153,14 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                       style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                     Text('العنوان: ${order.governorateAr} - ${order.addressText}',
                       style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                    Text(order.paymentStatus == 'confirmed' ? 'الدفع: تم تأكيد الدفع نقدًا عند الاستلام' : 'الدفع: نقدًا عند الاستلام - بانتظار التأكيد',
+                    Text(
+                      order.paymentStatus == 'confirmed'
+                          ? 'الدفع: تم تأكيده من العميل والتاجر'
+                          : order.customerPaidAt != null && order.merchantPaidAt == null
+                              ? 'الدفع: العميل أكد الدفع — أكد التحصيل بعد استلام المبلغ'
+                              : order.merchantPaidAt != null && order.customerPaidAt == null
+                                  ? 'الدفع: أكدت التحصيل — بانتظار تأكيد العميل'
+                                  : 'الدفع: بانتظار تأكيد الطرفين',
                       style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                     const SizedBox(height: 7),
                     Row(
@@ -4256,7 +4310,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               fontWeight: FontWeight.w900)),
                         ]),
                         const SizedBox(height: 6),
-                        Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nالحالة: ${order.statusText}',
+                        Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nتأكيد العميل للدفع: ${order.customerPaidAt == null ? 'لم يؤكد' : 'مؤكد'} • تأكيد التاجر للتحصيل: ${order.merchantPaidAt == null ? 'لم يؤكد' : 'مؤكد'}\nحالة استلام العميل: ${order.customerReceivedAt == null ? 'لم يؤكد' : 'مؤكد'}\nالحالة: ${order.statusText}',
                           style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
                         const SizedBox(height: 6),
                         Wrap(spacing: 4, runSpacing: 2, children: [
@@ -4304,14 +4358,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed),
                             label: const Text('حذف الطلب', style: TextStyle(color: DughryColors.crimsonRed)),
                           ),
-                          TextButton(
-                            onPressed: order.deliveryStatus != 'delivered' || order.paymentStatus == 'confirmed'
-                                ? null
-                                : () => _saveOrderChanges(order.orderId, {
-                                    'payment_status': 'confirmed',
-                                    'status_text': 'تم التسليم وتأكيد الدفع',
-                                  }),
-                            child: const Text('تأكيد الدفع')),
+                          const SizedBox.shrink(),
                         ]),
                         Text('نسبة دوجري: ${order.commissionRate.toStringAsFixed(2)}% • المستحق: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
