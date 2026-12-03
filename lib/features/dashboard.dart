@@ -1189,7 +1189,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         .replaceAll('آ', 'ا')
         .replaceAll('ى', 'ي')
         .replaceAll('ة', 'ه')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
 
