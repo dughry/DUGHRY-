@@ -74,9 +74,31 @@ enum UserRoleType {
     _ => 'لكل قطعة',
   };
 
+  // Older provider rows may contain singular category keys (for example,
+  // "restaurant") while the current app category ID is plural ("restaurants").
+  // Normalize them at the data boundary so providers and their products use
+  // the same category ID throughout the customer catalog.
+  static String normalizeCategoryKey(String key) {
+    final value = key.trim().toLowerCase();
+    return switch (value) {
+      'restaurant' => 'restaurants',
+      'supermarket' => 'supermarkets',
+      'hotel' => 'hotels',
+      'transportation' => 'transport',
+      'doctor' => 'doctor_booking',
+      'technician' => 'technicians',
+      'electrical_appliance' => 'electrical_appliances',
+      'spare_part' => 'spare_parts',
+      'home_tool' => 'home_tools',
+      'merchant' => 'merchant_other',
+      _ => value,
+    };
+  }
+
   static UserRoleType? fromCategoryKey(String key) {
+    final normalizedKey = normalizeCategoryKey(key);
     for (final role in registrationOptions) {
-      if (role.categoryKey == key) return role;
+      if (role.categoryKey == normalizedKey) return role;
     }
     return null;
   }
