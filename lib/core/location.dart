@@ -386,8 +386,8 @@ class DughryLocationStore {
 
   // Canonicalize administrative aliases so customers and providers use the
   // same area identity even when one flow previously stored a police-district label.
-  static String canonicalAreaLabel(String value) {
-    final cleaned = value
+  static String _normalizedAreaText(String value) {
+    return value
         .replaceAll(RegExp(r'[ًٌٍَُِّْـ]'), '')
         .replaceAll('أ', 'ا')
         .replaceAll('إ', 'ا')
@@ -396,11 +396,27 @@ class DughryLocationStore {
         .replaceAll('ة', 'ه')
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-    final compact = cleaned.replaceAll(' ', '');
-    if (compact == 'قسماولمدينهنصر' ||
-        compact == 'قسمثانمدينهنصر' ||
-        compact == 'قسمثانيمدينهنصر') {
-      return 'مدينة نصر';
+  }
+
+  static String canonicalAreaLabel(String value) {
+    final cleaned = _normalizedAreaText(value);
+    var candidate = cleaned.replaceFirst(RegExp(r'^قسم\s*'), '');
+    candidate = candidate.replaceFirst(
+      RegExp(r'^(?:اول|ثان|ثاني|ثالث)\s*'),
+      '',
+    );
+    candidate = candidate.replaceFirst(RegExp(r'^مركز\s*'), '');
+    final compactCandidate = candidate.replaceAll(' ', '');
+
+    // If a police-district or center label points to a city already present
+    // in the shared city list, publish and match it under that city name.
+    for (final cities in majorCities.values) {
+      for (final city in cities) {
+        if (_normalizedAreaText(city).replaceAll(' ', '') ==
+            compactCandidate) {
+          return city;
+        }
+      }
     }
     return value.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
