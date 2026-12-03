@@ -77,6 +77,9 @@ class DughryOrderRecord {
   final String preparationStatus;
   final String deliveryStatus;
   final String paymentStatus;
+  final String paymentMethod;
+  final DateTime? customerPaidAt;
+  final DateTime? merchantPaidAt;
   final double commissionRate;
   final double commissionAmount;
   final DateTime? customerReceivedAt;
@@ -98,6 +101,9 @@ class DughryOrderRecord {
     this.preparationStatus = 'not_started',
     this.deliveryStatus = 'not_started',
     this.paymentStatus = 'unpaid',
+    this.paymentMethod = 'cash_on_delivery',
+    this.customerPaidAt,
+    this.merchantPaidAt,
     this.commissionRate = 0,
     this.commissionAmount = 0,
     this.customerReceivedAt,
@@ -489,7 +495,7 @@ class DughryAppStateStore {
     }
     final rows = await dughryAdminSupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -526,6 +532,9 @@ class DughryAppStateStore {
       preparationStatus: row['preparation_status'] as String? ?? 'not_started',
       deliveryStatus: row['delivery_status'] as String? ?? 'not_started',
       paymentStatus: row['payment_status'] as String? ?? 'unpaid',
+      paymentMethod: row['payment_method'] as String? ?? 'cash_on_delivery',
+      customerPaidAt: DateTime.tryParse(row['customer_paid_at'] as String? ?? ''),
+      merchantPaidAt: DateTime.tryParse(row['merchant_paid_at'] as String? ?? ''),
       commissionRate: (row['commission_rate'] as num?)?.toDouble() ?? 0,
       commissionAmount: (row['commission_amount'] as num?)?.toDouble() ?? 0,
       customerReceivedAt: DateTime.tryParse(row['customer_received_at'] as String? ?? ''),
@@ -537,7 +546,7 @@ class DughryAppStateStore {
     if (userId == null) return;
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
         .eq('customer_user_id', userId)
         .order('created_at', ascending: false);
     orders
@@ -622,6 +631,9 @@ class DughryAppStateStore {
       preparationStatus: old.preparationStatus,
       deliveryStatus: old.deliveryStatus,
       paymentStatus: old.paymentStatus,
+      paymentMethod: old.paymentMethod,
+      customerPaidAt: old.customerPaidAt,
+      merchantPaidAt: old.merchantPaidAt,
       commissionRate: old.commissionRate,
       commissionAmount: old.commissionAmount,
       customerReceivedAt: old.customerReceivedAt,
@@ -648,6 +660,9 @@ class DughryAppStateStore {
       'preparationStatus': order.preparationStatus,
       'deliveryStatus': order.deliveryStatus,
       'paymentStatus': order.paymentStatus,
+      'paymentMethod': order.paymentMethod,
+      'customerPaidAt': order.customerPaidAt?.toIso8601String(),
+      'merchantPaidAt': order.merchantPaidAt?.toIso8601String(),
       'commissionRate': order.commissionRate,
       'commissionAmount': order.commissionAmount,
       'customerReceivedAt': order.customerReceivedAt?.toIso8601String(),
