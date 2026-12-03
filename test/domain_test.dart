@@ -25,6 +25,26 @@ void main() {
     DughryAppStateStore.orders.clear();
   });
 
+  test('legacy provider category keys map to the customer category IDs', () {
+    expect(UserRoleType.normalizeCategoryKey('restaurant'), 'restaurants');
+    expect(UserRoleType.normalizeCategoryKey('restaurants'), 'restaurants');
+    expect(UserRoleType.fromCategoryKey('restaurants'), UserRoleType.restaurantOwner);
+
+    final provider = ProviderDirectoryRecord.fromRemote({
+      'provider_id': 'REQ-TEST-RESTAURANT',
+      'role': 'merchant',
+      'display_name': 'مطعم اختبار',
+      'governorate_ar': 'القاهرة',
+      'center_ar': 'مدينة نصر',
+      'category_key': 'restaurants',
+      'primary_detail': 'وجبات',
+    });
+    expect(provider.role, UserRoleType.restaurantOwner);
+    expect(provider.categoryKey, 'restaurants');
+    expect(provider.governorateAr, 'القاهرة');
+    expect(provider.addressOrCenter, 'مدينة نصر');
+  });
+
   test('the location catalogue contains all 27 governorates', () {
     expect(DughryLocationStore.governorates, hasLength(27));
     expect(DughryAppStateStore.categories, hasLength(11));
