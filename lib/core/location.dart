@@ -451,7 +451,7 @@ class DughryLocationStore {
     String center,
     bool enabled,
   ) async {
-    final key = '$governorateId::$center';
+    final key = '$governorateId::${canonicalAreaLabel(center)}';
     centerAvailabilityOverrides[key] = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('center_enabled_$key', enabled);
