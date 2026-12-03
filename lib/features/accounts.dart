@@ -68,10 +68,11 @@ class ProviderDirectoryRecord {
   factory ProviderDirectoryRecord.fromRemote(Map<String, dynamic> row) {
     return ProviderDirectoryRecord(
       id: row['provider_id'] as String,
-      role: UserRoleType.values.firstWhere(
-        (role) => role.name == row['role'],
-        orElse: () => UserRoleType.customer,
-      ),
+      role: UserRoleType.fromCategoryKey(row['category_key'] as String? ?? '') ??
+          UserRoleType.values.firstWhere(
+            (role) => role.name == row['role'],
+            orElse: () => UserRoleType.customer,
+          ),
       fullName: row['display_name'] as String? ?? '',
       governorateAr: row['governorate_ar'] as String? ?? '',
       addressOrCenter: row['center_ar'] as String? ?? '',
@@ -184,7 +185,10 @@ class DughryPortalStore {
   }
 
   static RegistrationRequestRecord _recordFromRemote(Map<String, dynamic> row) {
-    final roleName = row['role'] as String? ?? 'customer';
+    final providerType = row['provider_type'] as String?;
+    final roleName = providerType != null && providerType.isNotEmpty
+        ? providerType
+        : row['role'] as String? ?? 'customer';
     final statusName = row['status'] as String? ?? 'pendingAdmin';
     return RegistrationRequestRecord(
       id: row['id'] as String,
@@ -329,7 +333,10 @@ class DughryPortalStore {
         'id': record.id,
         'user_id': providerUser.id,
         'email': providerUser.email,
-        'role': record.role.name,
+        // Keep the existing merchant storage role so current database policies
+        // remain unchanged; provider_type stores the independent account type.
+        'role': record.role.isProvider ? 'merchant' : record.role.name,
+        'provider_type': record.role.isProvider ? record.role.name : null,
         'full_name': record.fullName,
         'phone': record.phone,
         'governorate_ar': record.governorateAr,
@@ -373,7 +380,7 @@ class DughryPortalStore {
     }
     final application = await dughrySupabase
         .from('registration_requests')
-        .select('id, role, status, full_name')
+        .select('id, role, provider_type, status, full_name')
         .eq('user_id', user.id)
         .maybeSingle();
     if (application == null) {
@@ -384,7 +391,9 @@ class DughryPortalStore {
         'full_name': '',
       };
     }
-    if (application['role'] != role.name) {
+    final storedProviderType = application['provider_type'] as String? ??
+        application['role'] as String?;
+    if (storedProviderType != role.name) {
       await dughrySupabase.auth.signOut();
       throw StateError('نوع طلب مقدم الخدمة لا يطابق نوع الحساب المختار.');
     }
@@ -465,20 +474,11 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
 
   String _selectedGov = DughryLocationStore.currentGovernorate.nameAr;
   String _selectedCenter = '';
-  String _merchantCategory = 'مواد غذائية وسوبر ماركت';
-  int _graceDays = 15;
+  int _experienceYears = 3;
   int _experienceYears = 3;
   File? _profileImage;
   bool _acceptedContract = false;
   final ImagePicker _imagePicker = ImagePicker();
-
-  final List<String> _merchantCategories = [
-    'مواد غذائية وسوبر ماركت',
-    'مستلزمات منزلية وأجهزة',
-    'ملابس وأحذية',
-    'مواد بناء وتشطيبات',
-    'إلكترونيات وهواتف',
-  ];
 
   final List<String> _medicalSpecialties = [
     'طب عام وأسرة',
@@ -559,7 +559,6 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       return;
     }
     final primaryDetail = switch (widget.role) {
-      UserRoleType.merchant => _merchantCategory,
       UserRoleType.doctor => _activityOrSpecCtrl.text.trim().isEmpty
           ? _medicalSpecialties.first
           : _activityOrSpecCtrl.text.trim(),
@@ -568,19 +567,19 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           : _activityOrSpecCtrl.text.trim(),
       UserRoleType.customer => 'حساب عميل مباشر',
       UserRoleType.admin => 'إدارة المنصة',
+      _ => widget.role.labelAr,
     };
 
     final secondaryDetail = switch (widget.role) {
-      UserRoleType.merchant => _activityOrSpecCtrl.text.trim().isEmpty
-          ? 'نشاط تجاري معتمد في $_selectedGov'
-          : _activityOrSpecCtrl.text.trim(),
       UserRoleType.doctor => _secondaryCtrl.text.trim().isEmpty
-          ? 'قيد نقابة الأطباء'
+          ? 'بيانات العيادة'
           : _secondaryCtrl.text.trim(),
       UserRoleType.technician =>
         'خبرة $_experienceYears سنوات - ${_secondaryCtrl.text.trim().isEmpty ? _selectedCenter : _secondaryCtrl.text.trim()}',
-      UserRoleType.customer => _secondaryCtrl.text.trim(),
-      UserRoleType.admin => _secondaryCtrl.text.trim(),
+      UserRoleType.customer || UserRoleType.admin => _secondaryCtrl.text.trim(),
+      _ => _activityOrSpecCtrl.text.trim().isEmpty
+          ? 'نشاط في $_selectedGov - $_selectedCenter'
+          : _activityOrSpecCtrl.text.trim(),
     };
 
     final record = RegistrationRequestRecord(
@@ -592,7 +591,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       addressOrCenter: '$_selectedCenter${_addressCtrl.text.trim().isEmpty ? '' : ' - ${_addressCtrl.text.trim()}'}',
       primaryDetail: primaryDetail,
       secondaryDetail: secondaryDetail,
-      gracePeriodDays: widget.role == UserRoleType.merchant ? _graceDays : 0,
+      gracePeriodDays: 0,
       status: isCustomer
           ? RegistrationStatus.active
           : RegistrationStatus.pendingAdmin,
@@ -870,39 +869,17 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               fillColor: DughryColors.royalNavyCard,
             ),
           ),
-          if (widget.role == UserRoleType.merchant) ...[
+          if (widget.role.isProvider &&
+              widget.role != UserRoleType.doctor &&
+              widget.role != UserRoleType.technician) ...[
             const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: _merchantCategory,
-              dropdownColor: DughryColors.royalNavyCard,
-              decoration: const InputDecoration(
-                labelText: 'تصنيف النشاط التجاري',
+            TextFormField(
+              controller: _activityOrSpecCtrl,
+              decoration: InputDecoration(
+                labelText: widget.role.registrationDetailLabel,
                 filled: true,
                 fillColor: DughryColors.royalNavyCard,
               ),
-              items: _merchantCategories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                  .toList(),
-              onChanged: (val) {
-                if (val != null) setState(() => _merchantCategory = val);
-              },
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Expanded(child: Text('فترة سماح مجانية (بالأيام):')),
-                ChoiceChip(
-                  label: const Text('15 يوم'),
-                  selected: _graceDays == 15,
-                  onSelected: (_) => setState(() => _graceDays = 15),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('30 يوم'),
-                  selected: _graceDays == 30,
-                  onSelected: (_) => setState(() => _graceDays = 30),
-                ),
-              ],
             ),
           ],
           if (widget.role == UserRoleType.doctor ||
