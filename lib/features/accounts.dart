@@ -78,9 +78,7 @@ class ProviderDirectoryRecord {
           ),
       fullName: row['display_name'] as String? ?? '',
       governorateAr: row['governorate_ar'] as String? ?? '',
-      addressOrCenter: DughryLocationStore.canonicalAreaLabel(
-        row['center_ar'] as String? ?? '',
-      ),
+      addressOrCenter: DughryLocationStore.canonicalServiceCityLabel(row['center_ar'] as String? ?? ''),
       categoryKey: categoryKey,
       primaryDetail: row['primary_detail'] as String? ?? '',
     );
@@ -900,8 +898,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           TextFormField(
             controller: _addressCtrl,
             decoration: const InputDecoration(
-              labelText: 'العنوان التفصيلي (اختياري)',
-              hintText: 'اسم الشارع ورقم العقار وأي علامة مميزة',
+              labelText: 'اسم القرية / العنوان التفصيلي (اختياري)',
+              hintText: 'اكتب اسم القرية أو الشارع ورقم العقار وأقرب علامة مميزة',
               filled: true,
               fillColor: DughryColors.royalNavyCard,
             ),
