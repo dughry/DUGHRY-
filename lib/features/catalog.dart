@@ -312,7 +312,7 @@ class DughryAppStateStore {
       final row = Map<String, dynamic>.from(raw as Map);
       final providerId = row['provider_id'] as String;
       final provider = providers[providerId];
-      if (provider == null || provider.role != UserRoleType.merchant) continue;
+      if (provider == null || !provider.role.isProvider) continue;
       final categoryId = row['category_key'] as String? ?? '';
       final category = categories.firstWhere(
         (item) => item.id == categoryId,
