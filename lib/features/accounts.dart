@@ -66,9 +66,12 @@ class ProviderDirectoryRecord {
   });
 
   factory ProviderDirectoryRecord.fromRemote(Map<String, dynamic> row) {
+    final categoryKey = UserRoleType.normalizeCategoryKey(
+      row['category_key'] as String? ?? '',
+    );
     return ProviderDirectoryRecord(
       id: row['provider_id'] as String,
-      role: UserRoleType.fromCategoryKey(row['category_key'] as String? ?? '') ??
+      role: UserRoleType.fromCategoryKey(categoryKey) ??
           UserRoleType.values.firstWhere(
             (role) => role.name == row['role'],
             orElse: () => UserRoleType.customer,
@@ -76,7 +79,7 @@ class ProviderDirectoryRecord {
       fullName: row['display_name'] as String? ?? '',
       governorateAr: row['governorate_ar'] as String? ?? '',
       addressOrCenter: row['center_ar'] as String? ?? '',
-      categoryKey: row['category_key'] as String? ?? '',
+      categoryKey: categoryKey,
       primaryDetail: row['primary_detail'] as String? ?? '',
     );
   }
