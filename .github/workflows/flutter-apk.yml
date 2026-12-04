@@ -1,5 +1,5 @@
 name: Build DUGHRY Flutter APK
-# Validates the Google-only customer and multi-role provider branch.
+# Validates the latest Google-only customer and multi-role provider branch.
 
 on:
   push:
