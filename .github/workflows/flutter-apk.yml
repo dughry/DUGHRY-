@@ -2,7 +2,7 @@ name: Build DUGHRY Flutter APK
 
 on:
   push:
-    branches: [ "main", "prototype-wow-preview", "gold-113-home-images-admin", "fix-build-125-cart-orders-search-images", "fix-build-126-profile-cart-reference", "fix-golden-128-logo-only", "feature/admin-panel-golden-131", "development/**", "feature/admin-pin-preview-210", "integration/**", "foundation/**", "feature/merchant-order-lifecycle-from-294", "feature/**" ]
+    branches: [ "main", "work/**", "prototype-wow-preview", "gold-113-home-images-admin", "fix-build-125-cart-orders-search-images", "fix-build-126-profile-cart-reference", "fix-golden-128-logo-only", "feature/admin-panel-golden-131", "development/**", "feature/admin-pin-preview-210", "integration/**", "foundation/**", "feature/merchant-order-lifecycle-from-294", "feature/**" ]
   workflow_dispatch:
 
 concurrency:
@@ -166,7 +166,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-406-final-performance-release
+          name: DUGHRY-google-only-provider-roles-release
           path: build/app/outputs/flutter-apk/app-release.apk
 
 # Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
