@@ -4268,53 +4268,14 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nتأكيد العميل للدفع: ${order.customerPaidAt == null ? 'لم يؤكد' : 'مؤكد'} • تأكيد مؤدي الخدمة للتحصيل: ${order.merchantPaidAt == null ? 'لم يؤكد' : 'مؤكد'}\nحالة استلام العميل: ${order.customerReceivedAt == null ? 'لم يؤكد' : 'مؤكد'}\nالحالة: ${order.statusText}',
                           style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
                         const SizedBox(height: 6),
-                        Wrap(spacing: 4, runSpacing: 2, children: [
-                          TextButton(
-                            onPressed: order.adminApprovalStatus == 'approved' ? null : () => _saveOrderChanges(order.orderId, {
-                              'admin_approval_status': 'approved',
-                              'status_text': 'تمت موافقة الإدارة',
-                            }),
-                            child: const Text('موافقة')),
-                          TextButton(
-                            onPressed: order.adminApprovalStatus == 'rejected' ? null : () => _saveOrderChanges(order.orderId, {
-                              'admin_approval_status': 'rejected',
-                              'status_text': 'رفضت الإدارة الطلب',
-                            }),
-                            child: const Text('رفض')),
-                          TextButton(
-                            onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
-                              'preparation_status': 'preparing',
-                              'status_text': 'قيد التجهيز',
-                            }),
-                            child: const Text('قيد التجهيز')),
-                          TextButton(
-                            onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
-                              'preparation_status': 'ready',
-                              'status_text': 'تم التجهيز',
-                            }),
-                            child: const Text('جاهز')),
-                          TextButton(
-                            onPressed: order.preparationStatus != 'ready' ? null : () => _saveOrderChanges(order.orderId, {
-                              'delivery_status': 'out_for_delivery',
-                              'status_text': 'خرج للتسليم',
-                            }),
-                            child: const Text('خرج للتسليم')),
-                          TextButton(
-                            onPressed: order.deliveryStatus != 'out_for_delivery' ? null : () => _saveOrderChanges(order.orderId, {
-                              'delivery_status': 'delivered',
-                              'status_text': 'تم التسليم',
-                            }),
-                            child: const Text('تم التسليم')),
-                          TextButton(
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
                             onPressed: () => _editOrderCommission(order),
-                            child: const Text('تحديد نسبة دوجري')),
-                          TextButton.icon(
-                            onPressed: () => _deleteOrder(order),
-                            icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed),
-                            label: const Text('حذف الطلب', style: TextStyle(color: DughryColors.crimsonRed)),
+                            icon: const Icon(Icons.percent_rounded),
+                            label: const Text('تحديد نسبة دوجري'),
                           ),
-                          const SizedBox.shrink(),
-                        ]),
+                        ),
                         Text('نسبة دوجري: ${order.commissionRate.toStringAsFixed(2)}% • المستحق: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
                       ]),
