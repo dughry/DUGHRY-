@@ -23,10 +23,10 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
       final dailyRows = await dughryAdminSupabase
           .from('provider_financial_daily_reports').select()
           .eq('report_date', today)
-          .order('dughry_amount_total', ascending: false).limit(100);
+          .order('dughry_amount_total', ascending: false).limit(1000);
       final weeklyRows = await dughryAdminSupabase
           .from('provider_financial_weekly_reports').select()
-          .order('week_start', ascending: false).limit(100);
+          .order('week_start', ascending: false).limit(1000);
       if (!mounted) return;
       setState(() {
         _daily = (dailyRows as List).map((row) =>
@@ -128,7 +128,7 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
                 child: Text('سيظهر التقرير بعد تسجيل أول خدمة مكتملة.',
                   style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)))
             else
-              ..._weekly.take(8).map((row) => Padding(
+              ..._weekly.map((row) => Padding(
                 padding: const EdgeInsets.only(top: 7),
                 child: Text('${row['week_start']} • ${row['provider_name']} • ${row['completed_services']} خدمة • قيمة ${_money(double.tryParse(row['service_value_total']?.toString() ?? '') ?? 0)} • دوجري ${_money(double.tryParse(row['dughry_amount_total']?.toString() ?? '') ?? 0)}',
                   style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
