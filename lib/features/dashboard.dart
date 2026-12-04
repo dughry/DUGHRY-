@@ -3540,7 +3540,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         backgroundColor: DughryColors.royalNavyCard,
         title: const Text('حذف نهائي لا يمكن التراجع عنه؟',
           style: TextStyle(color: DughryColors.silverBright)),
-        content: Text('سيُحذف مقدم الخدمة نهائيًا بعد حجبه، بما في ذلك حساب الدخول والملف والصور والخدمات والطلبات والسجلات المالية المرتبطة به. لا يمكن التراجع عن هذه الخطوة.',
+        content: Text('سيُحذف ملف مقدم الخدمة وصوره وخدماته وطلباته وسجلاته المالية المرتبطة نهائيًا. إذا كان نفس حساب Google مستخدمًا أيضًا كحساب عميل أو يملك إعلانات سوق، سنحافظ على حساب العميل وإعلاناته. لا يمكن التراجع عن حذف بيانات مقدم الخدمة.',
           style: const TextStyle(color: DughryColors.textLight)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
