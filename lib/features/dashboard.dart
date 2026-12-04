@@ -106,11 +106,6 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 const SizedBox(height: 8),
                 Text(errorText!, style: const TextStyle(color: DughryColors.crimsonRed)),
               ],
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: isLoading ? null : () => Navigator.pop(dialogContext, 'preview'),
-                child: const Text('فتح معاينة محلية فقط (بدون صلاحيات الخادم)'),
-              ),
             ],
           ),
           actions: [
@@ -144,10 +139,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     );
     emailController.dispose();
     passwordController.dispose();
-    if (result == 'preview') {
-      DughryPortalStore.signInAdminPreview('1234');
-    }
-    if ((result == 'admin' || result == 'preview') && mounted) {
+    if (result == 'admin' && mounted) {
       setState(() {
         _activeRole = UserRoleType.admin;
         _bottomNavIndex = 4;
@@ -3360,20 +3352,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   void _handleAdminNotificationsChanged() {
-    if (!mounted || DughryPortalStore.isAdminPreviewSession) return;
+    if (!mounted) return;
     unawaited(_loadRemoteRequests());
   }
 
   Future<void> _loadRemoteRequests() async {
-    if (DughryPortalStore.isAdminPreviewSession) {
-      if (mounted) {
-        setState(() {
-          _loadingRemoteRequests = false;
-          _remoteRequestsError = null;
-        });
-      }
-      return;
-    }
     try {
       await DughryPortalStore.refreshRemoteRequests();
       await DughryMarketplaceStore.refreshRemoteAdminListings();
@@ -3632,17 +3615,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         if (mounted) {
           setState(() {});
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(DughryPortalStore.isAdminPreviewSession
-              ? 'تم حفظ القرار محليًا على هذا الجهاز.'
-              : 'تم حفظ قرار المراجعة على خادم دوجري.')),
+            const SnackBar(content: Text('تم حفظ قرار المراجعة على خادم دوجري.')),
           );
         }
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(DughryPortalStore.isAdminPreviewSession
-                ? 'تعذر حفظ القرار محليًا.'
-                : 'تعذر حفظ القرار على الخادم. لم يتم اعتماد الطلب.')),
+            const SnackBar(content: Text('تعذر حفظ القرار على الخادم. لم يتم اعتماد الطلب.')),
           );
         }
       }
@@ -3984,15 +3963,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 22),
                 children: [
-                  if (DughryPortalStore.isAdminPreviewSession)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF493967).withValues(alpha: .35),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: DughryColors.goldPrimary),
-                      ),
                       child: const Text(
                         'وضع الإدارة المحلي مفعّل. الطلبات والقرارات المتاحة محليًا تُحفظ على هذا الجهاز فقط، ولا تُرسل إلى الخادم.',
                         style: TextStyle(color: DughryColors.textLight, fontSize: 11),
@@ -4460,10 +4430,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 record.id, RegistrationStatus.suspended);
                               if (mounted) setState(() {});
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(
-                                  DughryPortalStore.isAdminPreviewSession
-                                      ? 'تم إيقاف الحساب محليًا في المعاينة.'
-                                      : 'تم إيقاف الحساب على الخادم.')),
+                                const SnackBar(content: Text('تم إيقاف الحساب على الخادم.')),
                               );
                             } catch (_) {
                               if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -4496,10 +4463,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 record.id, RegistrationStatus.active);
                               if (mounted) setState(() {});
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(
-                                  DughryPortalStore.isAdminPreviewSession
-                                      ? 'تمت إعادة التفعيل محليًا في المعاينة.'
-                                      : 'تمت إعادة التفعيل على الخادم.')),
+                                const SnackBar(content: Text('تمت إعادة التفعيل على الخادم.')),
                               );
                             } catch (_) {
                               if (mounted) ScaffoldMessenger.of(context).showSnackBar(
