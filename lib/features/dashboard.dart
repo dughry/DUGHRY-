@@ -3185,19 +3185,33 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     if (user == null) { if (mounted) setState(() { _loading = false; _providerId = null; }); return; }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final request = await dughrySupabase.from('registration_requests')
-          .select('id')
+      // Match the same active provider records accepted by the orders panel.
+      // Older approved doctor/technician accounts can have their type stored
+      // directly in role with provider_type still null.
+      final applications = await dughrySupabase.from('registration_requests')
+          .select('id,role,provider_type')
           .eq('user_id', user.id)
-          .eq('role', 'merchant')
-          .eq('provider_type', widget.role.name)
           .eq('status', 'active')
-          .limit(1)
-          .maybeSingle();
-      if (request == null) {
+          .order('created_at', ascending: false)
+          .limit(100);
+      final matchingApplications = (applications as List)
+          .cast<Map<String, dynamic>>()
+          .where((application) {
+            final storedRole = application['role'] as String? ?? '';
+            final providerType = application['provider_type'] as String?;
+            return providerType == widget.role.name ||
+                (providerType == null && storedRole == widget.role.name) ||
+                (providerType == null &&
+                    storedRole == 'merchant' &&
+                    widget.role == UserRoleType.restaurantOwner) ||
+                (widget.role == UserRoleType.merchant && storedRole == 'merchant');
+          })
+          .toList();
+      if (matchingApplications.isEmpty) {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
       }
-      final providerId = request['id'] as String;
+      final providerId = matchingApplications.first['id'] as String;
       final directory = await dughrySupabase.from('provider_directory')
           .select('category_key').eq('provider_id', providerId).maybeSingle();
       final rows = await dughrySupabase.from('provider_catalog_items')
@@ -3324,10 +3338,18 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     }
     return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text('مساحتك الخاصة — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
-        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
-        IconButton(onPressed: _addItem, icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright), tooltip: 'إضافة صنف'),
+        Expanded(child: Text('منتجاتي وخدماتي — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث القائمة'),
       ]),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _addItem,
+          icon: const Icon(Icons.add_circle_outline_rounded),
+          label: Text('إضافة ${widget.role.catalogItemLabel} جديد'),
+        ),
+      ),
+      const SizedBox(height: 8),
       if (_items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول ${widget.role.catalogItemLabel} وسعره حتى يظهر للعملاء في القسم.', style: const TextStyle(color: DughryColors.textSecondary)))
       else ..._items.map((item) => ListTile(
         contentPadding: EdgeInsets.zero,
