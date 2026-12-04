@@ -24,6 +24,7 @@ part 'features/accounts.dart';
 part 'features/customer_cloud.dart';
 part 'features/catalog.dart';
 part 'features/dashboard.dart';
+part 'features/finance.dart';
 part 'features/location_picker.dart';
 part 'features/marketplace.dart';
 part 'features/notifications.dart';
