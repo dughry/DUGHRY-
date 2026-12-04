@@ -265,7 +265,7 @@ class DughryCustomerAuthStore {
     final currentUser = dughrySupabase.auth.currentUser;
     if (currentUser?.userMetadata?['provider_role'] != null ||
         currentUser?.appMetadata['role'] == 'admin') {
-      throw StateError('سجّل الخروج من حساب مقدم الخدمة أو الإدارة أولاً.');
+      throw StateError('سجّل الخروج من حساب مؤدي الخدمة أو الإدارة أولاً.');
     }
     await dughrySupabase.auth.signInWithOAuth(
       OAuthProvider.google,
