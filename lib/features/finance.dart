@@ -23,7 +23,7 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
       final results = await Future.wait([
         dughryAdminSupabase.from('registration_requests')
           .select('id,full_name,role,provider_type,governorate_ar')
-          .eq('status', 'active')
+          .inFilter('status', ['active', 'suspended'])
           .inFilter('role', ['merchant', 'doctor', 'technician'])
           .order('full_name').limit(1000),
         dughryAdminSupabase.from('provider_financial_daily_reports')
