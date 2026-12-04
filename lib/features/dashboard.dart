@@ -1315,6 +1315,10 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           itemBuilder: (context, index) {
             final provider = providers[index];
             final providerProducts = products.where((product) => product.providerId == provider.id).toList();
+            final imagePath = provider.businessImagePath ?? provider.profileImagePath;
+            final imageUrl = imagePath == null || imagePath.isEmpty
+                ? null
+                : dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath);
             final providerIcon = provider.role == UserRoleType.doctor
                 ? Icons.medical_services_rounded
                 : provider.role == UserRoleType.technician
@@ -1343,7 +1347,16 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                   }
                 },
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(flex: 5, child: Container(margin: const EdgeInsets.all(7), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface])), child: Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)))),
+                  Expanded(flex: 5, child: Container(
+                    margin: const EdgeInsets.all(7),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface])),
+                    child: imageUrl == null
+                        ? Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright))
+                        : Image.network(imageUrl, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright))),
+                  )),
                   Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(9, 2, 9, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900, fontSize: 12)),
                     const SizedBox(height: 4),
