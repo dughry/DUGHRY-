@@ -4522,28 +4522,33 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                       isThreeLine: true,
-                      trailing: TextButton.icon(
-                        onPressed: () async {
-                          try {
-                            await DughryPortalStore.updateRemoteStatus(record.id, RegistrationStatus.active);
-                            if (mounted) setState(() {});
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إعادة مقدم الخدمة للظهور أمام العملاء.')));
-                          } catch (error) {
-                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إعادة الظهور: $error')));
-                          }
-                        },
-                        icon: const Icon(Icons.visibility_outlined, color: Color(0xFF8FE0B8)),
-                        label: const Text('إعادة الظهور'),
-                      ),
-                      IconButton(
-                        tooltip: 'تعديل بيانات مقدم الخدمة',
-                        onPressed: () => _editProvider(record),
-                        icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
-                      ),
-                      IconButton(
-                        tooltip: 'حذف نهائي',
-                        onPressed: () => _deleteProvider(record),
-                        icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+                      trailing: Wrap(
+                        spacing: 2,
+                        children: [
+                          TextButton.icon(
+                            onPressed: () async {
+                              try {
+                                await DughryPortalStore.updateRemoteStatus(record.id, RegistrationStatus.active);
+                                if (mounted) setState(() {});
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إعادة مقدم الخدمة للظهور أمام العملاء.')));
+                              } catch (error) {
+                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إعادة الظهور: $error')));
+                              }
+                            },
+                            icon: const Icon(Icons.visibility_outlined, color: Color(0xFF8FE0B8)),
+                            label: const Text('إعادة الظهور'),
+                          ),
+                          IconButton(
+                            tooltip: 'تعديل بيانات مقدم الخدمة',
+                            onPressed: () => _editProvider(record),
+                            icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
+                          ),
+                          IconButton(
+                            tooltip: 'حذف نهائي',
+                            onPressed: () => _deleteProvider(record),
+                            icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+                          ),
+                        ],
                       ),
                     ),
                   )),
