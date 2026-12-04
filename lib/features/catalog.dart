@@ -301,58 +301,139 @@ class DughryAppStateStore {
   ];
 
   static const int _providerCatalogPageSize = 500;
+  static const Duration _providerCatalogCacheDuration = Duration(seconds: 30);
+  static DateTime? _providerCatalogLoadedAt;
+  static Future<void>? _providerCatalogRefreshInFlight;
+  static final Map<String, List<DughryCatalogProduct>> _providerItemsCache = {};
+  static final Map<String, DateTime> _providerItemsLoadedAt = {};
+  static final Map<String, Future<List<DughryCatalogProduct>>> _providerItemsInFlight = {};
 
-  static Future<void> refreshProviderCatalog() async {
-    // Keep catalog loading independent of PostgREST's 1,000-row response cap.
-    final rows = <Map<String, dynamic>>[];
-    for (var offset = 0; ; offset += _providerCatalogPageSize) {
-      final page = await dughrySupabase
+  static DughryCatalogProduct? _catalogProductFromRow(
+    Map<String, dynamic> row,
+    ProviderDirectoryRecord provider,
+  ) {
+    if (!provider.role.isProvider) return null;
+    final categoryId = UserRoleType.normalizeCategoryKey(
+      row['category_key'] as String? ?? '',
+    );
+    final category = categories.firstWhere(
+      (item) => item.id == categoryId,
+      orElse: () => categories.first,
+    );
+    return DughryCatalogProduct(
+      id: row['id'] as String,
+      nameAr: row['name'] as String? ?? 'منتج',
+      categoryId: categoryId,
+      categoryTitleAr: category.titleAr,
+      governorateAr: provider.governorateAr,
+      centerAr: provider.addressOrCenter,
+      description: row['description'] as String? ?? '',
+      imageUrl: row['image_url'] as String?,
+      price: (row['price'] as num?)?.toDouble() ?? 0,
+      unitLabel: row['unit_label'] as String? ?? 'لكل قطعة',
+      icon: category.icon,
+      badge: 'من مقدم خدمة معتمد',
+      providerId: provider.id,
+    );
+  }
+
+  static Future<void> refreshProviderCatalog({bool force = false}) async {
+    final now = DateTime.now();
+    if (!force &&
+        _providerCatalogLoadedAt != null &&
+        now.difference(_providerCatalogLoadedAt!) < _providerCatalogCacheDuration) {
+      return;
+    }
+    final pending = _providerCatalogRefreshInFlight;
+    if (pending != null) return pending;
+
+    final refresh = () async {
+      final rows = <Map<String, dynamic>>[];
+      for (var offset = 0; ; offset += _providerCatalogPageSize) {
+        final page = await dughrySupabase
+            .from('provider_catalog_items')
+            .select('id,provider_id,name,description,category_key,price,unit_label,image_url')
+            .eq('status', 'active')
+            .order('created_at', ascending: false)
+            .order('id', ascending: true)
+            .range(offset, offset + _providerCatalogPageSize - 1);
+        final pageRows = page as List<dynamic>;
+        rows.addAll(
+          pageRows.map((row) => Map<String, dynamic>.from(row as Map)),
+        );
+        if (pageRows.length < _providerCatalogPageSize) break;
+      }
+
+      final providers = {
+        for (final provider in DughryPortalStore.publicProviders)
+          provider.id: provider,
+      };
+      final loaded = <DughryCatalogProduct>[];
+      for (final row in rows) {
+        final provider = providers[row['provider_id'] as String];
+        if (provider == null) continue;
+        final product = _catalogProductFromRow(row, provider);
+        if (product != null) loaded.add(product);
+      }
+      providerCatalogProducts
+        ..clear()
+        ..addAll(loaded);
+      _providerCatalogLoadedAt = DateTime.now();
+    }();
+
+    _providerCatalogRefreshInFlight = refresh;
+    try {
+      await refresh;
+    } finally {
+      _providerCatalogRefreshInFlight = null;
+    }
+  }
+
+  // A provider page fetches only that provider's active items. It never
+  // downloads the entire marketplace catalogue just to open one shop.
+  static Future<List<DughryCatalogProduct>> loadProviderCatalog(
+    ProviderDirectoryRecord provider,
+    String categoryId,
+  ) async {
+    final key = '${provider.id}:$categoryId';
+    final now = DateTime.now();
+    final cachedAt = _providerItemsLoadedAt[key];
+    final cached = _providerItemsCache[key];
+    if (cached != null &&
+        cachedAt != null &&
+        now.difference(cachedAt) < _providerCatalogCacheDuration) {
+      return List<DughryCatalogProduct>.unmodifiable(cached);
+    }
+    final pending = _providerItemsInFlight[key];
+    if (pending != null) return pending;
+
+    final load = () async {
+      final rows = await dughrySupabase
           .from('provider_catalog_items')
           .select('id,provider_id,name,description,category_key,price,unit_label,image_url')
+          .eq('provider_id', provider.id)
           .eq('status', 'active')
           .order('created_at', ascending: false)
-          .order('id', ascending: true)
-          .range(offset, offset + _providerCatalogPageSize - 1);
-      final pageRows = page as List<dynamic>;
-      rows.addAll(
-        pageRows.map((row) => Map<String, dynamic>.from(row as Map)),
-      );
-      if (pageRows.length < _providerCatalogPageSize) break;
-    }
+          .order('id', ascending: true);
+      final items = (rows as List<dynamic>)
+          .map((raw) => _catalogProductFromRow(
+                Map<String, dynamic>.from(raw as Map),
+                provider,
+              ))
+          .whereType<DughryCatalogProduct>()
+          .where((item) => item.categoryId == categoryId)
+          .toList(growable: false);
+      _providerItemsCache[key] = items;
+      _providerItemsLoadedAt[key] = DateTime.now();
+      return List<DughryCatalogProduct>.unmodifiable(items);
+    }();
 
-    final providers = {for (final p in DughryPortalStore.publicProviders) p.id: p};
-    final loaded = <DughryCatalogProduct>[];
-    for (final row in rows) {
-      final providerId = row['provider_id'] as String;
-      final provider = providers[providerId];
-      if (provider == null || !provider.role.isProvider) continue;
-      // Keep legacy singular database keys aligned with current category IDs.
-      final categoryId = UserRoleType.normalizeCategoryKey(
-        row['category_key'] as String? ?? '',
-      );
-      final category = categories.firstWhere(
-        (item) => item.id == categoryId,
-        orElse: () => categories.first,
-      );
-      loaded.add(DughryCatalogProduct(
-        id: row['id'] as String,
-        nameAr: row['name'] as String? ?? 'منتج',
-        categoryId: categoryId,
-        categoryTitleAr: category.titleAr,
-        governorateAr: provider.governorateAr,
-        centerAr: provider.addressOrCenter,
-        description: row['description'] as String? ?? '',
-        imageUrl: row['image_url'] as String?,
-        price: (row['price'] as num).toDouble(),
-        unitLabel: row['unit_label'] as String? ?? 'لكل قطعة',
-        icon: category.icon,
-        badge: 'من تاجر معتمد',
-        providerId: providerId,
-      ));
+    _providerItemsInFlight[key] = load;
+    try {
+      return await load;
+    } finally {
+      _providerItemsInFlight.remove(key);
     }
-    providerCatalogProducts
-      ..clear()
-      ..addAll(loaded);
   }
 
   static Future<void> restoreCommerceState() async {
