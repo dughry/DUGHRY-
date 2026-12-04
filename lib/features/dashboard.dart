@@ -3138,6 +3138,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   ],
                 ),
               )),
+            _ProviderFinancePanel(providerId: _providerId!),
           ],
         ),
       ),
@@ -4008,6 +4009,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const SizedBox(width: 6),
                     _adminMetric('طلبات العملاء', '${orders.length}', onTap: _loadRemoteRequests),
                   ]),
+                  const SizedBox(height: 18),
+                  const _AdminFinancePanel(),
                   const SizedBox(height: 18),
                   _adminSectionTitle('إدارة الأقسام والخدمات'),
                   Align(
