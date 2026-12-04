@@ -2845,6 +2845,11 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           ),
           const SizedBox(height: 12),
           if (_formRole.isProvider &&
+              dughrySupabase.auth.currentUser != null) ...[
+            ProviderProfileEditor(onChanged: widget.onRefresh),
+            const SizedBox(height: 10),
+          ],
+          if (_formRole.isProvider &&
               dughrySupabase.auth.currentUser != null)
             _MerchantOrdersPanel(role: _formRole),
           if (_formRole.isProvider &&
