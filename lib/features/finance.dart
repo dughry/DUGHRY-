@@ -223,10 +223,10 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
           .order('created_at', ascending: false).limit(500),
         widget.client.from('provider_financial_daily_reports').select()
           .eq('provider_id', widget.providerId)
-          .order('report_date', ascending: false).limit(1000),
+          .order('report_date', ascending: false).limit(14),
         widget.client.from('provider_financial_weekly_reports').select()
           .eq('provider_id', widget.providerId)
-          .order('week_start', ascending: false).limit(500),
+          .order('week_start', ascending: false).limit(12),
         widget.client.from('provider_financial_ledger')
           .select('order_id,customer_full_name,items_snapshot,service_value,dughry_rate,dughry_amount,order_created_at')
           .eq('provider_id', widget.providerId)
