@@ -2266,12 +2266,6 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
     _refresh();
   }
 
-  @override
-  void didUpdateWidget(covariant _MerchantOrdersPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.role != widget.role) _refresh();
-  }
-
   Future<void> _refresh() async {
     if (!DughryCustomerAuthStore.isSignedIn) return;
     setState(() { _loading = true; _error = null; });
@@ -2899,6 +2893,12 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   void initState() {
     super.initState();
     _refresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MerchantOrdersPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.role != widget.role) _refresh();
   }
 
   Future<void> _refresh() async {
