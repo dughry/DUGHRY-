@@ -4010,6 +4010,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     _adminMetric('طلبات العملاء', '${orders.length}', onTap: _loadRemoteRequests),
                   ]),
                   const SizedBox(height: 18),
+                  // The database applies owner-admin RLS before this report is returned.
                   const _AdminFinancePanel(),
                   const SizedBox(height: 18),
                   _adminSectionTitle('إدارة الأقسام والخدمات'),
