@@ -2933,7 +2933,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       final providerId = matchingApplications.first['id'] as String;
       final rows = await dughrySupabase
           .from('customer_orders')
-          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
+          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,provider_confirmation_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
           .eq('assigned_provider_id', providerId)
           .order('created_at', ascending: false)
           .limit(100);
@@ -2978,8 +2978,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
 
   List<Widget> _actions(DughryOrderRecord order) {
     if (order.statusText == 'ملغي') return [];
-    if (order.adminApprovalStatus != 'approved' &&
-        order.statusText == 'بانتظار الاستلام') {
+    if (order.providerConfirmationStatus == 'pending') {
       return [
         OutlinedButton(
           onPressed: () => _act(order, 'accept'),
