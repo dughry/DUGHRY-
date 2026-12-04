@@ -31,7 +31,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     if (DughryCustomerAuthStore.hasCompleteProfile) return true;
     setState(() => _bottomNavIndex = 4);
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('سجّل الدخول بحساب Google وأكمل اسمك ورقم هاتفك من حسابي أولاً.'),
+      content: Text('سجّل الدخول بحساب Google وأكمل اسمك وصورتك ورقم هاتفك من حسابي أولاً.'),
     ));
     return false;
   }
@@ -1954,7 +1954,7 @@ class _CategoriesTabView extends StatelessWidget {
 Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   if (DughryCustomerAuthStore.hasCompleteProfile) return true;
   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-    content: Text('أكمل تسجيل الدخول بحساب Google وبيانات العميل من صفحة حسابي قبل تأكيد الطلب.'),
+    content: Text('أكمل تسجيل الدخول بحساب Google وأضف اسمك وصورتك ورقم هاتفك من صفحة حسابي قبل تأكيد الطلب.'),
   ));
   return false;
 }
