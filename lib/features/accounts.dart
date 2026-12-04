@@ -4,7 +4,8 @@ enum RegistrationStatus {
   active('نشط ومفعل فوراً'),
   pendingAdmin('بانتظار موافقة الإدارة'),
   rejected('مرفوض - يرجى مراجعة البيانات'),
-  suspended('موقوف مؤقتاً');
+  suspended('موقوف مؤقتاً'),
+  hidden('محجوب عن العملاء');
 
   final String labelAr;
   const RegistrationStatus(this.labelAr);
