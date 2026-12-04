@@ -9,6 +9,7 @@ class _AdminFinancePanel extends StatefulWidget {
 class _AdminFinancePanelState extends State<_AdminFinancePanel> {
   bool _loading = true;
   String? _error;
+  List<Map<String, dynamic>> _providers = [];
   List<Map<String, dynamic>> _daily = [];
   List<Map<String, dynamic>> _weekly = [];
 
@@ -19,123 +20,136 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
     if (!DughryPortalStore.isAdminAuthenticated) return;
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final today = DateTime.now().toIso8601String().split('T').first;
-      final dailyRows = await dughryAdminSupabase
-          .from('provider_financial_daily_reports').select()
-          .eq('report_date', today)
-          .order('dughry_amount_total', ascending: false).limit(1000);
-      final weeklyRows = await dughryAdminSupabase
-          .from('provider_financial_weekly_reports').select()
-          .order('week_start', ascending: false).limit(1000);
+      final results = await Future.wait([
+        dughryAdminSupabase.from('registration_requests')
+          .select('id,full_name,role,provider_type,governorate_ar')
+          .eq('status', 'active')
+          .inFilter('role', ['merchant', 'doctor', 'technician'])
+          .order('full_name').limit(1000),
+        dughryAdminSupabase.from('provider_financial_daily_reports')
+          .select().order('report_date', ascending: false).limit(10000),
+        dughryAdminSupabase.from('provider_financial_weekly_reports')
+          .select().order('week_start', ascending: false).limit(5000),
+      ]);
       if (!mounted) return;
       setState(() {
-        _daily = (dailyRows as List).map((row) =>
-            Map<String, dynamic>.from(row as Map)).toList();
-        _weekly = (weeklyRows as List).map((row) =>
-            Map<String, dynamic>.from(row as Map)).toList();
+        _providers = (results[0] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _daily = (results[1] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _weekly = (results[2] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
-      setState(() { _loading = false; _error = 'تعذر تحميل تقارير الحسابات: $error'; });
+      if (mounted) setState(() { _loading = false; _error = 'تعذر تحميل الحسابات: ' + error.toString(); });
     }
   }
 
   double _sum(List<Map<String, dynamic>> rows, String key) =>
-      rows.fold<double>(0, (total, row) =>
-          total + (double.tryParse(row[key]?.toString() ?? '') ?? 0));
-  String _money(double value) => '${value.toStringAsFixed(2)} ج.م';
+    rows.fold<double>(0, (s, r) => s + (double.tryParse(r[key]?.toString() ?? '') ?? 0));
 
-  Widget _metric(String title, String value) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      margin: const EdgeInsets.symmetric(horizontal: 3),
-      decoration: BoxDecoration(
-        color: DughryColors.royalNavyDeep,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: DughryColors.borderSubtle),
+  String _money(double n) => n.toStringAsFixed(2) + ' ج.م';
+
+  String _role(Map<String, dynamic> p) {
+    final role = p['provider_type']?.toString().isNotEmpty == true
+      ? p['provider_type'].toString() : p['role']?.toString() ?? '';
+    if (role == 'doctor') return 'طبيب';
+    if (role == 'technician') return 'فني';
+    return 'تاجر / مقدم خدمة';
+  }
+
+  Future<void> _open(Map<String, dynamic> p) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        insetPadding: const EdgeInsets.all(12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * .88, maxWidth: 620),
+          child: _ProviderAccountDetails(
+            providerId: p['id'].toString(),
+            providerName: p['full_name']?.toString() ?? 'مقدم خدمة',
+            client: dughryAdminSupabase,
+            isAdmin: true,
+          ),
+        ),
       ),
+    );
+  }
+
+  Widget _metric(String label, String value) => Expanded(
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+      decoration: BoxDecoration(color: DughryColors.royalNavyDeep,
+        borderRadius: BorderRadius.circular(10), border: Border.all(color: DughryColors.borderSubtle)),
       child: Column(children: [
-        Text(value, textAlign: TextAlign.center,
-          style: const TextStyle(color: DughryColors.goldBright,
-            fontSize: 13, fontWeight: FontWeight.w900)),
+        Text(value, textAlign: TextAlign.center, style: const TextStyle(
+          color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w900)),
         const SizedBox(height: 4),
-        Text(title, textAlign: TextAlign.center,
-          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+        Text(label, textAlign: TextAlign.center, style: const TextStyle(
+          color: DughryColors.textSecondary, fontSize: 9)),
       ]),
     ),
   );
 
   @override
   Widget build(BuildContext context) {
-    final services = _daily.fold<int>(0, (sum, row) =>
-        sum + (int.tryParse(row['completed_services']?.toString() ?? '') ?? 0));
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final todayRows = _daily.where((r) => r['report_date']?.toString() == today).toList();
+    final todayCount = todayRows.fold<int>(0, (s, r) => s + (int.tryParse(r['completed_services']?.toString() ?? '') ?? 0));
     return Card(
       color: DughryColors.royalNavyCard,
       child: Padding(
         padding: const EdgeInsets.all(13),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Expanded(child: Text('الحسابات والمستحقات',
-              style: TextStyle(color: DughryColors.goldBright,
-                fontWeight: FontWeight.w900, fontSize: 15))),
-            IconButton(onPressed: _refresh, tooltip: 'تحديث التقارير',
-              icon: const Icon(Icons.refresh_rounded)),
+            const Expanded(child: Text('حسابات مقدمي الخدمات', style: TextStyle(
+              color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+            IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
           ]),
-          const Text('تقارير تسجيلية للخدمات المكتملة ونسبة دوجري — بدون تحصيل أو دفع.',
-            style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+          const Text('كل مقدم خدمة له حساب مستقل. تُحتسب عمولة دوجري على الطلب المكتمل والمؤكد استلامه فقط.',
+            style: TextStyle(color: DughryColors.textSecondary, fontSize: 10, height: 1.5)),
           const SizedBox(height: 10),
-          if (_loading)
-            const Center(child: Padding(
-              padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
-          else if (_error != null)
-            Text(_error!, style: const TextStyle(color: DughryColors.crimsonRed))
+          if (_loading) const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+          else if (_error != null) Text(_error!, style: const TextStyle(color: DughryColors.crimsonRed))
           else ...[
-            const Text('ملخص اليوم', style: TextStyle(
-              color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 7),
             Row(children: [
-              _metric('الخدمات المكتملة', '$services'),
-              _metric('قيمة الخدمات', _money(_sum(_daily, 'service_value_total'))),
-              _metric('حصة دوجري', _money(_sum(_daily, 'dughry_amount_total'))),
+              _metric('طلبات مكتملة اليوم', todayCount.toString()),
+              _metric('قيمة الطلبات اليوم', _money(_sum(todayRows, 'service_value_total'))),
+              _metric('عمولة دوجري اليوم', _money(_sum(todayRows, 'dughry_amount_total'))),
             ]),
             const SizedBox(height: 12),
-            if (_daily.isEmpty)
-              const Text('لا توجد خدمات مكتملة مسجلة اليوم حتى الآن.',
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))
-            else
-              ..._daily.map((row) => Container(
-                margin: const EdgeInsets.only(top: 6),
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(color: DughryColors.royalNavyDeep,
-                  borderRadius: BorderRadius.circular(10)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(row['provider_name']?.toString() ?? 'مقدم خدمة',
-                    style: const TextStyle(color: DughryColors.textLight,
-                      fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 3),
-                  Text('${row['provider_role'] ?? ''} • ${row['completed_services'] ?? 0} خدمة • نسبة دوجري ${row['dughry_rate'] ?? 0}%',
-                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-                  Text('قيمة الخدمات: ${_money(double.tryParse(row['service_value_total']?.toString() ?? '') ?? 0)}  |  حصة دوجري: ${_money(double.tryParse(row['dughry_amount_total']?.toString() ?? '') ?? 0)}',
-                    style: const TextStyle(color: DughryColors.goldBright, fontSize: 10)),
-                ]),
-              )),
-            const Divider(height: 22, color: DughryColors.borderSubtle),
-            const Text('تقرير الإقفال الأسبوعي — عرض فقط',
-              style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
-            if (_weekly.isEmpty)
-              const Padding(padding: EdgeInsets.only(top: 7),
-                child: Text('سيظهر التقرير بعد تسجيل أول خدمة مكتملة.',
-                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)))
-            else
-              ..._weekly.map((row) => Padding(
-                padding: const EdgeInsets.only(top: 7),
-                child: Text('${row['week_start']} • ${row['provider_name']} • ${row['completed_services']} خدمة • قيمة ${_money(double.tryParse(row['service_value_total']?.toString() ?? '') ?? 0)} • دوجري ${_money(double.tryParse(row['dughry_amount_total']?.toString() ?? '') ?? 0)}',
-                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-              )),
+            const Text('الحسابات المستقلة', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+            if (_providers.isEmpty) const Text('لا يوجد مقدمو خدمات معتمدون حاليًا.', style: TextStyle(color: DughryColors.textSecondary))
+            else ..._providers.map((p) {
+              final id = p['id']?.toString() ?? '';
+              final daily = _daily.where((r) => r['provider_id']?.toString() == id).toList();
+              final weeks = _weekly.where((r) => r['provider_id']?.toString() == id).toList();
+              Map<String, dynamic>? todayRow;
+              for (final r in todayRows) {
+                if (r['provider_id']?.toString() == id) { todayRow = r; break; }
+              }
+              final due = _sum(daily, 'dughry_amount_total');
+              final count = daily.fold<int>(0, (s, r) => s + (int.tryParse(r['completed_services']?.toString() ?? '') ?? 0));
+              final weekDue = weeks.isEmpty ? 0.0 : (double.tryParse(weeks.first['dughry_amount_total']?.toString() ?? '') ?? 0);
+              return Card(
+                color: DughryColors.royalNavyDeep,
+                margin: const EdgeInsets.only(top: 7),
+                child: ListTile(
+                  onTap: () => _open(p),
+                  title: Text(p['full_name']?.toString() ?? 'مقدم خدمة',
+                    style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
+                  subtitle: Text(_role(p) + ' • ' + (p['governorate_ar']?.toString() ?? '') + '\n'
+                    'مكتمل: ' + count.toString() + ' طلب • المستحق منذ البداية: ' + _money(due) + '\n'
+                    'اليوم: ' + (todayRow?['completed_services']?.toString() ?? '0') + ' طلب • الأسبوع الأخير: ' + _money(weekDue),
+                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10, height: 1.5)),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right_rounded, color: DughryColors.goldBright),
+                ),
+              );
+            }),
             const SizedBox(height: 8),
-            const Text('لا توجد أرصدة مدفوعة أو متبقية ولا أوامر تحصيل في هذه المرحلة.',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+            const Text('قيمة الطلبات للتوثيق، وعمولة دوجري هي المبلغ المستحق على مقدم الخدمة. لا يوجد تسجيل سداد أو تسوية داخل التطبيق حاليًا.',
+              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10, height: 1.5)),
           ],
         ]),
       ),
@@ -143,17 +157,37 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
   }
 }
 
-class _ProviderFinancePanel extends StatefulWidget {
+class _ProviderFinancePanel extends StatelessWidget {
   final String providerId;
   const _ProviderFinancePanel({required this.providerId});
   @override
-  State<_ProviderFinancePanel> createState() => _ProviderFinancePanelState();
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: _ProviderAccountDetails(
+      providerId: providerId, providerName: 'حسابك المالي',
+      client: dughrySupabase, isAdmin: false, embedded: true,
+    ),
+  );
 }
 
-class _ProviderFinancePanelState extends State<_ProviderFinancePanel> {
+class _ProviderAccountDetails extends StatefulWidget {
+  final String providerId;
+  final String providerName;
+  final SupabaseClient client;
+  final bool isAdmin;
+  final bool embedded;
+  const _ProviderAccountDetails({
+    required this.providerId, required this.providerName,
+    required this.client, required this.isAdmin, this.embedded = false,
+  });
+  @override
+  State<_ProviderAccountDetails> createState() => _ProviderAccountDetailsState();
+}
+
+class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
   bool _loading = true;
   String? _error;
-  List<Map<String, dynamic>> _today = [];
+  List<Map<String, dynamic>> _orders = [];
   List<Map<String, dynamic>> _daily = [];
   List<Map<String, dynamic>> _weekly = [];
 
@@ -161,7 +195,7 @@ class _ProviderFinancePanelState extends State<_ProviderFinancePanel> {
   void initState() { super.initState(); _refresh(); }
 
   @override
-  void didUpdateWidget(covariant _ProviderFinancePanel oldWidget) {
+  void didUpdateWidget(covariant _ProviderAccountDetails oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.providerId != widget.providerId) _refresh();
   }
@@ -169,95 +203,170 @@ class _ProviderFinancePanelState extends State<_ProviderFinancePanel> {
   Future<void> _refresh() async {
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final today = DateTime.now().toIso8601String().split('T').first;
-      final todayRows = await dughrySupabase
-          .from('provider_financial_daily_reports').select()
+      final results = await Future.wait([
+        widget.client.from('customer_orders')
+          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,customer_full_name,admin_approval_status,preparation_status,delivery_status,customer_received_at,commission_rate,commission_amount,customer_order_items(product_name,quantity,unit_price,line_total)')
+          .eq('assigned_provider_id', widget.providerId)
+          .order('created_at', ascending: false).limit(500),
+        widget.client.from('provider_financial_daily_reports').select()
           .eq('provider_id', widget.providerId)
-          .eq('report_date', today).limit(100);
-      final dailyRows = await dughrySupabase
-          .from('provider_financial_daily_reports').select()
+          .order('report_date', ascending: false).limit(1000),
+        widget.client.from('provider_financial_weekly_reports').select()
           .eq('provider_id', widget.providerId)
-          .order('report_date', ascending: false).limit(30);
-      final weeklyRows = await dughrySupabase
-          .from('provider_financial_weekly_reports').select()
-          .eq('provider_id', widget.providerId)
-          .order('week_start', ascending: false).limit(8);
+          .order('week_start', ascending: false).limit(500),
+      ]);
       if (!mounted) return;
       setState(() {
-        _today = (todayRows as List).map((row) =>
-            Map<String, dynamic>.from(row as Map)).toList();
-        _daily = (dailyRows as List).map((row) =>
-            Map<String, dynamic>.from(row as Map)).toList();
-        _weekly = (weeklyRows as List).map((row) =>
-            Map<String, dynamic>.from(row as Map)).toList();
+        _orders = (results[0] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _daily = (results[1] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _weekly = (results[2] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
-      setState(() { _loading = false; _error = 'تعذر تحميل حسابك المالي: $error'; });
+      if (mounted) setState(() { _loading = false; _error = 'تعذر تحميل كشف الحساب: ' + error.toString(); });
     }
   }
 
   double _sum(List<Map<String, dynamic>> rows, String key) =>
-      rows.fold<double>(0, (total, row) =>
-          total + (double.tryParse(row[key]?.toString() ?? '') ?? 0));
-  String _money(double value) => '${value.toStringAsFixed(2)} ج.م';
+    rows.fold<double>(0, (s, r) => s + (double.tryParse(r[key]?.toString() ?? '') ?? 0));
+  String _money(dynamic value) =>
+    (double.tryParse(value?.toString() ?? '') ?? 0).toStringAsFixed(2) + ' ج.م';
+
+  String _date(dynamic raw) {
+    final value = DateTime.tryParse(raw?.toString() ?? '');
+    if (value == null) return '—';
+    final d = value.toLocal();
+    return d.day.toString().padLeft(2, '0') + '/' +
+      d.month.toString().padLeft(2, '0') + '/' + d.year.toString() + ' ' +
+      d.hour.toString().padLeft(2, '0') + ':' + d.minute.toString().padLeft(2, '0');
+  }
+
+  bool _completed(Map<String, dynamic> o) =>
+    o['delivery_status'] == 'delivered' && o['customer_received_at'] != null;
+
+  String _state(Map<String, dynamic> o) {
+    if (o['admin_approval_status'] == 'rejected' || o['status_text'] == 'مرفوض') return 'مرفوض';
+    if (o['status_text'] == 'ملغي') return 'ملغي';
+    if (_completed(o)) return 'مكتمل ومؤكد الاستلام';
+    return o['status_text']?.toString() ?? 'قيد التنفيذ';
+  }
+
+  Widget _orderCard(Map<String, dynamic> o) {
+    final done = _completed(o);
+    final items = (o['customer_order_items'] as List?)
+      ?.map((x) => Map<String, dynamic>.from(x as Map)).toList() ?? [];
+    final summary = o['summary_text']?.toString() ?? '';
+    final rejected = o['admin_approval_status'] == 'rejected' || o['status_text'] == 'مرفوض';
+    return Container(
+      margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: DughryColors.royalNavyDeep,
+        borderRadius: BorderRadius.circular(11), border: Border.all(color: DughryColors.borderSubtle)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('طلب رقم ' + (o['order_id']?.toString() ?? ''),
+            style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+          Text(_date(o['created_at']), style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+        ]),
+        const SizedBox(height: 5),
+        Text('العميل: ' + (o['customer_full_name']?.toString() ?? 'عميل دوجري') + ' • ' + (o['governorate_ar']?.toString() ?? ''),
+          style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+        if (summary.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5),
+          child: Text(summary, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10))),
+        if (items.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          ...items.map((item) => Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('• ' + (item['product_name']?.toString() ?? 'صنف') +
+              ' × ' + (item['quantity']?.toString() ?? '1') + ' — ' +
+              _money(item['line_total'] ?? item['unit_price']),
+              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+          )),
+        ],
+        const Divider(height: 16, color: DughryColors.borderSubtle),
+        Row(children: [
+          Expanded(child: Text(_state(o), style: TextStyle(
+            color: done ? const Color(0xFF8FE0B8) : (rejected ? DughryColors.crimsonRed : DughryColors.goldBright),
+            fontSize: 10, fontWeight: FontWeight.w800))),
+          Text('قيمة الطلب: ' + _money(o['total_amount']),
+            style: const TextStyle(color: DughryColors.textLight, fontSize: 10, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 4),
+        Text(done
+          ? 'عمولة دوجري المستحقة: ' + _money(o['commission_amount']) + ' (' + (o['commission_rate']?.toString() ?? '0') + '%)'
+          : 'عمولة دوجري: 0.00 ج.م — لا تُحتسب قبل اكتمال الطلب وتأكيد الاستلام',
+          style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
+      ]),
+    );
+  }
+
+  Widget _metric(String label, String value) => Container(
+    width: 145, padding: const EdgeInsets.all(9),
+    decoration: BoxDecoration(color: DughryColors.royalNavyDeep,
+      borderRadius: BorderRadius.circular(10), border: Border.all(color: DughryColors.borderSubtle)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 11)),
+      const SizedBox(height: 4),
+      Text(label, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+    ]),
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: DughryColors.royalNavyDeep,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .45)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          const Expanded(child: Text('حسابك المالي',
-            style: TextStyle(color: DughryColors.goldBright,
-              fontWeight: FontWeight.w900, fontSize: 14))),
-          IconButton(onPressed: _refresh, tooltip: 'تحديث الحساب',
-            icon: const Icon(Icons.refresh_rounded, size: 19)),
-        ]),
-        const Text('هذا الحساب خاص بنشاطك وحدك. التقارير للمتابعة فقط.',
-          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-        const SizedBox(height: 8),
-        if (_loading)
-          const Center(child: CircularProgressIndicator())
-        else if (_error != null)
-          Text(_error!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 11))
-        else if (_daily.isEmpty)
-          const Text('ستظهر هنا خدماتك بعد اكتمال الخدمة وتأكيد العميل استلامها.',
-            style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))
-        else ...[
-          Text('قيمة خدمات اليوم: ${_money(_sum(_today, 'service_value_total'))}',
-            style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
-          Text('حصة دوجري اليوم: ${_money(_sum(_today, 'dughry_amount_total'))}',
-            style: const TextStyle(color: DughryColors.goldBright,
-              fontWeight: FontWeight.w800, fontSize: 12)),
-          const Divider(height: 18, color: DughryColors.borderSubtle),
-          const Text('التقرير اليومي', style: TextStyle(
-            color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
-          ..._daily.take(7).map((row) => Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('${row['report_date']} • ${row['completed_services']} خدمة • ${_money(double.tryParse(row['service_value_total']?.toString() ?? '') ?? 0)} • دوجري ${row['dughry_rate']}% = ${_money(double.tryParse(row['dughry_amount_total']?.toString() ?? '') ?? 0)}',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-          )),
-          const Divider(height: 18, color: DughryColors.borderSubtle),
-          const Text('الإقفال الأسبوعي — تقرير فقط', style: TextStyle(
-            color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
-          ..._weekly.take(4).map((row) => Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('${row['week_start']} • ${row['completed_services']} خدمة • حصة دوجري ${_money(double.tryParse(row['dughry_amount_total']?.toString() ?? '') ?? 0)}',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-          )),
-          const SizedBox(height: 6),
-          const Text('لا يوجد دفع أو تحصيل أو تسوية مالية من داخل التطبيق حاليًا.',
-            style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-        ],
+    final today = DateTime.now().toIso8601String().split('T').first;
+    final todayRows = _daily.where((r) => r['report_date']?.toString() == today).toList();
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text(widget.isAdmin ? 'حساب ' + widget.providerName : 'حسابك المالي',
+          style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14))),
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded, size: 19)),
       ]),
+      if (_loading) const Center(child: Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator()))
+      else if (_error != null) Text(_error!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 11))
+      else ...[
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          _metric('قيمة الطلبات اليوم', _money(_sum(todayRows, 'service_value_total'))),
+          _metric('عمولة اليوم', _money(_sum(todayRows, 'dughry_amount_total'))),
+          _metric('إجمالي المستحق لدوجري', _money(_sum(_daily, 'dughry_amount_total'))),
+        ]),
+        const SizedBox(height: 12),
+        const Text('الكشف اليومي', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+        if (_daily.isEmpty) const Text('لا توجد طلبات مكتملة مؤكدة الاستلام حتى الآن.',
+          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10))
+        else ..._daily.take(14).map((r) => Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(r['report_date'].toString() + ' • ' + (r['completed_services']?.toString() ?? '0') +
+            ' طلب مكتمل • القيمة ' + _money(r['service_value_total']) + ' • المستحق ' + _money(r['dughry_amount_total']),
+            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+        )),
+        const Divider(height: 20, color: DughryColors.borderSubtle),
+        const Text('الكشف الأسبوعي (من السبت إلى الجمعة)',
+          style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+        if (_weekly.isEmpty) const Text('سيظهر الكشف بعد أول طلب مكتمل.',
+          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10))
+        else ..._weekly.take(12).map((r) => Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text('بداية ' + r['week_start'].toString() + ' • ' + (r['completed_services']?.toString() ?? '0') +
+            ' طلب • القيمة ' + _money(r['service_value_total']) + ' • عمولة مستحقة ' + _money(r['dughry_amount_total']),
+            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+        )),
+        const Divider(height: 20, color: DughryColors.borderSubtle),
+        Text('سجل الطلبات — ' + _orders.length.toString() + ' طلب (يشمل كل الحالات)',
+          style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+        if (_orders.isEmpty) const Text('لا توجد طلبات مسجلة لهذا الحساب.',
+          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10))
+        else ..._orders.map(_orderCard),
+        const SizedBox(height: 8),
+        const Text('العميل يدفع لمقدم الخدمة مباشرة. إجمالي عمولة دوجري هو المستحق على مقدم الخدمة؛ لا يوجد تسجيل سداد أو تسوية داخل التطبيق حاليًا.',
+          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10, height: 1.5)),
+      ],
+    ]);
+    if (widget.embedded) return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(color: DughryColors.royalNavyDeep,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .45))),
+      child: body,
     );
+    return SingleChildScrollView(padding: const EdgeInsets.all(13), child: body);
   }
 }
