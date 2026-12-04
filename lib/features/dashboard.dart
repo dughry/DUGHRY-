@@ -3041,7 +3041,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         child: Padding(
           padding: EdgeInsets.all(14),
           child: Text(
-            'طلبات نشاطك ستظهر هنا بعد اعتماد حساب مقدم الخدمة من الإدارة.',
+            'طلبات نشاطك ستظهر هنا بعد اعتماد حساب مؤدي الخدمة من الإدارة.',
             style: TextStyle(color: DughryColors.textLight),
           ),
         ),
@@ -3099,7 +3099,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                       style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                     Text(
                       order.paymentStatus == 'confirmed'
-                          ? 'الدفع: تم تأكيده من العميل والتاجر'
+                          ? 'الدفع: تم تأكيده من العميل ومؤدي الخدمة'
                           : order.customerPaidAt != null && order.merchantPaidAt == null
                               ? 'الدفع: العميل أكد الدفع — أكد التحصيل بعد استلام المبلغ'
                               : order.merchantPaidAt != null && order.customerPaidAt == null
@@ -3279,7 +3279,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
         color: DughryColors.royalNavyCard,
         child: ListTile(
           title: const Text('مساحتك الخاصة'),
-          subtitle: const Text('ستظهر بعد اعتماد حساب مقدم الخدمة. اضغط تحديث بعد وصول الموافقة.'),
+          subtitle: const Text('ستظهر بعد اعتماد حساب مؤدي الخدمة. اضغط تحديث بعد وصول الموافقة.'),
           trailing: IconButton(
             onPressed: _refresh,
             icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
