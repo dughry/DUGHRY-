@@ -3533,6 +3533,29 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       if (mounted) setState(() {});
     }
   }
+  Future<void> _editProvider(RegistrationRequestRecord record) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: DughryColors.royalNavyDeep,
+        child: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: ProviderProfileEditor(
+              providerId: record.id,
+              adminMode: true,
+              onChanged: () {
+                unawaited(_loadRemoteRequests());
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _deleteProvider(RegistrationRequestRecord record) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -4450,6 +4473,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             }
                           },
                           child: const Text('حجب عن العملاء', style: TextStyle(color: Colors.orangeAccent))),
+                        IconButton(
+                          tooltip: 'تعديل بيانات مقدم الخدمة',
+                          onPressed: () => _editProvider(record),
+                          icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
+                        ),
                       ]),
                     ),
                   )),
@@ -4479,6 +4507,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             }
                           },
                           child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8)))),
+                        IconButton(
+                          tooltip: 'تعديل بيانات مقدم الخدمة',
+                          onPressed: () => _editProvider(record),
+                          icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
+                        ),
                       ]),
                     ),
                   )),
@@ -4501,6 +4534,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         },
                         icon: const Icon(Icons.visibility_outlined, color: Color(0xFF8FE0B8)),
                         label: const Text('إعادة الظهور'),
+                      ),
+                      IconButton(
+                        tooltip: 'تعديل بيانات مقدم الخدمة',
+                        onPressed: () => _editProvider(record),
+                        icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
                       ),
                       IconButton(
                         tooltip: 'حذف نهائي',
