@@ -2316,7 +2316,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
       await _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تسجيل تأكيدك للدفع. بانتظار تأكيد التاجر.')),
+          const SnackBar(content: Text('تم تسجيل تأكيدك للدفع. بانتظار تأكيد مؤدي الخدمة.')),
         );
       }
     } catch (error) {
@@ -2336,7 +2336,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: DughryColors.royalNavyCard,
-          title: const Text('قيّم تجربتك مع التاجر', style: TextStyle(color: DughryColors.goldBright)),
+          title: const Text('قيّم تجربتك مع مؤدي الخدمة', style: TextStyle(color: DughryColors.goldBright)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<int>(
               initialValue: rating,
@@ -2591,11 +2591,11 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                 const SizedBox(height: 5),
                 Text(
                   o.paymentStatus == 'confirmed'
-                      ? 'الدفع: تم التأكيد من العميل والتاجر'
+                      ? 'الدفع: تم التأكيد من العميل ومؤدي الخدمة'
                       : o.customerPaidAt != null && o.merchantPaidAt == null
-                          ? 'الدفع: أكدت الدفع — بانتظار تأكيد التاجر'
+                          ? 'الدفع: أكدت الدفع — بانتظار تأكيد مؤدي الخدمة'
                           : o.merchantPaidAt != null && o.customerPaidAt == null
-                              ? 'الدفع: التاجر أكد التحصيل — بانتظار تأكيدك'
+                              ? 'الدفع: مؤدي الخدمة أكد التحصيل — بانتظار تأكيدك'
                               : 'الدفع: لم يتم تأكيده من الطرفين بعد',
                   style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                 if (o.paymentMethod == 'cash_on_delivery' &&
@@ -2613,7 +2613,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   SizedBox(width: double.infinity, child: OutlinedButton.icon(
                     onPressed: () => _submitReview(o),
                     icon: const Icon(Icons.star_rate_rounded),
-                    label: const Text('قيّم التاجر والطلب'),
+                    label: const Text('قيّم مؤدي الخدمة والطلب'),
                   )),
                 ] else
                   const Padding(padding: EdgeInsets.only(top: 7), child: Text('شكرًا لك، تم تسجيل تقييمك.', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w700))),
@@ -3230,7 +3230,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
       final parsed = double.parse(price.text.trim().replaceAll(',', '.'));
       try {
         final user = dughrySupabase.auth.currentUser;
-        if (user == null) throw StateError('انتهت جلسة التاجر. سجل الدخول مرة أخرى.');
+        if (user == null) throw StateError('انتهت جلسة مؤدي الخدمة. سجل الدخول مرة أخرى.');
         String? imageUrl;
         if (pickedImage != null) {
           final extension = pickedImage!.path.toLowerCase().split('.').last;
@@ -4273,7 +4273,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               fontWeight: FontWeight.w900)),
                         ]),
                         const SizedBox(height: 6),
-                        Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nتأكيد العميل للدفع: ${order.customerPaidAt == null ? 'لم يؤكد' : 'مؤكد'} • تأكيد التاجر للتحصيل: ${order.merchantPaidAt == null ? 'لم يؤكد' : 'مؤكد'}\nحالة استلام العميل: ${order.customerReceivedAt == null ? 'لم يؤكد' : 'مؤكد'}\nالحالة: ${order.statusText}',
+                        Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nتأكيد العميل للدفع: ${order.customerPaidAt == null ? 'لم يؤكد' : 'مؤكد'} • تأكيد مؤدي الخدمة للتحصيل: ${order.merchantPaidAt == null ? 'لم يؤكد' : 'مؤكد'}\nحالة استلام العميل: ${order.customerReceivedAt == null ? 'لم يؤكد' : 'مؤكد'}\nالحالة: ${order.statusText}',
                           style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
                         const SizedBox(height: 6),
                         Wrap(spacing: 4, runSpacing: 2, children: [
