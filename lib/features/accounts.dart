@@ -1036,7 +1036,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0',
+                    'اتفاقية مؤدي الخدمة - إصدار تجريبي 1.0',
                     style: TextStyle(
                       color: DughryColors.silverBright,
                       fontWeight: FontWeight.w800,
