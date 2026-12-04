@@ -464,14 +464,9 @@ class DughryPortalStore {
     if (!isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
-    final deleted = await dughryAdminSupabase
-        .from('registration_requests')
-        .delete()
-        .eq('id', id)
-        .select('id');
-    if ((deleted as List).isEmpty) {
-      throw StateError('لم يتم حذف الحساب من خادم دوجري.');
-    }
+    await dughryAdminSupabase.rpc('admin_delete_provider', params: {
+      'p_provider_id': id,
+    });
     records.removeWhere((record) => record.id == id);
     await _persistRecords();
   }
