@@ -942,7 +942,9 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: _busy ? null : _createAccount,
+              onPressed: (_busy || !DughryCustomerAuthStore.isSignedIn)
+                  ? null
+                  : _createAccount,
               icon: _busy
                   ? const SizedBox(width: 18, height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
