@@ -219,32 +219,50 @@ class DughryPortalStore {
   }
 
   static const int _publicDirectoryPageSize = 500;
+  static const Duration _publicDirectoryCacheDuration = Duration(seconds: 30);
+  static DateTime? _publicDirectoryLoadedAt;
+  static Future<void>? _publicDirectoryRefreshInFlight;
 
-  static Future<void> refreshPublicDirectory() async {
-    // PostgREST may cap a response at 1,000 rows. Fetch smaller, stable pages
-    // so active providers beyond that boundary are not silently omitted.
-    final providers = <ProviderDirectoryRecord>[];
-    for (var offset = 0; ; offset += _publicDirectoryPageSize) {
-      final rows = await dughrySupabase
-          .from('provider_directory')
-          .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
-          .eq('status', 'active')
-          .order('display_name', ascending: true)
-          .order('provider_id', ascending: true)
-          .range(offset, offset + _publicDirectoryPageSize - 1);
-      final page = rows as List<dynamic>;
-      providers.addAll(
-        page.map((row) => ProviderDirectoryRecord.fromRemote(
-              Map<String, dynamic>.from(row as Map),
-            )),
-      );
-      if (page.length < _publicDirectoryPageSize) break;
+  static Future<void> refreshPublicDirectory({bool force = false}) async {
+    final now = DateTime.now();
+    if (!force &&
+        _publicDirectoryLoadedAt != null &&
+        now.difference(_publicDirectoryLoadedAt!) < _publicDirectoryCacheDuration) {
+      return;
     }
+    final pending = _publicDirectoryRefreshInFlight;
+    if (pending != null) return pending;
 
-    // Replace the visible directory only after every page loaded successfully.
-    publicProviders
-      ..clear()
-      ..addAll(providers);
+    final refresh = () async {
+      final providers = <ProviderDirectoryRecord>[];
+      for (var offset = 0; ; offset += _publicDirectoryPageSize) {
+        final rows = await dughrySupabase
+            .from('provider_directory')
+            .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+            .eq('status', 'active')
+            .order('display_name', ascending: true)
+            .order('provider_id', ascending: true)
+            .range(offset, offset + _publicDirectoryPageSize - 1);
+        final page = rows as List<dynamic>;
+        providers.addAll(
+          page.map((row) => ProviderDirectoryRecord.fromRemote(
+                Map<String, dynamic>.from(row as Map),
+              )),
+        );
+        if (page.length < _publicDirectoryPageSize) break;
+      }
+      publicProviders
+        ..clear()
+        ..addAll(providers);
+      _publicDirectoryLoadedAt = DateTime.now();
+    }();
+
+    _publicDirectoryRefreshInFlight = refresh;
+    try {
+      await refresh;
+    } finally {
+      _publicDirectoryRefreshInFlight = null;
+    }
   }
 
   static Future<void> refreshRemoteRequests() async {
