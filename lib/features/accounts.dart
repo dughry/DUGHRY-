@@ -384,8 +384,10 @@ class DughryPortalStore {
   static Future<void> addRequest(RegistrationRequestRecord record) async {
     if (record.role != UserRoleType.customer) {
       final providerUser = dughrySupabase.auth.currentUser;
-      if (providerUser == null || providerUser.appMetadata['role'] == 'admin') {
-        throw StateError('سجّل الدخول بحسابك الشخصي باستخدام Google أولاً.');
+      if (providerUser == null ||
+          providerUser.appMetadata['role'] == 'admin' ||
+          !DughryCustomerAuthStore.isGoogleIdentity(providerUser)) {
+        throw StateError('سجّل الدخول بحساب Google أولاً لإرسال طلب مؤدي الخدمة.');
       }
       final existingProvider = await dughrySupabase
           .from('registration_requests')
@@ -432,18 +434,12 @@ class DughryPortalStore {
     required String password,
     required UserRoleType role,
   }) async {
-    final response = await dughrySupabase.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
-    );
-    final user = response.user;
-    if (user == null) {
-      throw StateError('تعذر تسجيل الدخول. راجع البريد وكلمة المرور.');
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null || !DughryCustomerAuthStore.isGoogleIdentity(user)) {
+      throw StateError('سجّل الدخول بحساب Google لمؤدي الخدمة أولاً.');
     }
-    final providerRole = user.userMetadata?['provider_role'];
-    if (providerRole != role.name) {
-      await dughrySupabase.auth.signOut();
-      throw StateError('هذا البريد غير مسجل كنوع مقدم الخدمة المختار. استخدم البريد الذي أنشأت به حساب مقدم الخدمة.');
+    if (user.appMetadata['role'] == 'admin') {
+      throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
     }
     final application = await dughrySupabase
         .from('registration_requests')
@@ -461,8 +457,7 @@ class DughryPortalStore {
     final storedProviderType = application['provider_type'] as String? ??
         application['role'] as String?;
     if (storedProviderType != role.name) {
-      await dughrySupabase.auth.signOut();
-      throw StateError('نوع طلب مقدم الخدمة لا يطابق نوع الحساب المختار.');
+      throw StateError('نوع طلب مؤدي الخدمة لا يطابق النوع المختار.');
     }
     return Map<String, dynamic>.from(application);
   }
@@ -605,9 +600,16 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   }
 
   Future<void> _continueWithGoogle() async {
-    if (dughrySupabase.auth.currentUser != null) return;
+    final currentUser = dughrySupabase.auth.currentUser;
+    if (currentUser?.appMetadata['role'] == 'admin') {
+      throw StateError('استخدم حسابك الشخصي لمتابعة تسجيل مؤدي الخدمة.');
+    }
+    if (DughryCustomerAuthStore.isGoogleIdentity(currentUser)) return;
     setState(() => _googleBusy = true);
     try {
+      if (currentUser != null) {
+        await dughrySupabase.auth.signOut();
+      }
       await DughryCustomerAuthStore.signInWithGoogle();
     } catch (error) {
       if (mounted) {
