@@ -327,8 +327,9 @@ class DughryCustomerAuthStore {
     if (user?.appMetadata['role'] == 'admin') {
       throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
     }
-    if (!isGoogleIdentity(user) ||
-        user?.userMetadata?['provider_role'] != null) {
+    if (user == null ||
+        !isGoogleIdentity(user) ||
+        user.userMetadata?['provider_role'] != null) {
       throw StateError(
         'ابدأ بتسجيل الدخول بحساب Google كعميل، ثم أكمل بياناتك.',
       );
