@@ -2854,7 +2854,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           const SizedBox(height: 12),
           if (_formRole.isProvider &&
               dughrySupabase.auth.currentUser != null)
-            const _MerchantOrdersPanel(),
+            _MerchantOrdersPanel(role: _formRole),
           if (_formRole.isProvider &&
               dughrySupabase.auth.currentUser != null)
             _ProviderCatalogPanel(role: _formRole),
@@ -2875,7 +2875,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
 }
 
 class _MerchantOrdersPanel extends StatefulWidget {
-  const _MerchantOrdersPanel();
+  final UserRoleType role;
+
+  const _MerchantOrdersPanel({required this.role});
 
   @override
   State<_MerchantOrdersPanel> createState() => _MerchantOrdersPanelState();
@@ -2905,7 +2907,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
           .from('registration_requests')
           .select('id')
           .eq('user_id', user.id)
-          .eq('role', 'merchant')
+          .eq('role', widget.role.name)
           .eq('status', 'active')
           .order('created_at', ascending: false)
           .limit(1)
@@ -2934,7 +2936,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     } catch (error) {
       if (mounted) setState(() {
         _loading = false;
-        _error = 'تعذر تحميل طلبات النشاط: $error';
+        _error = 'تعذر تحميل طلبات مؤدي الخدمة: $error';
       });
     }
   }
@@ -3027,7 +3029,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     if (_error != null) {
       return Card(
         child: ListTile(
-          title: const Text('طلبات نشاطك'),
+          title: const Text('طلباتك الواردة'),
           subtitle: Text(_error!),
           trailing: IconButton(
             onPressed: _refresh,
