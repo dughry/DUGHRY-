@@ -602,7 +602,10 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   Future<void> _continueWithGoogle() async {
     final currentUser = dughrySupabase.auth.currentUser;
     if (currentUser?.appMetadata['role'] == 'admin') {
-      throw StateError('استخدم حسابك الشخصي لمتابعة تسجيل مؤدي الخدمة.');
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('استخدم حسابك الشخصي لمتابعة تسجيل مؤدي الخدمة.'),
+      ));
+      return;
     }
     if (DughryCustomerAuthStore.isGoogleIdentity(currentUser)) return;
     setState(() => _googleBusy = true);
