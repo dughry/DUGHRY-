@@ -12,6 +12,7 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
   List<Map<String, dynamic>> _providers = [];
   List<Map<String, dynamic>> _daily = [];
   List<Map<String, dynamic>> _weekly = [];
+  List<Map<String, dynamic>> _totals = [];
 
   @override
   void initState() { super.initState(); _refresh(); }
@@ -20,6 +21,11 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
     if (!DughryPortalStore.isAdminAuthenticated) return;
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
+      final now = DateTime.now();
+      final today = now.toIso8601String().split('T').first;
+      final daysSinceSaturday = (now.weekday + 1) % 7;
+      final weekStart = DateTime(now.year, now.month, now.day - daysSinceSaturday)
+          .toIso8601String().split('T').first;
       final results = await Future.wait([
         dughryAdminSupabase.from('registration_requests')
           .select('id,full_name,role,provider_type,governorate_ar')
@@ -27,15 +33,18 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
           .inFilter('role', ['merchant', 'doctor', 'technician'])
           .order('full_name').limit(1000),
         dughryAdminSupabase.from('provider_financial_daily_reports')
-          .select().order('report_date', ascending: false).limit(10000),
+          .select().eq('report_date', today).limit(1000),
         dughryAdminSupabase.from('provider_financial_weekly_reports')
-          .select().order('week_start', ascending: false).limit(5000),
+          .select().eq('week_start', weekStart).limit(1000),
+        dughryAdminSupabase.from('provider_financial_account_totals')
+          .select().limit(1000),
       ]);
       if (!mounted) return;
       setState(() {
         _providers = (results[0] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _daily = (results[1] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _weekly = (results[2] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _totals = (results[3] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _loading = false;
       });
     } catch (error) {
@@ -122,15 +131,18 @@ class _AdminFinancePanelState extends State<_AdminFinancePanel> {
             if (_providers.isEmpty) const Text('لا يوجد مقدمو خدمات معتمدون حاليًا.', style: TextStyle(color: DughryColors.textSecondary))
             else ..._providers.map((p) {
               final id = p['id']?.toString() ?? '';
-              final daily = _daily.where((r) => r['provider_id']?.toString() == id).toList();
               final weeks = _weekly.where((r) => r['provider_id']?.toString() == id).toList();
               Map<String, dynamic>? todayRow;
+              Map<String, dynamic>? totalRow;
               for (final r in todayRows) {
                 if (r['provider_id']?.toString() == id) { todayRow = r; break; }
               }
-              final due = _sum(daily, 'dughry_amount_total');
-              final count = daily.fold<int>(0, (s, r) => s + (int.tryParse(r['completed_services']?.toString() ?? '') ?? 0));
-              final weekDue = weeks.isEmpty ? 0.0 : (double.tryParse(weeks.first['dughry_amount_total']?.toString() ?? '') ?? 0);
+              for (final r in _totals) {
+                if (r['provider_id']?.toString() == id) { totalRow = r; break; }
+              }
+              final due = double.tryParse(totalRow?['dughry_amount_total']?.toString() ?? '') ?? 0;
+              final count = int.tryParse(totalRow?['completed_services']?.toString() ?? '') ?? 0;
+              final weekDue = _sum(weeks, 'dughry_amount_total');
               return Card(
                 color: DughryColors.royalNavyDeep,
                 margin: const EdgeInsets.only(top: 7),
@@ -190,6 +202,7 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
   List<Map<String, dynamic>> _orders = [];
   List<Map<String, dynamic>> _daily = [];
   List<Map<String, dynamic>> _weekly = [];
+  Map<String, dynamic>? _totals;
 
   @override
   void initState() { super.initState(); _refresh(); }
@@ -216,7 +229,10 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
           .order('week_start', ascending: false).limit(500),
         widget.client.from('provider_financial_ledger')
           .select('order_id,customer_full_name,items_snapshot,service_value,dughry_rate,dughry_amount,order_created_at')
-          .eq('provider_id', widget.providerId).limit(1000),
+          .eq('provider_id', widget.providerId)
+          .order('completed_at', ascending: false).limit(1000),
+        widget.client.from('provider_financial_account_totals')
+          .select().eq('provider_id', widget.providerId).maybeSingle(),
       ]);
       if (!mounted) return;
       final ledgerRows = (results[3] as List)
@@ -234,6 +250,7 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
         _orders = orderRows;
         _daily = (results[1] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _weekly = (results[2] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _totals = results[4] == null ? null : Map<String, dynamic>.from(results[4] as Map);
         _loading = false;
       });
     } catch (error) {
@@ -352,7 +369,7 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
         Wrap(spacing: 7, runSpacing: 7, children: [
           _metric('قيمة الطلبات اليوم', _money(_sum(todayRows, 'service_value_total'))),
           _metric('عمولة اليوم', _money(_sum(todayRows, 'dughry_amount_total'))),
-          _metric('إجمالي المستحق لدوجري', _money(_sum(_daily, 'dughry_amount_total'))),
+          _metric('إجمالي المستحق لدوجري', _money(_totals?['dughry_amount_total'])),
         ]),
         const SizedBox(height: 12),
         const Text('الكشف اليومي', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
