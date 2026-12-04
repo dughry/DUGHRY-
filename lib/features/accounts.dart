@@ -223,6 +223,30 @@ class DughryPortalStore {
   static DateTime? _publicDirectoryLoadedAt;
   static Future<void>? _publicDirectoryRefreshInFlight;
 
+  // Load only providers relevant to the selected category and governorate.
+  // This avoids downloading the entire public directory when a customer opens
+  // one category. The UI applies the selected center/area filter locally.
+  static Future<List<ProviderDirectoryRecord>> loadPublicProvidersForCategory({
+    required String categoryId,
+    required String governorateAr,
+    int limit = 100,
+  }) async {
+    final rows = await dughrySupabase
+        .from('provider_directory')
+        .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+        .eq('status', 'active')
+        .eq('category_key', categoryId)
+        .eq('governorate_ar', governorateAr)
+        .order('display_name', ascending: true)
+        .order('provider_id', ascending: true)
+        .limit(limit);
+    return (rows as List<dynamic>)
+        .map((row) => ProviderDirectoryRecord.fromRemote(
+              Map<String, dynamic>.from(row as Map),
+            ))
+        .toList(growable: false);
+  }
+
   static Future<void> refreshPublicDirectory({bool force = false}) async {
     final now = DateTime.now();
     if (!force &&
