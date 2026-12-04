@@ -45,6 +45,26 @@ void main() {
     expect(provider.addressOrCenter, 'مدينة نصر');
   });
 
+  test('all ten provider account types map to a customer-facing category and catalog label', () {
+    expect(UserRoleType.registrationOptions, hasLength(10));
+    for (final role in UserRoleType.registrationOptions) {
+      expect(role.isProvider, isTrue, reason: role.name);
+      expect(role.categoryKey, isNotEmpty, reason: role.name);
+      expect(
+        UserRoleType.fromCategoryKey(role.categoryKey),
+        role,
+        reason: 'Provider type ${role.name} must map back from ${role.categoryKey}',
+      );
+      expect(
+        DughryAppStateStore.categories.any((category) => category.id == role.categoryKey),
+        isTrue,
+        reason: 'Missing customer category for ${role.name}',
+      );
+      expect(role.catalogItemLabel, isNotEmpty, reason: role.name);
+      expect(role.defaultUnitLabel, isNotEmpty, reason: role.name);
+    }
+  });
+
   test('Nasr City administrative labels resolve to the same customer area', () {
     final areas = DughryLocationStore.areasForGovernorate('cairo');
     expect(areas, contains('مدينة نصر'));
