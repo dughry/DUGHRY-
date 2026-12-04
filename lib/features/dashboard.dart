@@ -1032,7 +1032,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                     style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
                   ),
                   const SizedBox(height: 12),
-                  const Text('قائمة منتجات التاجر',
+                  const Text('المنتجات والخدمات المقدمة',
                       style: TextStyle(color: DughryColors.goldBright, fontSize: 17, fontWeight: FontWeight.w900)),
                 ],
               ),
@@ -1069,7 +1069,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                   child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Text(
-                      'لا توجد منتجات منشورة لهذا التاجر في هذا القسم حتى الآن.',
+                      'لا توجد منتجات أو خدمات منشورة لهذا النشاط في هذا القسم حتى الآن.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: DughryColors.textLight, height: 1.6),
                     ),
@@ -1354,7 +1354,9 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                                     ? 'عرض الخدمات والحجز'
                                     : widget.categoryId == 'transport'
                                         ? 'اطلب الخدمة'
-                                        : widget.categoryId == 'open_market'
+                                        : (widget.categoryId == 'doctor_booking' || widget.categoryId == 'technicians')
+                                            ? 'عرض الخدمات والأسعار'
+                                            : widget.categoryId == 'open_market'
                                             ? 'عرض المنتج'
                                             : 'عرض المنتجات',
                             maxLines: 1,
@@ -2919,7 +2921,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             },
           ),
           const SizedBox(height: 12),
-          if (_formRole == UserRoleType.merchant &&
+          if (_formRole.isProvider &&
               dughrySupabase.auth.currentUser != null)
             const _MerchantOrdersPanel(),
           if (_formRole.isProvider &&
@@ -3001,7 +3003,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     } catch (error) {
       if (mounted) setState(() {
         _loading = false;
-        _error = 'تعذر تحميل طلبات المتجر: $error';
+        _error = 'تعذر تحميل طلبات النشاط: $error';
       });
     }
   }
@@ -3094,7 +3096,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     if (_error != null) {
       return Card(
         child: ListTile(
-          title: const Text('طلبات متجرك'),
+          title: const Text('طلبات نشاطك'),
           subtitle: Text(_error!),
           trailing: IconButton(
             onPressed: _refresh,
@@ -3108,7 +3110,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         child: Padding(
           padding: EdgeInsets.all(14),
           child: Text(
-            'طلبات المتجر ستظهر هنا بعد اعتماد حساب التاجر من الإدارة.',
+            'طلبات نشاطك ستظهر هنا بعد اعتماد حساب مقدم الخدمة من الإدارة.',
             style: TextStyle(color: DughryColors.textLight),
           ),
         ),
@@ -3124,7 +3126,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
             Row(
               children: [
                 const Expanded(
-                  child: Text('طلبات متجرك',
+                  child: Text('طلبات نشاطك',
                     style: TextStyle(color: DughryColors.goldBright,
                       fontWeight: FontWeight.w900, fontSize: 16)),
                 ),
