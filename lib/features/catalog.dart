@@ -657,11 +657,6 @@ class DughryAppStateStore {
   }
 
   static Future<void> deleteRemoteOrder(String orderId) async {
-    if (DughryPortalStore.isAdminPreviewSession) {
-      orders.removeWhere((order) => order.orderId == orderId);
-      await _persistOrders();
-      return;
-    }
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب الإدارة المعتمد.');
     }
@@ -696,20 +691,16 @@ class DughryAppStateStore {
   }
 
   static Future<void> updateOrderStatus(String orderId, String status) async {
-    if (DughryPortalStore.isAdminPreviewSession) {
-      // Local preview only; it never changes server data.
-    } else {
-      if (!DughryPortalStore.isAdminAuthenticated) {
-        throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
-      }
-      final updated = await dughryAdminSupabase
-          .from('customer_orders')
-          .update({'status_text': status})
-          .eq('order_id', orderId)
-          .select('order_id');
-      if ((updated as List).isEmpty) {
-        throw StateError('لم يتم تحديث حالة الطلب على الخادم.');
-      }
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
+    }
+    final updated = await dughryAdminSupabase
+        .from('customer_orders')
+        .update({'status_text': status})
+        .eq('order_id', orderId)
+        .select('order_id');
+    if ((updated as List).isEmpty) {
+      throw StateError('لم يتم تحديث حالة الطلب على الخادم.');
     }
     final index = orders.indexWhere((order) => order.orderId == orderId);
     if (index < 0) return;
