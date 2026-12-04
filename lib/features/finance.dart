@@ -214,10 +214,24 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
         widget.client.from('provider_financial_weekly_reports').select()
           .eq('provider_id', widget.providerId)
           .order('week_start', ascending: false).limit(500),
+        widget.client.from('provider_financial_ledger')
+          .select('order_id,customer_full_name,items_snapshot,service_value,dughry_rate,dughry_amount,order_created_at')
+          .eq('provider_id', widget.providerId).limit(1000),
       ]);
       if (!mounted) return;
+      final ledgerRows = (results[3] as List)
+          .map((r) => Map<String, dynamic>.from(r as Map)).toList();
+      final ledgerByOrder = <String, Map<String, dynamic>>{
+        for (final row in ledgerRows) row['order_id'].toString(): row,
+      };
+      final orderRows = (results[0] as List)
+          .map((r) => Map<String, dynamic>.from(r as Map)).toList();
+      for (final order in orderRows) {
+        final snapshot = ledgerByOrder[order['order_id']?.toString()];
+        if (snapshot != null) order['financial_snapshot'] = snapshot;
+      }
       setState(() {
-        _orders = (results[0] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
+        _orders = orderRows;
         _daily = (results[1] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _weekly = (results[2] as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         _loading = false;
@@ -253,9 +267,21 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
 
   Widget _orderCard(Map<String, dynamic> o) {
     final done = _completed(o);
-    final items = (o['customer_order_items'] as List?)
-      ?.map((x) => Map<String, dynamic>.from(x as Map)).toList() ?? [];
+    final snapshot = o['financial_snapshot'] is Map
+      ? Map<String, dynamic>.from(o['financial_snapshot'] as Map)
+      : <String, dynamic>{};
+    final snapshotItems = snapshot['items_snapshot'];
+    final items = snapshotItems is List && snapshotItems.isNotEmpty
+      ? snapshotItems.map((x) => Map<String, dynamic>.from(x as Map)).toList()
+      : ((o['customer_order_items'] as List?)
+          ?.map((x) => Map<String, dynamic>.from(x as Map)).toList() ?? []);
     final summary = o['summary_text']?.toString() ?? '';
+    final customerName = snapshot['customer_full_name']?.toString().isNotEmpty == true
+      ? snapshot['customer_full_name'].toString()
+      : (o['customer_full_name']?.toString() ?? 'عميل دوجري');
+    final orderValue = snapshot['service_value'] ?? o['total_amount'];
+    final commissionValue = snapshot['dughry_amount'] ?? o['commission_amount'];
+    final commissionRate = snapshot['dughry_rate'] ?? o['commission_rate'];
     final rejected = o['admin_approval_status'] == 'rejected' || o['status_text'] == 'مرفوض';
     return Container(
       margin: const EdgeInsets.only(top: 8), padding: const EdgeInsets.all(10),
@@ -268,7 +294,7 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
           Text(_date(o['created_at']), style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
         ]),
         const SizedBox(height: 5),
-        Text('العميل: ' + (o['customer_full_name']?.toString() ?? 'عميل دوجري') + ' • ' + (o['governorate_ar']?.toString() ?? ''),
+        Text('العميل: ' + customerName + ' • ' + (o['governorate_ar']?.toString() ?? ''),
           style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
         if (summary.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5),
           child: Text(summary, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10))),
@@ -287,12 +313,12 @@ class _ProviderAccountDetailsState extends State<_ProviderAccountDetails> {
           Expanded(child: Text(_state(o), style: TextStyle(
             color: done ? const Color(0xFF8FE0B8) : (rejected ? DughryColors.crimsonRed : DughryColors.goldBright),
             fontSize: 10, fontWeight: FontWeight.w800))),
-          Text('قيمة الطلب: ' + _money(o['total_amount']),
+          Text('قيمة الطلب: ' + _money(orderValue),
             style: const TextStyle(color: DughryColors.textLight, fontSize: 10, fontWeight: FontWeight.w800)),
         ]),
         const SizedBox(height: 4),
         Text(done
-          ? 'عمولة دوجري المستحقة: ' + _money(o['commission_amount']) + ' (' + (o['commission_rate']?.toString() ?? '0') + '%)'
+          ? 'عمولة دوجري المستحقة: ' + _money(commissionValue) + ' (' + (commissionRate?.toString() ?? '0') + '%)'
           : 'عمولة دوجري: 0.00 ج.م — لا تُحتسب قبل اكتمال الطلب وتأكيد الاستلام',
           style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
       ]),
