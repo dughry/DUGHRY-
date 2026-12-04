@@ -2926,6 +2926,11 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
             final providerType = application['provider_type'] as String?;
             return providerType == widget.role.name ||
                 (providerType == null && storedRole == widget.role.name) ||
+                // Legacy merchant rows predate provider_type and represent
+                // restaurant accounts in the original provider flow.
+                (providerType == null &&
+                    storedRole == 'merchant' &&
+                    widget.role == UserRoleType.restaurantOwner) ||
                 (widget.role == UserRoleType.merchant && storedRole == 'merchant');
           })
           .toList();
