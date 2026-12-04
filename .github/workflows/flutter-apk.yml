@@ -152,6 +152,9 @@ jobs:
       - name: Format Dart sources
         run: dart format lib test
 
+      - name: Inspect formatted dashboard tail
+        run: sed -n '5400,5420p' lib/features/dashboard.dart
+
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
