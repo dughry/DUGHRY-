@@ -3345,6 +3345,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   bool _loadingRemoteRequests = true;
   String? _remoteRequestsError;
   final TextEditingController _areaSearchController = TextEditingController();
+  final TextEditingController _providerSearchController = TextEditingController();
+  String _providerTypeFilter = 'all';
   bool _loadingCustomers = false;
   String? _customersError;
   List<Map<String, dynamic>> _customers = [];
@@ -3452,6 +3454,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   void dispose() {
     DughryNotificationStore.items.removeListener(_handleAdminNotificationsChanged);
     _areaSearchController.dispose();
+    _providerSearchController.dispose();
     super.dispose();
   }
 
@@ -3931,6 +3934,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final filteredCenters = query.isEmpty
         ? centers
         : centers.where((center) => center.contains(query)).toList();
+    final providerSearch = _providerSearchController.text.trim().toLowerCase();
+    bool matchesProvider(RegistrationRequestRecord record) {
+      final matchesText = providerSearch.isEmpty ||
+          record.fullName.toLowerCase().contains(providerSearch) ||
+          record.phone.toLowerCase().contains(providerSearch);
+      final matchesType = _providerTypeFilter == 'all' ||
+          record.role.name == _providerTypeFilter;
+      return matchesText && matchesType && record.role.isProvider;
+    }
 
     return SafeArea(
       child: SizedBox(
@@ -4355,6 +4367,29 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     },
                   )),
                   const SizedBox(height: 18),
+                  _adminSectionTitle('دليل مقدمي الخدمة وإدارة الحسابات'),
+                  TextField(
+                    controller: _providerSearchController,
+                    onChanged: (_) => setState(() {}),
+                    style: const TextStyle(color: DughryColors.textLight),
+                    decoration: const InputDecoration(
+                      hintText: 'ابحث باسم مقدم الخدمة أو رقم الهاتف',
+                      prefixIcon: Icon(Icons.search),
+                      filled: true, fillColor: DughryColors.royalNavyCard,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: _providerTypeFilter,
+                    dropdownColor: DughryColors.royalNavyCard,
+                    decoration: const InputDecoration(labelText: 'نوع مقدم الخدمة', filled: true, fillColor: DughryColors.royalNavyCard),
+                    items: [
+                      const DropdownMenuItem(value: 'all', child: Text('كل الأنواع')),
+                      ...UserRoleType.registrationOptions.where((role) => role.isProvider).map((role) => DropdownMenuItem(value: role.name, child: Text(role.labelAr))),
+                    ],
+                    onChanged: (value) => setState(() => _providerTypeFilter = value ?? 'all'),
+                  ),
+                  const SizedBox(height: 10),
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
                   Text('مقدمو الخدمات: $providersCount • الفنيون: $technicians • الأطباء: $doctors',
                     style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
@@ -4364,7 +4399,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       child: Text('لا توجد طلبات انضمام معلقة حالياً.',
                         style: TextStyle(color: DughryColors.textSecondary)),
                     ),
-                  ...pending.map((record) => Card(
+                  ...pending.where(matchesProvider).map((record) => Card(
                     color: DughryColors.royalNavyCard,
                     child: ListTile(
                       onTap: () => _reviewApplicant(record),
@@ -4377,8 +4412,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   _adminSectionTitle('الحسابات النشطة'),
-                  ...records.where((r) => r.status == RegistrationStatus.active &&
-                      r.role != UserRoleType.customer).map((record) => Card(
+                  ...records.where((r) => r.status == RegistrationStatus.active && matchesProvider(r)).map((record) => Card(
                     color: DughryColors.royalNavyCard,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(
@@ -4391,7 +4425,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           onPressed: () async {
                             try {
                               await DughryPortalStore.updateRemoteStatus(
-                                record.id, RegistrationStatus.suspended);
+                                record.id, RegistrationStatus.hidden);
                               if (mounted) setState(() {});
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(content: Text('تم إيقاف الحساب على الخادم.')),
@@ -4402,7 +4436,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               );
                             }
                           },
-                          child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent))),
+                          child: const Text('حجب عن العملاء', style: TextStyle(color: Colors.orangeAccent))),
                         IconButton(
                           tooltip: 'حذف الحساب',
                           onPressed: () => _deleteProvider(record),
@@ -4411,7 +4445,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   _adminSectionTitle('الحسابات الموقوفة'),
-                  ...records.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
+                  ...records.where((r) => r.status == RegistrationStatus.suspended && matchesProvider(r)).map((record) => Card(
                     color: DughryColors.royalNavyCard,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(
@@ -4441,6 +4475,28 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           onPressed: () => _deleteProvider(record),
                           icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
                       ]),
+                    ),
+                  )),
+                  _adminSectionTitle('مقدمو الخدمة المحجوبون'),
+                  ...records.where((r) => r.status == RegistrationStatus.hidden && matchesProvider(r)).map((record) => Card(
+                    color: DughryColors.royalNavyCard,
+                    child: ListTile(
+                      title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      isThreeLine: true,
+                      trailing: TextButton.icon(
+                        onPressed: () async {
+                          try {
+                            await DughryPortalStore.updateRemoteStatus(record.id, RegistrationStatus.active);
+                            if (mounted) setState(() {});
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إعادة مقدم الخدمة للظهور أمام العملاء.')));
+                          } catch (error) {
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذرت إعادة الظهور: $error')));
+                          }
+                        },
+                        icon: const Icon(Icons.visibility_outlined, color: Color(0xFF8FE0B8)),
+                        label: const Text('إعادة الظهور'),
+                      ),
                     ),
                   )),
                   const SizedBox(height: 22),
