@@ -33,7 +33,8 @@ class DughryCustomerAuthStore {
     return isSignedIn &&
         current != null &&
         (current['full_name'] as String? ?? '').trim().isNotEmpty &&
-        (current['phone'] as String? ?? '').trim().isNotEmpty;
+        (current['phone'] as String? ?? '').trim().isNotEmpty &&
+        (current['profile_image_path'] as String? ?? '').trim().isNotEmpty;
   }
 
   static Future<void> saveProfileImage(XFile pickedImage) async {
@@ -683,6 +684,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                 ),
               ),
               const SizedBox(height: 8),
+              if ((profile['profile_image_path'] as String? ?? '').isEmpty)
+                const Text(
+                  'أضف صورتك الشخصية لإكمال الحساب قبل استخدام السلة والطلبات.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: DughryColors.goldBright, fontSize: 11),
+                ),
               OutlinedButton.icon(
                 onPressed: _uploadingPhoto ? null : _pickProfilePhoto,
                 icon: _uploadingPhoto
@@ -907,7 +914,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               ),
             ),
             const SizedBox(height: 5),
-            const Text('اضغط لاختيار صورتك الشخصية (اختياري)',
+            const Text('اختر صورتك الشخصية لإكمال حساب العميل',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
             const SizedBox(height: 12),
