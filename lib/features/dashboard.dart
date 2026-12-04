@@ -3963,11 +3963,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 22),
                 children: [
-                      child: const Text(
-                        'وضع الإدارة المحلي مفعّل. الطلبات والقرارات المتاحة محليًا تُحفظ على هذا الجهاز فقط، ولا تُرسل إلى الخادم.',
-                        style: TextStyle(color: DughryColors.textLight, fontSize: 11),
-                      ),
-                    ),
                   if (_loadingRemoteRequests)
                     const Padding(
                       padding: EdgeInsets.all(12),
