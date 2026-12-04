@@ -4520,7 +4520,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     color: DughryColors.royalNavyCard,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
-                      subtitle: Text('${record.role.labelAr} • ${record.phone}\\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
                       isThreeLine: true,
                       trailing: TextButton.icon(
                         onPressed: () async {
