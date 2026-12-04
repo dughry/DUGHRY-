@@ -300,16 +300,29 @@ class DughryAppStateStore {
     ...sampleProducts,
   ];
 
+  static const int _providerCatalogPageSize = 500;
+
   static Future<void> refreshProviderCatalog() async {
-    final rows = await dughrySupabase
-        .from('provider_catalog_items')
-        .select('id,provider_id,name,description,category_key,price,unit_label,image_url')
-        .eq('status', 'active')
-        .order('created_at', ascending: false);
+    // Keep catalog loading independent of PostgREST's 1,000-row response cap.
+    final rows = <Map<String, dynamic>>[];
+    for (var offset = 0; ; offset += _providerCatalogPageSize) {
+      final page = await dughrySupabase
+          .from('provider_catalog_items')
+          .select('id,provider_id,name,description,category_key,price,unit_label,image_url')
+          .eq('status', 'active')
+          .order('created_at', ascending: false)
+          .order('id', ascending: true)
+          .range(offset, offset + _providerCatalogPageSize - 1);
+      final pageRows = page as List<dynamic>;
+      rows.addAll(
+        pageRows.map((row) => Map<String, dynamic>.from(row as Map)),
+      );
+      if (pageRows.length < _providerCatalogPageSize) break;
+    }
+
     final providers = {for (final p in DughryPortalStore.publicProviders) p.id: p};
     final loaded = <DughryCatalogProduct>[];
-    for (final raw in rows as List) {
-      final row = Map<String, dynamic>.from(raw as Map);
+    for (final row in rows) {
       final providerId = row['provider_id'] as String;
       final provider = providers[providerId];
       if (provider == null || !provider.role.isProvider) continue;
