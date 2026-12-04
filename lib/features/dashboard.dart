@@ -28,16 +28,14 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   }
 
   Future<void> _loadPublicProviders() async {
-    try {
-      await DughryPortalStore.refreshPublicDirectory();
-      await DughryAppStateStore.refreshProviderCatalog();
-      if (dughrySupabase.auth.currentUser != null || dughryAdminSupabase.auth.currentUser != null) {
+    // Do not download the full provider directory or catalogue at dashboard
+    // startup. Category screens request only the providers they need.
+    if (dughrySupabase.auth.currentUser != null || dughryAdminSupabase.auth.currentUser != null) {
+      try {
         await DughryNotificationStore.startRealtime();
+      } catch (error) {
+        debugPrint('DUGHRY realtime startup failed: $error');
       }
-      if (mounted) setState(() {});
-    } catch (error) {
-      debugPrint('DUGHRY public provider/catalog loading failed: $error');
-      // Keep browsing available if the public directory is temporarily offline.
     }
   }
 
@@ -407,18 +405,6 @@ class _HomeTabViewState extends State<_HomeTabView> {
   @override
   void initState() {
     super.initState();
-    _loadPublicProviders();
-  }
-
-  Future<void> _loadPublicProviders() async {
-    try {
-      // The public directory is sufficient to build provider cards. Fetching
-      // every provider's catalogue here caused large repeated downloads.
-      await DughryPortalStore.refreshPublicDirectory();
-      if (mounted) setState(() {});
-    } catch (_) {
-      // Search remains usable with cached/local content if the directory is offline.
-    }
   }
 
   @override
@@ -1180,6 +1166,9 @@ class _CatalogResultsTabView extends StatefulWidget {
 class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
   String? _governorateId;
   String? _center;
+  List<ProviderDirectoryRecord> _categoryProviders = [];
+  bool _loadingProviders = true;
+  String? _providerLoadError;
 
   // Normalize Arabic location labels before matching server records. This
   // prevents invisible spaces, diacritics, and common Arabic letter variants
@@ -1193,14 +1182,37 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
     _loadPublicProviders();
   }
 
-  Future<void> _loadPublicProviders() async {
+  Future<void> _loadPublicProviders({String? governorateId}) async {
+    final selectedId = governorateId ??
+        _governorateId ??
+        DughryLocationStore.selectedGovernorateId;
+    final gov = DughryLocationStore.governorates.firstWhere(
+      (g) => g.id == selectedId,
+      orElse: () => DughryLocationStore.currentGovernorate,
+    );
+    if (mounted) {
+      setState(() {
+        _loadingProviders = true;
+        _providerLoadError = null;
+      });
+    }
     try {
-      // Provider cards come from the lightweight public directory. The
-      // selected provider's products are fetched only after the customer opens it.
-      await DughryPortalStore.refreshPublicDirectory();
-      if (mounted) setState(() {});
-    } catch (_) {
-      // Product results remain available if the provider directory is offline.
+      final loaded = await DughryPortalStore.loadPublicProvidersForCategory(
+        categoryId: widget.categoryId,
+        governorateAr: gov.nameAr,
+        limit: 100,
+      );
+      if (!mounted) return;
+      setState(() {
+        _categoryProviders = loaded;
+        _loadingProviders = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _providerLoadError = error.toString();
+        _loadingProviders = false;
+      });
     }
   }
 
@@ -1237,24 +1249,12 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
             : (availableCenters.isNotEmpty ? availableCenters.first : ''));
     final normalizedGovernorate = _normalizeAreaLabel(gov.nameAr);
     final normalizedCenter = _normalizeAreaLabel(center);
-    // Use the already-cached catalogue only when it is available. Provider
-    // discovery itself is driven by the lightweight approved public directory.
-    final products = DughryAppStateStore.providerCatalogProducts.where((p) =>
-      p.categoryId == widget.categoryId &&
-      _normalizeAreaLabel(p.governorateAr) == normalizedGovernorate &&
-      _normalizeAreaLabel(p.centerAr) == normalizedCenter).toList();
-    // A merchant belongs in a category when either the public directory
-    // classifies it there OR it has active catalog items in that category.
-    // The catalog is the source of truth for what customers can actually buy.
-    final categoryProductProviderIds = products
-        .map((product) => product.providerId)
-        .whereType<String>()
-        .toSet();
-    final providers = DughryPortalStore.publicProviders.where((provider) =>
+    // Product catalogues are loaded only after a customer opens a provider.
+    // Keep category discovery limited to the selected category/governorate.
+    final products = <DughryCatalogProduct>[];
+    final providers = _categoryProviders.where((provider) =>
       _normalizeAreaLabel(provider.governorateAr) == normalizedGovernorate &&
-      _normalizeAreaLabel(DughryLocationStore.canonicalServiceCityLabel(provider.addressOrCenter)) == normalizedCenter &&
-      (provider.categoryKey == widget.categoryId ||
-       categoryProductProviderIds.contains(provider.id))).toList();
+      _normalizeAreaLabel(DughryLocationStore.canonicalServiceCityLabel(provider.addressOrCenter)) == normalizedCenter).toList();
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
         IconButton(onPressed: widget.onClear, icon: const Icon(Icons.arrow_forward_rounded, color: DughryColors.goldBright)),
@@ -1281,7 +1281,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       const SizedBox(height: 12),
       Text('النتائج في ${gov.nameAr} — $center', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
       const SizedBox(height: 12),
-      if (products.isEmpty && providers.isEmpty) Container(
+      if (!_loadingProviders && providers.isEmpty) Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
         child: const Column(children: [
@@ -1292,6 +1292,8 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
           Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ),
+      if (_loadingProviders) const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator())),
+      if (_providerLoadError != null && !_loadingProviders) Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل مقدمي الخدمة. حاول مرة أخرى.', style: const TextStyle(color: DughryColors.textSecondary))),
       if (providers.isNotEmpty) ...[
         const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('مقدمو الخدمات المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
