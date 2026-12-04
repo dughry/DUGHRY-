@@ -893,7 +893,7 @@ class DughryAppStateStore {
             orderId: row['order_id'] as String,
             createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? createdAt,
             governorateAr: selectedGovernorate,
-            summaryText: 'طلب من تاجر دوجري',
+            summaryText: 'طلب من مؤدي خدمة دوجري',
             totalAmount: total,
             statusText: 'بانتظار الاستلام',
             latitude: latitude,
