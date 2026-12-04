@@ -2920,7 +2920,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
           .eq('status', 'active')
           .order('created_at', ascending: false)
           .limit(100);
-      final matchingApplication = (applications as List).cast<Map<String, dynamic>>()
+      final matchingApplications = (applications as List).cast<Map<String, dynamic>>()
           .where((application) {
             final storedRole = application['role'] as String? ?? '';
             final providerType = application['provider_type'] as String?;
@@ -2928,12 +2928,12 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                 (providerType == null && storedRole == widget.role.name) ||
                 (widget.role == UserRoleType.merchant && storedRole == 'merchant');
           })
-          .firstOrNull;
-      if (matchingApplication == null) {
+          .toList();
+      if (matchingApplications.isEmpty) {
         if (mounted) setState(() { _providerId = null; _orders = []; _loading = false; });
         return;
       }
-      final providerId = matchingApplication['id'] as String;
+      final providerId = matchingApplications.first['id'] as String;
       final rows = await dughrySupabase
           .from('customer_orders')
           .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
