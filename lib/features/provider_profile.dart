@@ -51,7 +51,7 @@ class _ProviderProfileEditorState extends State<ProviderProfileEditor> {
     final user=dughrySupabase.auth.currentUser!;
     final id=_record!['id'] as String;
     final ext=file.path.toLowerCase().endsWith('.png')?'png':'jpg';
-    final path='$' + user.id + '/' + id + '/' + kind + '_' + DateTime.now().millisecondsSinceEpoch.toString() + '.' + ext;
+    final path=user.id + '/' + id + '/' + kind + '_' + DateTime.now().millisecondsSinceEpoch.toString() + '.' + ext;
     await dughrySupabase.storage.from('provider-profiles').upload(path,file,fileOptions:const FileOptions(upsert:true));
     return path;
   }
