@@ -866,7 +866,7 @@ class DughryAppStateStore {
         final itemsPayload = cartItems.map((entry) {
           final product = entry.product;
           if (product.providerId == null) {
-            throw StateError('هذا الصنف تجريبي أو غير مرتبط بتاجر معتمد، لذلك لا يمكن إرسال طلب حقيقي عليه.');
+            throw StateError('هذا الصنف تجريبي أو غير مرتبط بمؤدي خدمة معتمد، لذلك لا يمكن إرسال طلب حقيقي عليه.');
           }
           return {
             'product_id': product.id,
