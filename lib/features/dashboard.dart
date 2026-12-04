@@ -1265,10 +1265,13 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
         dropdownColor: DughryColors.royalNavyCard,
         decoration: const InputDecoration(labelText: 'المحافظة', border: OutlineInputBorder()),
         items: DughryLocationStore.governorates.map((g) => DropdownMenuItem(value: g.id, child: Text(g.nameAr))).toList(),
-        onChanged: (v) => setState(() {
-          _governorateId = v;
-          _center = null;
-        }),
+        onChanged: (v) {
+          setState(() {
+            _governorateId = v;
+            _center = null;
+          });
+          if (v != null) _loadPublicProviders(governorateId: v);
+        },
       ),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(
