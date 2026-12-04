@@ -95,8 +95,13 @@ class DughryAdminSessionStore {
     if (saved != null && saved.isNotEmpty) {
       try {
         await dughryAdminSupabase.auth.recoverSession(saved);
-        dughryAdminSupabase.auth.startAutoRefresh();
-        await persistCurrent();
+        if (!DughryPortalStore.isAdminAuthenticated) {
+          await dughryAdminSupabase.auth.signOut();
+          await prefs.remove(_sessionKey);
+        } else {
+          dughryAdminSupabase.auth.startAutoRefresh();
+          await persistCurrent();
+        }
       } catch (_) {
         await prefs.remove(_sessionKey);
       }
@@ -175,8 +180,7 @@ class DughryPortalStore {
 
   static Future<void> signOutAdmin() async {
     // Leave local cart and customer-side cached data untouched when switching
-    // away from the admin identity. Preview mode must not hide a real admin
-    // session that is still active underneath it.
+    // away from the dedicated owner-admin identity.
     if (isAdminAuthenticated) {
       await DughryNotificationStore.stopRealtime();
       await dughryAdminSupabase.auth.signOut();
