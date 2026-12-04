@@ -218,17 +218,30 @@ class DughryPortalStore {
     );
   }
 
+  static const int _publicDirectoryPageSize = 500;
+
   static Future<void> refreshPublicDirectory() async {
-    final rows = await dughrySupabase
-        .from('provider_directory')
-        .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
-        .eq('status', 'active')
-        .order('display_name');
-    final providers = (rows as List<dynamic>)
-        .map((row) => ProviderDirectoryRecord.fromRemote(
+    // PostgREST may cap a response at 1,000 rows. Fetch smaller, stable pages
+    // so active providers beyond that boundary are not silently omitted.
+    final providers = <ProviderDirectoryRecord>[];
+    for (var offset = 0; ; offset += _publicDirectoryPageSize) {
+      final rows = await dughrySupabase
+          .from('provider_directory')
+          .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+          .eq('status', 'active')
+          .order('display_name', ascending: true)
+          .order('provider_id', ascending: true)
+          .range(offset, offset + _publicDirectoryPageSize - 1);
+      final page = rows as List<dynamic>;
+      providers.addAll(
+        page.map((row) => ProviderDirectoryRecord.fromRemote(
               Map<String, dynamic>.from(row as Map),
-            ))
-        .toList();
+            )),
+      );
+      if (page.length < _publicDirectoryPageSize) break;
+    }
+
+    // Replace the visible directory only after every page loaded successfully.
     publicProviders
       ..clear()
       ..addAll(providers);
