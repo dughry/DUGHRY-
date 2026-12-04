@@ -282,7 +282,7 @@ class DughryCustomerAuthStore {
     if (currentUser == null) {
       throw StateError('سجّل الدخول إلى حساب العميل أولاً.');
     }
-    if (currentUser.userMetadata?['provider_role'] != null ||
+    if (currentUser?.userMetadata?['provider_role'] != null ||
         currentUser.appMetadata['role'] == 'admin') {
       throw StateError('هذا الخيار مخصص لحساب العميل فقط.');
     }
