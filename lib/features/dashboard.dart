@@ -3525,9 +3525,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: DughryColors.royalNavyCard,
-        title: const Text('حذف الحساب نهائياً؟',
+        title: const Text('حذف نهائي لا يمكن التراجع عنه؟',
           style: TextStyle(color: DughryColors.silverBright)),
-        content: Text('سيتم حذف سجل ${record.fullName} من خادم دوجري وهذا الجهاز.',
+        content: Text('سيُحذف مقدم الخدمة نهائيًا بعد حجبه، بما في ذلك حساب الدخول والملف والصور والخدمات والطلبات والسجلات المالية المرتبطة به. لا يمكن التراجع عن هذه الخطوة.',
           style: const TextStyle(color: DughryColors.textLight)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
@@ -4437,10 +4437,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             }
                           },
                           child: const Text('حجب عن العملاء', style: TextStyle(color: Colors.orangeAccent))),
-                        IconButton(
-                          tooltip: 'حذف الحساب',
-                          onPressed: () => _deleteProvider(record),
-                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
                       ]),
                     ),
                   )),
@@ -4470,10 +4466,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             }
                           },
                           child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8)))),
-                        IconButton(
-                          tooltip: 'حذف الحساب',
-                          onPressed: () => _deleteProvider(record),
-                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
                       ]),
                     ),
                   )),
@@ -4496,6 +4488,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         },
                         icon: const Icon(Icons.visibility_outlined, color: Color(0xFF8FE0B8)),
                         label: const Text('إعادة الظهور'),
+                      ),
+                      IconButton(
+                        tooltip: 'حذف نهائي',
+                        onPressed: () => _deleteProvider(record),
+                        icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
                       ),
                     ),
                   )),
