@@ -1104,6 +1104,10 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                                   : Image.network(
                                       product.imageUrl!,
                                       fit: BoxFit.cover,
+                                      // Decode thumbnails near their display size
+                                      // instead of retaining full-resolution photos.
+                                      cacheWidth: 240,
+                                      cacheHeight: 240,
                                       errorBuilder: (_, __, ___) => const ColoredBox(
                                         color: DughryColors.royalNavySurface,
                                         child: Icon(Icons.broken_image_outlined, color: DughryColors.goldBright),
@@ -1191,8 +1195,9 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
 
   Future<void> _loadPublicProviders() async {
     try {
+      // Provider cards come from the lightweight public directory. The
+      // selected provider's products are fetched only after the customer opens it.
       await DughryPortalStore.refreshPublicDirectory();
-      await DughryAppStateStore.refreshProviderCatalog();
       if (mounted) setState(() {});
     } catch (_) {
       // Product results remain available if the provider directory is offline.
