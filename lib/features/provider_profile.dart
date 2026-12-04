@@ -1,7 +1,9 @@
 part of dughry;
 class ProviderProfileEditor extends StatefulWidget {
   final VoidCallback onChanged;
-  const ProviderProfileEditor({super.key, required this.onChanged});
+  final String? providerId;
+  final bool adminMode;
+  const ProviderProfileEditor({super.key, required this.onChanged, this.providerId, this.adminMode = false});
   @override
   State<ProviderProfileEditor> createState() => _ProviderProfileEditorState();
 }
@@ -21,12 +23,15 @@ class _ProviderProfileEditorState extends State<ProviderProfileEditor> {
     _activity.dispose(); _details.dispose(); super.dispose();
   }
   Future<void> _load() async {
-    final user = dughrySupabase.auth.currentUser;
-    if (user == null) { setState(() { _loading=false; _error='سجّل الدخول بحساب مقدم الخدمة أولاً.'; }); return; }
+    final client = widget.adminMode ? dughryAdminSupabase : dughrySupabase;
+    final user = client.auth.currentUser;
+    if (user == null) { setState(() { _loading=false; _error='سجّل الدخول أولاً.'; }); return; }
     try {
-      final row = await dughrySupabase.from('registration_requests')
-        .select('id,role,provider_type,full_name,phone,governorate_ar,address_or_center,primary_detail,secondary_detail,profile_image_path,business_image_path,status')
-        .eq('user_id', user.id).maybeSingle();
+      var query = client.from('registration_requests')
+        .select('id,user_id,role,provider_type,full_name,phone,governorate_ar,address_or_center,primary_detail,secondary_detail,profile_image_path,business_image_path,status');
+      final row = widget.providerId != null
+          ? await query.eq('id', widget.providerId!).maybeSingle()
+          : await query.eq('user_id', user.id).maybeSingle();
       if (row == null) { setState(() { _loading=false; _error='لم نعثر على ملف مقدم الخدمة.'; }); return; }
       _record=Map<String,dynamic>.from(row);
       _name.text=row['full_name']?.toString() ?? '';
@@ -48,11 +53,12 @@ class _ProviderProfileEditorState extends State<ProviderProfileEditor> {
   }
   Future<String?> _upload(File? file,String kind) async {
     if(file==null) return null;
-    final user=dughrySupabase.auth.currentUser!;
+    final userId = (_record?['user_id'] ?? dughrySupabase.auth.currentUser?.id ?? dughryAdminSupabase.auth.currentUser?.id).toString();
     final id=_record!['id'] as String;
     final ext=file.path.toLowerCase().endsWith('.png')?'png':'jpg';
-    final path=user.id + '/' + id + '/' + kind + '_' + DateTime.now().millisecondsSinceEpoch.toString() + '.' + ext;
-    await dughrySupabase.storage.from('provider-profiles').upload(path,file,fileOptions:const FileOptions(upsert:true));
+    final path=userId + '/' + id + '/' + kind + '_' + DateTime.now().millisecondsSinceEpoch.toString() + '.' + ext;
+    final client = widget.adminMode ? dughryAdminSupabase : dughrySupabase;
+    await client.storage.from('provider-profiles').upload(path,file,fileOptions:const FileOptions(upsert:true));
     return path;
   }
   String? _url(String? path) {
@@ -72,7 +78,8 @@ class _ProviderProfileEditorState extends State<ProviderProfileEditor> {
       };
       if(p!=null) values['profile_image_path']=p;
       if(b!=null) values['business_image_path']=b;
-      final result=await dughrySupabase.from('registration_requests').update(values)
+      final client = widget.adminMode ? dughryAdminSupabase : dughrySupabase;
+      final result=await client.from('registration_requests').update(values)
         .eq('id',_record!['id']).select('id');
       if((result as List).isEmpty) throw StateError('لم يتم حفظ التعديلات على الخادم.');
       _profilePath=p??_profilePath; _businessPath=b??_businessPath;
