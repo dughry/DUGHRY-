@@ -3,10 +3,22 @@ part of dughry;
 class DughryCustomerAuthStore {
   static Map<String, dynamic>? profile;
 
+  static bool isGoogleIdentity(User? user) {
+    if (user == null) return false;
+    final providers = user.appMetadata['providers'];
+    return user.appMetadata['provider'] == 'google' ||
+        (providers is List && providers.contains('google'));
+  }
+
   static String? get userId {
     try {
       final user = dughrySupabase.auth.currentUser;
-      if (user == null || user.appMetadata['role'] == 'admin') return null;
+      if (user == null ||
+          user.appMetadata['role'] == 'admin' ||
+          user.userMetadata?['provider_role'] != null ||
+          !isGoogleIdentity(user)) {
+        return null;
+      }
       return user.id;
     } catch (_) {
       // Unit tests and offline previews may run before Supabase initialization.
@@ -15,6 +27,14 @@ class DughryCustomerAuthStore {
   }
 
   static bool get isSignedIn => userId != null;
+
+  static bool get hasCompleteProfile {
+    final current = profile;
+    return isSignedIn &&
+        current != null &&
+        (current['full_name'] as String? ?? '').trim().isNotEmpty &&
+        (current['phone'] as String? ?? '').trim().isNotEmpty;
+  }
 
   static Future<void> saveProfileImage(XFile pickedImage) async {
     final id = userId;
@@ -131,6 +151,17 @@ class DughryCustomerAuthStore {
       profile = null;
       return;
     }
+    if (user.userMetadata?['provider_role'] != null) {
+      profile = null;
+      addresses.clear();
+      return;
+    }
+    if (!isGoogleIdentity(user)) {
+      profile = null;
+      addresses.clear();
+      await dughrySupabase.auth.signOut();
+      return;
+    }
     try {
       await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
     } catch (_) {
@@ -155,6 +186,10 @@ class DughryCustomerAuthStore {
     final currentUser = dughrySupabase.auth.currentUser;
     if (currentUser?.appMetadata['role'] == 'admin') {
       throw StateError('لا يمكن استخدام حساب الإدارة كحساب مستخدم.');
+    }
+    if (!isGoogleIdentity(currentUser) ||
+        currentUser?.userMetadata?['provider_role'] != null) {
+      throw StateError('سجّل الدخول بحساب Google كعميل أولاً.');
     }
     final existing = await dughrySupabase
         .from('customer_profiles')
@@ -214,62 +249,14 @@ class DughryCustomerAuthStore {
     required String email,
     required String password,
   }) async {
-    final response = await dughrySupabase.auth.signUp(
-      email: email.trim(),
-      password: password,
-      data: {
-        'full_name': fullName.trim(),
-        'phone': phone.trim(),
-        'governorate_ar': governorate.trim(),
-        'center_ar': center.trim(),
-      },
-    );
-    final user = response.user;
-    if (user == null) {
-      throw StateError('تعذر إنشاء الحساب. راجع البيانات وحاول مرة أخرى.');
-    }
-    if (response.session == null) {
-      return false;
-    }
-    await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
-    try {
-      await DughryAppStateStore.syncCustomerCart();
-      await DughryAppStateStore.refreshCustomerOrders();
-      await loadAddresses();
-    } catch (_) {
-      // Account creation succeeds even if optional initial sync is temporarily offline.
-    }
-    return true;
+    throw StateError('إنشاء حساب العميل يتم من خلال Google فقط.');
   }
 
   static Future<void> signIn({
     required String email,
     required String password,
   }) async {
-    final response = await dughrySupabase.auth.signInWithPassword(
-      email: email.trim(),
-      password: password,
-    );
-    final user = response.user;
-    if (user == null) {
-      throw StateError('لم يتم العثور على حساب صالح.');
-    }
-    if (user.appMetadata['role'] == 'admin') {
-      await dughrySupabase.auth.signOut();
-      throw StateError('استخدم مدخل الإدارة لتسجيل الدخول بهذا الحساب.');
-    }
-    if (user.userMetadata?['provider_role'] != null) {
-      await dughrySupabase.auth.signOut();
-      throw StateError('استخدم تسجيل دخول مقدم الخدمة، وليس حساب العميل.');
-    }
-    await _loadOrCreateProfile(user.id, user.userMetadata ?? const {});
-    try {
-      await DughryAppStateStore.syncCustomerCart();
-      await DughryAppStateStore.refreshCustomerOrders();
-      await loadAddresses();
-    } catch (_) {
-      // Sign-in remains valid; the next refresh retries cloud synchronization.
-    }
+    throw StateError('تسجيل دخول العميل يتم من خلال Google فقط.');
   }
 
   static const String googleRedirectUrl = 'com.dughry.dughry.preview://login-callback';
@@ -339,24 +326,20 @@ class DughryCustomerAuthStore {
     if (user?.appMetadata['role'] == 'admin') {
       throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
     }
-    if (user == null) {
+    if (!isGoogleIdentity(user) ||
+        user?.userMetadata?['provider_role'] != null) {
       throw StateError(
-        'ابدأ أولاً بزر المتابعة باستخدام Google، ثم أكمل بياناتك. '
-        'بهذا يرتبط حسابك ببريدك وتستطيع الرجوع إليه بعد تسجيل الخروج.',
+        'ابدأ بتسجيل الدخول بحساب Google كعميل، ثم أكمل بياناتك.',
       );
-    } else {
-      if (user.appMetadata['role'] == 'admin') {
-        throw StateError('استخدم مدخل الإدارة لحساب الإدارة.');
-      }
-      final mergedMetadata = <String, dynamic>{
-        ...?user.userMetadata,
-        ...metadata,
-      };
-      final response = await dughrySupabase.auth.updateUser(
-        UserAttributes(data: mergedMetadata),
-      );
-      user = response.user ?? user;
     }
+    final mergedMetadata = <String, dynamic>{
+      ...?user.userMetadata,
+      ...metadata,
+    };
+    final response = await dughrySupabase.auth.updateUser(
+      UserAttributes(data: mergedMetadata),
+    );
+    user = response.user ?? user;
 
     if (user == null) {
       throw StateError('تعذر فتح حساب العميل. حاول مرة أخرى.');
@@ -376,12 +359,12 @@ class DughryCustomerAuthStore {
       await DughryAppStateStore.refreshCustomerOrders();
       await loadAddresses();
     } catch (_) {
-      // Keep the guest session usable; retry cloud refresh when connected.
+      // Keep the signed-in account available; retry cloud refresh when connected.
     }
   }
 
   static Future<void> signOut() async {
-    // Sign out only the current customer/provider auth session. The cloud
+    // Sign out only the current account session. The cloud
     // profile, saved addresses, cart and order history are deliberately kept.
     await dughrySupabase.auth.signOut();
     profile = null;
