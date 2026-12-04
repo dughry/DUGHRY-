@@ -27,6 +27,15 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     _loadPublicProviders();
   }
 
+  bool _requireCustomerAccount() {
+    if (DughryCustomerAuthStore.hasCompleteProfile) return true;
+    setState(() => _bottomNavIndex = 4);
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('سجّل الدخول بحساب Google وأكمل اسمك ورقم هاتفك من حسابي أولاً.'),
+    ));
+    return false;
+  }
+
   Future<void> _loadPublicProviders() async {
     // Do not download the full provider directory or catalogue at dashboard
     // startup. Category screens request only the providers they need.
@@ -160,6 +169,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           },
           onOpenAccount: () => setState(() => _bottomNavIndex = 4),
           onAddToCart: (prod) async {
+            if (!_requireCustomerAccount()) return;
             await DughryAppStateStore.addToCart(prod);
             setState(() {});
             ScaffoldMessenger.of(context).showSnackBar(
@@ -182,6 +192,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             categoryId: _selectedCategoryFilterId!,
             onClear: () => setState(() => _selectedCategoryFilterId = null),
             onAddToCart: (product) async {
+              if (!_requireCustomerAccount()) return;
               await DughryAppStateStore.addToCart(product);
               setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
@@ -251,6 +262,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           child: InkWell(
             onTap: () {
               FocusManager.instance.primaryFocus?.unfocus();
+              if ((index == 2 || index == 3) &&
+                  !DughryCustomerAuthStore.hasCompleteProfile) {
+                _requireCustomerAccount();
+                return;
+              }
               setState(() => _bottomNavIndex = index);
             },
             child: SizedBox(
@@ -1936,108 +1952,11 @@ class _CategoriesTabView extends StatelessWidget {
 }
 
 Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
-  if (DughryCustomerAuthStore.isSignedIn &&
-      DughryCustomerAuthStore.profile != null) {
-    return true;
-  }
-  final name = TextEditingController(
-    text: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
-  );
-  final phone = TextEditingController(
-    text: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
-  );
-  final country = TextEditingController(
-    text: DughryCustomerAuthStore.profile?['country_ar'] as String? ?? 'مصر',
-  );
-  final workplace = TextEditingController(
-    text: DughryCustomerAuthStore.profile?['workplace_text'] as String? ?? '',
-  );
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: DughryColors.royalNavyCard,
-      title: const Text('بيانات التوصيل',
-          style: TextStyle(color: DughryColors.silverBright)),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'مرة واحدة فقط: اكتب اسمك ورقم هاتف للتواصل. لا نطلب بريدًا إلكترونيًا أو كلمة مرور.',
-            style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: name,
-            textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(labelText: 'اسم العميل'),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            decoration: const InputDecoration(labelText: 'رقم الهاتف'),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: country,
-            decoration: const InputDecoration(labelText: 'بلد الإقامة'),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: workplace,
-            decoration: const InputDecoration(labelText: 'اسم القرية / مكان العمل أو العنوان التفصيلي (اختياري)'),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('لاحقًا'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (name.text.trim().isEmpty || phone.text.trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('اكتب الاسم ورقم الهاتف لإتمام الطلب.'),
-              ));
-              return;
-            }
-            Navigator.pop(dialogContext, true);
-          },
-          child: const Text('متابعة كضيف'),
-        ),
-      ],
-    ),
-  );
-  if (confirmed == true) {
-    try {
-      await DughryCustomerAuthStore.createOrUpdateAccount(
-        fullName: name.text,
-        phone: phone.text,
-        governorate: DughryLocationStore.currentGovernorate.nameAr,
-        center: DughryLocationStore.selectedCenter,
-        country: country.text,
-        workplace: workplace.text,
-      );
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('تعذر تجهيز حساب العميل: $error'),
-        ));
-      }
-      name.dispose();
-      phone.dispose();
-      country.dispose();
-      workplace.dispose();
-      return false;
-    }
-  }
-  name.dispose();
-  phone.dispose();
-  country.dispose();
-  workplace.dispose();
-  return confirmed == true;
+  if (DughryCustomerAuthStore.hasCompleteProfile) return true;
+  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    content: Text('أكمل تسجيل الدخول بحساب Google وبيانات العميل من صفحة حسابي قبل تأكيد الطلب.'),
+  ));
+  return false;
 }
 
 class _CartTabView extends StatelessWidget {
@@ -2478,7 +2397,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
     if (!DughryCustomerAuthStore.isSignedIn && orders.isEmpty) {
       return const Center(child: Padding(
         padding: EdgeInsets.all(24),
-        child: Text('استخدم دوجري كضيف من حسابي أو أكمل اسمك ورقم هاتفك عند أول طلب علشان تحفظ طلباتك على جهازك.',
+        child: Text('سجّل الدخول بحساب Google وأكمل بيانات حساب العميل لعرض طلباتك ومتابعتها.',
           textAlign: TextAlign.center,
           style: TextStyle(color: DughryColors.textLight)),
       ));
