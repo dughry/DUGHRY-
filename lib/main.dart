@@ -33,7 +33,7 @@ const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-R
 
 final SupabaseClient dughrySupabase = Supabase.instance.client;
 
-// جلسة الإدارة مستقلة عن جلسة العميل/مقدم الخدمة.
+// جلسة الإدارة مستقلة عن جلسة العميل/مؤدي الخدمة.
 final SupabaseClient dughryAdminSupabase = SupabaseClient(
   dughrySupabaseUrl,
   dughrySupabasePublishableKey,
