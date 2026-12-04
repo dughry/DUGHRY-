@@ -30,12 +30,14 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   Future<void> _loadPublicProviders() async {
     // Do not download the full provider directory or catalogue at dashboard
     // startup. Category screens request only the providers they need.
-    if (dughrySupabase.auth.currentUser != null || dughryAdminSupabase.auth.currentUser != null) {
-      try {
+    try {
+      if (dughrySupabase.auth.currentUser != null ||
+          dughryAdminSupabase.auth.currentUser != null) {
         await DughryNotificationStore.startRealtime();
-      } catch (error) {
-        debugPrint('DUGHRY realtime startup failed: $error');
       }
+    } catch (error) {
+      // Supabase may not be initialized in local preview/widget-test contexts.
+      debugPrint('DUGHRY realtime startup skipped: $error');
     }
   }
 
