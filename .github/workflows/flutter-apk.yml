@@ -171,3 +171,5 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
 # Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
+
+# Admin provider directory, hide/restore, self-service profile editing and image updates preview.
