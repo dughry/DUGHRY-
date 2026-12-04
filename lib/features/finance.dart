@@ -153,6 +153,7 @@ class _ProviderFinancePanel extends StatefulWidget {
 class _ProviderFinancePanelState extends State<_ProviderFinancePanel> {
   bool _loading = true;
   String? _error;
+  List<Map<String, dynamic>> _today = [];
   List<Map<String, dynamic>> _daily = [];
   List<Map<String, dynamic>> _weekly = [];
 
@@ -168,16 +169,23 @@ class _ProviderFinancePanelState extends State<_ProviderFinancePanel> {
   Future<void> _refresh() async {
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
+      final today = DateTime.now().toIso8601String().split('T').first;
+      final todayRows = await dughrySupabase
+          .from('provider_financial_daily_reports').select()
+          .eq('provider_id', widget.providerId)
+          .eq('report_date', today).limit(100);
       final dailyRows = await dughrySupabase
           .from('provider_financial_daily_reports').select()
           .eq('provider_id', widget.providerId)
-          .order('report_date', ascending: false).limit(10);
+          .order('report_date', ascending: false).limit(30);
       final weeklyRows = await dughrySupabase
           .from('provider_financial_weekly_reports').select()
           .eq('provider_id', widget.providerId)
           .order('week_start', ascending: false).limit(8);
       if (!mounted) return;
       setState(() {
+        _today = (todayRows as List).map((row) =>
+            Map<String, dynamic>.from(row as Map)).toList();
         _daily = (dailyRows as List).map((row) =>
             Map<String, dynamic>.from(row as Map)).toList();
         _weekly = (weeklyRows as List).map((row) =>
@@ -224,9 +232,9 @@ class _ProviderFinancePanelState extends State<_ProviderFinancePanel> {
           const Text('ستظهر هنا خدماتك بعد اكتمال الخدمة وتأكيد العميل استلامها.',
             style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))
         else ...[
-          Text('إجمالي قيمة الخدمات المسجلة: ${_money(_sum(_daily, 'service_value_total'))}',
+          Text('قيمة خدمات اليوم: ${_money(_sum(_today, 'service_value_total'))}',
             style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
-          Text('نسبة دوجري المسجلة: ${_money(_sum(_daily, 'dughry_amount_total'))}',
+          Text('حصة دوجري اليوم: ${_money(_sum(_today, 'dughry_amount_total'))}',
             style: const TextStyle(color: DughryColors.goldBright,
               fontWeight: FontWeight.w800, fontSize: 12)),
           const Divider(height: 18, color: DughryColors.borderSubtle),
