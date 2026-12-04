@@ -412,8 +412,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
 
   Future<void> _loadPublicProviders() async {
     try {
+      // The public directory is sufficient to build provider cards. Fetching
+      // every provider's catalogue here caused large repeated downloads.
       await DughryPortalStore.refreshPublicDirectory();
-      await DughryAppStateStore.refreshProviderCatalog();
       if (mounted) setState(() {});
     } catch (_) {
       // Search remains usable with cached/local content if the directory is offline.
@@ -987,13 +988,10 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
       _error = null;
     });
     try {
-      await DughryPortalStore.refreshPublicDirectory();
-      await DughryAppStateStore.refreshProviderCatalog();
-      final items = DughryAppStateStore.catalogProducts
-          .where((product) =>
-              product.providerId == widget.provider.id &&
-              product.categoryId == widget.categoryId)
-          .toList();
+      final items = await DughryAppStateStore.loadProviderCatalog(
+        widget.provider,
+        widget.categoryId,
+      );
       if (mounted) setState(() {
         _items = items;
         _loading = false;
@@ -1234,7 +1232,9 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
             : (availableCenters.isNotEmpty ? availableCenters.first : ''));
     final normalizedGovernorate = _normalizeAreaLabel(gov.nameAr);
     final normalizedCenter = _normalizeAreaLabel(center);
-    final products = DughryAppStateStore.catalogProducts.where((p) =>
+    // Use the already-cached catalogue only when it is available. Provider
+    // discovery itself is driven by the lightweight approved public directory.
+    final products = DughryAppStateStore.providerCatalogProducts.where((p) =>
       p.categoryId == widget.categoryId &&
       _normalizeAreaLabel(p.governorateAr) == normalizedGovernorate &&
       _normalizeAreaLabel(p.centerAr) == normalizedCenter).toList();
