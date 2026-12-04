@@ -2909,20 +2909,31 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final request = await dughrySupabase
+      // All newly registered provider types share the legacy storage role
+      // "merchant"; provider_type keeps the actual business category
+      // (restaurant, hotel, doctor, technician, transport, etc.).
+      // Older doctor/technician rows may still use their own role value.
+      final applications = await dughrySupabase
           .from('registration_requests')
-          .select('id')
+          .select('id, role, provider_type')
           .eq('user_id', user.id)
-          .eq('role', widget.role.name)
           .eq('status', 'active')
           .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      if (request == null) {
+          .limit(100);
+      final matchingApplication = (applications as List).cast<Map<String, dynamic>>()
+          .where((application) {
+            final storedRole = application['role'] as String? ?? '';
+            final providerType = application['provider_type'] as String?;
+            return providerType == widget.role.name ||
+                (providerType == null && storedRole == widget.role.name) ||
+                (widget.role == UserRoleType.merchant && storedRole == 'merchant');
+          })
+          .firstOrNull;
+      if (matchingApplication == null) {
         if (mounted) setState(() { _providerId = null; _orders = []; _loading = false; });
         return;
       }
-      final providerId = request['id'] as String;
+      final providerId = matchingApplication['id'] as String;
       final rows = await dughrySupabase
           .from('customer_orders')
           .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
