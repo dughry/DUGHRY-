@@ -35,7 +35,8 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         await DughryNotificationStore.startRealtime();
       }
       if (mounted) setState(() {});
-    } catch (_) {
+    } catch (error) {
+      debugPrint('DUGHRY public provider/catalog loading failed: $error');
       // Keep browsing available if the public directory is temporarily offline.
     }
   }
