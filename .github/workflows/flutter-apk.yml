@@ -40,14 +40,14 @@ jobs:
           mkdir -p android/app
           cp firebase/google-services.json android/app/google-services.json
           if [ -f android/settings.gradle.kts ]; then
-            sed -i '/^plugins {/a\\    id("com.google.gms.google-services") version "4.6.0" apply false' android/settings.gradle.kts
+            sed -i '/^plugins {/a\    id("com.google.gms.google-services") version "4.6.0" apply false' android/settings.gradle.kts
           elif [ -f android/settings.gradle ]; then
-            sed -i '/^plugins {/a\\    id "com.google.gms.google-services" version "4.6.0" apply false' android/settings.gradle
+            sed -i '/^plugins {/a\    id "com.google.gms.google-services" version "4.6.0" apply false' android/settings.gradle
           fi
           if [ -f android/app/build.gradle.kts ]; then
-            sed -i '/^plugins {/a\\    id("com.google.gms.google-services")' android/app/build.gradle.kts
+            sed -i '/^plugins {/a\    id("com.google.gms.google-services")' android/app/build.gradle.kts
           elif [ -f android/app/build.gradle ]; then
-            sed -i '/^plugins {/a\\    id "com.google.gms.google-services"' android/app/build.gradle
+            sed -i '/^plugins {/a\    id "com.google.gms.google-services"' android/app/build.gradle
           fi
           if [ -d /tmp/test.bak ]; then rm -rf test; cp -a /tmp/test.bak test; fi
           # Current Android plugins (location, image picker, shared preferences) require compileSdk 36.
