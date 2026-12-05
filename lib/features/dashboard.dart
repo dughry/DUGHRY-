@@ -3703,6 +3703,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   List<Map<String, dynamic>> _pendingProfileChanges = [];
   bool _loadingRemoteOrders = false;
   String? _remoteOrdersError;
+  bool _loadingMonitoring = false;
+  String? _monitoringError;
+  List<Map<String, dynamic>> _monitoringOrders = [];
+  final Map<String, String> _monitoringProviderNames = {};
 
   @override
   void initState() {
@@ -3769,6 +3773,251 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       });
     }
   }
+
+  Future<void> _loadMonitoringData() async {
+    if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) {
+      if (mounted) setState(() {
+        _monitoringError = 'المتابعة الحقيقية تحتاج تسجيل الدخول بحساب الإدارة المتصل بالخادم.';
+        _loadingMonitoring = false;
+      });
+      return;
+    }
+    if (mounted) setState(() { _loadingMonitoring = true; _monitoringError = null; });
+    try {
+      final rows = await dughryAdminSupabase
+          .from('customer_orders')
+          .select('order_id,created_at,customer_full_name,customer_phone,summary_text,total_amount,admin_approval_status,preparation_status,delivery_status,payment_status,customer_paid_at,merchant_paid_at,customer_received_at,assigned_provider_id,commission_rate,commission_amount,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note')
+          .order('created_at', ascending: false)
+          .limit(500);
+      final parsed = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final providerIds = parsed
+          .map((row) => row['assigned_provider_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty).toSet().toList();
+      final names = <String, String>{};
+      if (providerIds.isNotEmpty) {
+        final providers = await dughryAdminSupabase
+            .from('provider_directory')
+            .select('provider_id,display_name')
+            .inFilter('provider_id', providerIds);
+        for (final raw in providers as List) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          final id = row['provider_id']?.toString() ?? '';
+          if (id.isNotEmpty) names[id] = row['display_name']?.toString() ?? 'مقدم خدمة';
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _monitoringOrders = parsed;
+        _monitoringProviderNames
+          ..clear()
+          ..addAll(names);
+        _loadingMonitoring = false;
+        _monitoringError = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() {
+        _loadingMonitoring = false;
+        _monitoringError = 'تعذر تحميل لوحة المتابعة: $error';
+      });
+    }
+  }
+
+  Future<void> _recordCommissionReceipt(Map<String, dynamic> order) async {
+    final expected = (order['commission_amount'] as num?)?.toDouble() ?? 0;
+    final alreadyReceived = (order['dughry_commission_received_amount'] as num?)?.toDouble() ?? 0;
+    final remaining = (expected - alreadyReceived).clamp(0, double.infinity).toDouble();
+    if (remaining <= 0) return;
+    final amountController = TextEditingController(text: remaining.toStringAsFixed(2));
+    final noteController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('تسجيل تحصيل عمولة دوجري',
+          style: TextStyle(color: DughryColors.silverBright)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('الطلب: ${order['order_id']}\nالمتبقي لدوجري: ${remaining.toStringAsFixed(2)} ج.م',
+            style: const TextStyle(color: DughryColors.textLight)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'المبلغ الذي استلمته دوجري (ج.م)'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: noteController,
+            decoration: const InputDecoration(labelText: 'ملاحظة أو رقم إيصال (اختياري)'),
+          ),
+          const SizedBox(height: 8),
+          const Text('سجّل المبلغ بعد استلامه فعليًا فقط. يمكن تسجيل دفعات جزئية.',
+            style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('تأكيد التحصيل')),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      amountController.dispose();
+      noteController.dispose();
+      return;
+    }
+    try {
+      final amount = double.parse(amountController.text.trim());
+      if (amount <= 0 || amount > remaining + 0.001) {
+        throw FormatException('أدخل مبلغًا أكبر من صفر ولا يتجاوز المتبقي.');
+      }
+      final totalReceived = alreadyReceived + amount;
+      final note = noteController.text.trim();
+      final updated = await dughryAdminSupabase
+          .from('customer_orders')
+          .update({
+            'dughry_commission_received_amount': totalReceived,
+            'dughry_commission_received_at': DateTime.now().toUtc().toIso8601String(),
+            'dughry_commission_receipt_note': note.isEmpty ? null : note,
+          })
+          .eq('order_id', order['order_id'].toString())
+          .select('order_id');
+      if ((updated as List).isEmpty) throw StateError('لم يؤكد الخادم تسجيل التحصيل.');
+      await _loadMonitoringData();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تسجيل مبلغ عمولة دوجري على الطلب.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تسجيل التحصيل: $error')),
+      );
+    } finally {
+      amountController.dispose();
+      noteController.dispose();
+    }
+  }
+
+  Widget _buildMonitoringPanel() {
+    final orders = _monitoringOrders;
+    double value(Map<String, dynamic> row, String key) =>
+        (row[key] as num?)?.toDouble() ?? 0;
+    final totalCommission = orders.fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
+    final receivedCommission = orders.fold<double>(0, (sum, row) => sum + value(row, 'dughry_commission_received_amount'));
+    final outstandingCommission = (totalCommission - receivedCommission).clamp(0, double.infinity).toDouble();
+    final awaitingMerchant = orders.where((row) =>
+        row['admin_approval_status'] == 'approved' &&
+        row['merchant_paid_at'] == null &&
+        (row['customer_paid_at'] != null || row['customer_received_at'] != null)).length;
+    final awaitingCustomer = orders.where((row) =>
+        row['admin_approval_status'] == 'approved' &&
+        row['merchant_paid_at'] != null && row['customer_paid_at'] == null).length;
+    final awaitingReceipt = orders.where((row) =>
+        row['delivery_status'] == 'delivered' && row['customer_received_at'] == null).length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text('آخر تحديث: ${DateTime.now().toLocal().toString().substring(0, 16)}',
+          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10))),
+        TextButton.icon(
+          onPressed: _loadingMonitoring ? null : _loadMonitoringData,
+          icon: const Icon(Icons.refresh_rounded),
+          label: const Text('تحديث الآن'),
+        ),
+      ]),
+      if (_loadingMonitoring) const LinearProgressIndicator(),
+      if (_monitoringError != null)
+        Padding(padding: const EdgeInsets.only(bottom: 8),
+          child: Text(_monitoringError!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 11))),
+      GridView.count(
+        crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 2.35,
+        children: [
+          _monitoringMetric('طلبات تحت المتابعة', '${orders.length}', Icons.receipt_long_rounded),
+          _monitoringMetric('بانتظار تأكيد التاجر', '$awaitingMerchant', Icons.storefront_rounded),
+          _monitoringMetric('بانتظار تأكيد العميل', '$awaitingCustomer', Icons.person_outline_rounded),
+          _monitoringMetric('بانتظار تأكيد الاستلام', '$awaitingReceipt', Icons.local_shipping_rounded),
+          _monitoringMetric('عمولة دوجري المحسوبة', '${totalCommission.toStringAsFixed(2)} ج.م', Icons.calculate_rounded),
+          _monitoringMetric('تم تحصيله لدوجري', '${receivedCommission.toStringAsFixed(2)} ج.م', Icons.verified_rounded),
+          _monitoringMetric('متبقي لدوجري', '${outstandingCommission.toStringAsFixed(2)} ج.م', Icons.account_balance_wallet_rounded),
+        ],
+      ),
+      const SizedBox(height: 12),
+      _adminSectionTitle('تنبيهات ومراجعة الطلبات'),
+      if (orders.isEmpty && !_loadingMonitoring)
+        const Text('لا توجد طلبات على الخادم أو لم يتم تحميلها.',
+          style: TextStyle(color: DughryColors.textSecondary)),
+      ...orders.map((row) {
+        final id = row['order_id']?.toString() ?? '—';
+        final providerId = row['assigned_provider_id']?.toString() ?? '';
+        final providerName = _monitoringProviderNames[providerId] ??
+            (providerId.isEmpty ? 'لم يُحدد بعد' : 'مقدم خدمة');
+        final expected = value(row, 'commission_amount');
+        final received = value(row, 'dughry_commission_received_amount');
+        final due = (expected - received).clamp(0, double.infinity).toDouble();
+        final merchantPaid = row['merchant_paid_at'] != null;
+        final customerPaid = row['customer_paid_at'] != null;
+        final receivedOrder = row['customer_received_at'] != null;
+        final needsMerchant = row['admin_approval_status'] == 'approved' &&
+            !merchantPaid && (customerPaid || receivedOrder);
+        return Card(
+          color: DughryColors.royalNavyCard,
+          child: Padding(
+            padding: const EdgeInsets.all(11),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('طلب $id',
+                  style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                Text('${value(row, 'total_amount').toStringAsFixed(2)} ج.م',
+                  style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+              ]),
+              const SizedBox(height: 5),
+              Text('العميل: ${row['customer_full_name'] ?? 'غير مسجل'} • ${row['customer_phone'] ?? ''}\nمقدم الخدمة: $providerName\nالحالة: ${row['delivery_status'] ?? '—'} • الدفع: ${row['payment_status'] ?? '—'}\nتأكيد العميل: ${customerPaid ? 'مؤكد' : 'لم يؤكد'} • تأكيد التاجر: ${merchantPaid ? 'مؤكد' : 'لم يؤكد'} • استلام العميل: ${receivedOrder ? 'مؤكد' : 'لم يؤكد'}',
+                style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
+              const Divider(color: DughryColors.borderSubtle),
+              Text('نسبة دوجري وقت الطلب: ${value(row, 'commission_rate').toStringAsFixed(2)}% • العمولة: ${expected.toStringAsFixed(2)} ج.م • المحصل لدوجري: ${received.toStringAsFixed(2)} ج.م • المتبقي: ${due.toStringAsFixed(2)} ج.م',
+                style: const TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
+              if (needsMerchant)
+                const Text('تنبيه: العميل أكد الدفع/الاستلام والتاجر لم يؤكد التحصيل بعد.',
+                  style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+              if (due > 0 && merchantPaid) ...[
+                const SizedBox(height: 6),
+                Align(alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _recordCommissionReceipt(row),
+                    icon: const Icon(Icons.payments_outlined),
+                    label: const Text('تسجيل تحصيل عمولة دوجري'),
+                  )),
+              ],
+              if (row['dughry_commission_receipt_note'] != null &&
+                  row['dughry_commission_receipt_note'].toString().isNotEmpty)
+                Text('ملاحظة التحصيل: ${row['dughry_commission_receipt_note']}',
+                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+            ]),
+          ),
+        );
+      }),
+    ]);
+  }
+
+  Widget _monitoringMetric(String label, String value, IconData icon) => Container(
+    padding: const EdgeInsets.all(9),
+    decoration: BoxDecoration(
+      color: DughryColors.royalNavyCard,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: DughryColors.borderSubtle),
+    ),
+    child: Row(children: [
+      Icon(icon, color: DughryColors.goldBright, size: 21),
+      const SizedBox(width: 7),
+      Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+          Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+        ])),
+    ]),
+  );
 
   Future<void> _loadCustomers() async {
     if (!DughryPortalStore.isAdminAuthenticated) return;
@@ -4473,6 +4722,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
                       _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
                       _adminNavigationTile(Icons.percent_rounded, 'نسب دوجري', 'commission'),
+                      _adminNavigationTile(Icons.notifications_active_rounded, 'المتابعة والتنبيهات', 'monitoring'),
                     ],
                   ),
                   if (_selectedAdminSection != 'home')
@@ -4713,8 +4963,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'monitoring') _buildMonitoringPanel(),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
                   if (_selectedAdminSection == 'commission')
@@ -5023,6 +5274,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         onTap: () {
           setState(() => _selectedAdminSection = section);
           if (section == 'orders') unawaited(_refreshAdminOrders());
+          if (section == 'monitoring') unawaited(_loadMonitoringData());
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
