@@ -731,7 +731,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       } else {
         final existingUser = dughrySupabase.auth.currentUser;
         if (existingUser == null) {
-          throw StateError('اضغط «المتابعة باستخدام Google» أولاً، ثم ارجع لإكمال بيانات النشاط.');
+          throw StateError('سجّل الدخول بحسابك الشخصي أولاً، ثم ارجع لإكمال بيانات النشاط.');
         }
         if (existingUser.appMetadata['role'] == 'admin') {
           throw StateError('استخدم حسابك الشخصي، وليس حساب الإدارة، لفتح النشاط.');
@@ -820,7 +820,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('حساب Google المرتبط بدوجري',
+                  const Text('الحساب الشخصي المرتبط بدوجري',
                       style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text(
