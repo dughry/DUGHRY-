@@ -31,6 +31,7 @@ part 'features/finance.dart';
 part 'features/commission.dart';
 part 'features/provider_profile.dart';
 part 'features/transport_registration.dart';
+part 'features/transport_service.dart';
 
 const String dughrySupabaseUrl = 'https://spgeybmfbxoswauxlboa.supabase.co';
 const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT';
