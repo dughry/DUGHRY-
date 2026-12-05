@@ -3,6 +3,9 @@ part of dughry;
 class DughryColors {
   static const Color skyBackground = Color(0xFFEDF6FA);
   static const Color skyBackgroundSoft = Color(0xFFF6FBFD);
+  static const Color beigeSurface = Color(0xFFFFF8EC);
+  static const Color beigeRaised = Color(0xFFF2E5CF);
+  static const Color inkText = Color(0xFF172A42);
 
   static const Color royalNavyDeep = Color(0xFF07142B);
   static const Color royalNavyMid = Color(0xFF0D254C);
