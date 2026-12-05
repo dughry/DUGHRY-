@@ -78,19 +78,27 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
           .select('id,role,provider_type,status,full_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,profile_image_path,business_image_path')
           .eq('user_id', user.id)
           .order('created_at', ascending: false).limit(20);
-      final matches = (rows as List).map((row) => Map<String, dynamic>.from(row as Map))
-          .where((row) {
-            final providerType = (row['provider_type'] as String?)?.trim();
-            final storedRole = (row['role'] as String?)?.trim();
-            final metadataRole = user.userMetadata?['provider_role'] as String?;
-            final effectiveRole = providerType != null && providerType.isNotEmpty
-                ? providerType
-                : (storedRole == 'merchant' && metadataRole != null && metadataRole.isNotEmpty
-                    ? metadataRole
-                    : storedRole);
-            return effectiveRole == widget.role.name;
-          })
-          .toList();
+      final matches = <Map<String, dynamic>>[];
+      for (final raw in rows as List) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        final providerType = row['provider_type'] as String?;
+        final storedRole = row['role'] as String?;
+        String? categoryKey;
+        if (providerType == 'merchant' || storedRole == 'merchant') {
+          final directory = await dughrySupabase
+              .from('provider_directory')
+              .select('category_key')
+              .eq('provider_id', row['id'] as String)
+              .maybeSingle();
+          categoryKey = directory?['category_key'] as String?;
+        }
+        final resolvedRole = UserRoleType.fromProviderRecord(
+          providerType: providerType,
+          storedRole: storedRole,
+          categoryKey: categoryKey,
+        );
+        if (resolvedRole == widget.role) matches.add(row);
+      }
       if (matches.isEmpty) { if (mounted) setState(() => _loading = false); return; }
       final application = matches.first;
       final pending = await dughrySupabase.from('provider_profile_change_requests')
