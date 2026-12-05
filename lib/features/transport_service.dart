@@ -213,6 +213,26 @@ class DughryTransportStore {
         .toList(growable: false);
   }
 
+  static Future<List<TransportRideRecord>> loadAssignedRidesForDriver({int limit = 50}) async {
+    final provider = await dughrySupabase
+        .from('registration_requests')
+        .select('id')
+        .eq('user_id', _userId)
+        .eq('provider_type', 'transportProvider')
+        .eq('status', 'active')
+        .maybeSingle();
+    if (provider == null) return const <TransportRideRecord>[];
+    final rows = await dughrySupabase
+        .from('transport_rides')
+        .select()
+        .eq('assigned_driver_provider_id', provider['id'] as String)
+        .inFilter('status', ['driver_selected', 'driver_arriving', 'driver_arrived', 'in_progress'])
+        .order('updated_at', ascending: false)
+        .limit(_safeLimit(limit));
+    return (rows as List)
+        .map((row) => TransportRideRecord.fromMap(Map<String, dynamic>.from(row as Map)))
+        .toList(growable: false);
+  }
   static Future<List<TransportRideOfferRecord>> loadOffersForRide(
     String rideId,
   ) async {
