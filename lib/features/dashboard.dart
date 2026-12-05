@@ -4231,9 +4231,43 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     }
   }
 
+  Widget _transportDocumentPreview(String title, String? path, {bool privateDocument = true}) {
+    if (path == null || path.isEmpty) return const SizedBox.shrink();
+    final Future<String> urlFuture = privateDocument
+        ? dughryAdminSupabase.storage.from('provider-documents').createSignedUrl(path, 180)
+        : Future<String>.value(dughrySupabase.storage.from('provider-profiles').getPublicUrl(path));
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _applicantInfo(title, 'مرفق'),
+        FutureBuilder<String>(
+          future: urlFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return const Text('تعذر فتح المستند', style: TextStyle(color: DughryColors.textSecondary));
+            }
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Image.network(snapshot.data!, height: 150, width: double.infinity, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Text('تعذر عرض الملف المرفق', style: TextStyle(color: DughryColors.textSecondary)),
+              ),
+            );
+          },
+        ),
+      ]),
+    );
+  }
+
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
     final imagePath = record.profileImagePath;
-    final hasImage = imagePath != null && File(imagePath).existsSync();
+    final hasLocalImage = imagePath != null && File(imagePath).existsSync();
+    final hasImage = imagePath != null && imagePath.isNotEmpty;
+    final transport = record.transportDetails;
+    final documents = Map<String, dynamic>.from(transport['documents'] as Map? ?? const {});
+    final vehiclePhotos = List<String>.from(transport['vehicle_photo_paths'] as List? ?? const []);
     final decision = await showDialog<RegistrationStatus>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -4248,7 +4282,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 Center(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: Image.file(File(imagePath), width: 112, height: 112, fit: BoxFit.cover),
+                    child: hasLocalImage
+                        ? Image.file(File(imagePath), width: 112, height: 112, fit: BoxFit.cover)
+                        : Image.network(
+                            dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath),
+                            width: 112, height: 112, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Icon(Icons.person, color: DughryColors.textSecondary, size: 42),
+                          ),
                   ),
                 ),
               if (hasImage) const SizedBox(height: 12),
@@ -4258,6 +4298,30 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               _applicantInfo('المركز / العنوان', record.addressOrCenter),
               _applicantInfo('النشاط / التخصص', record.primaryDetail),
               _applicantInfo('التفاصيل الإضافية', record.secondaryDetail),
+              if (record.role == UserRoleType.transportProvider) ...[
+                const Divider(color: DughryColors.borderSubtle),
+                _applicantInfo('نوع المركبة', transport['vehicle_type'] as String? ?? ''),
+                _applicantInfo('الشركة والموديل', '${transport['make'] ?? ''} ${transport['model'] ?? ''}'),
+                _applicantInfo('سنة الصنع واللون', '${transport['year'] ?? ''} - ${transport['color'] ?? ''}'),
+                _applicantInfo('رقم اللوحة (للإدارة فقط)', transport['plate_number'] as String? ?? ''),
+                _applicantInfo('عدد الركاب', transport['passenger_capacity'] as String? ?? ''),
+                _applicantInfo('الحمولة', transport['cargo_capacity'] as String? ?? ''),
+                _applicantInfo('الخدمات', (transport['services'] as List? ?? const []).join('، ')),
+                _applicantInfo('السعر المبدئي', transport['starting_price'] as String? ?? ''),
+                _applicantInfo('مناطق العمل', transport['service_areas'] as String? ?? ''),
+                _applicantInfo('مواعيد التوافر', transport['availability'] as String? ?? ''),
+                const SizedBox(height: 8),
+                const Text('صور المركبة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                ...vehiclePhotos.map((path) => _transportDocumentPreview('صورة المركبة', path, privateDocument: false)),
+                const SizedBox(height: 8),
+                const Text('مستندات الرخص - للإدارة وصاحب الحساب فقط', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                _transportDocumentPreview('رخصة القيادة - الوجه الأمامي', documents['driver_license_front'] as String?),
+                _transportDocumentPreview('رخصة القيادة - الوجه الخلفي', documents['driver_license_back'] as String?),
+                _transportDocumentPreview('رخصة المركبة - الوجه الأمامي', documents['vehicle_license_front'] as String?),
+                _transportDocumentPreview('رخصة المركبة - الوجه الخلفي', documents['vehicle_license_back'] as String?),
+                _applicantInfo('انتهاء رخصة القيادة', documents['driver_license_expiry'] as String? ?? ''),
+                _applicantInfo('انتهاء رخصة المركبة', documents['vehicle_license_expiry'] as String? ?? ''),
+              ],
               _applicantInfo('تاريخ التقديم', record.createdAt.toString()),
               if (record.role != UserRoleType.customer) ...[
                 _applicantInfo('العقد', record.acceptedContract ? 'موافق عليه' : 'لم تتم الموافقة'),
