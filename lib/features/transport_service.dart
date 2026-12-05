@@ -205,7 +205,7 @@ class DughryTransportStore {
         .eq('status', 'searching')
         .eq('governorate_ar', governorateAr)
         .order('created_at', ascending: false)
-        .limit(limit.clamp(1, 100));
+        .limit(_safeLimit(limit));
     return (rows as List)
         .map((row) => TransportRideRecord.fromMap(
               Map<String, dynamic>.from(row as Map),
