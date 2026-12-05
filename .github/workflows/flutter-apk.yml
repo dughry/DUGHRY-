@@ -184,3 +184,5 @@ jobs:
 # Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
 
 # Android push notification validation build based on Build 573.
+
+# Trigger guarded Firebase startup validation build.
