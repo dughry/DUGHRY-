@@ -54,6 +54,8 @@ class ProviderDirectoryRecord {
   final String addressOrCenter;
   final String categoryKey;
   final String primaryDetail;
+  final String? profileImagePath;
+  final String? businessImagePath;
 
   const ProviderDirectoryRecord({
     required this.id,
@@ -63,6 +65,8 @@ class ProviderDirectoryRecord {
     required this.addressOrCenter,
     required this.categoryKey,
     required this.primaryDetail,
+    this.profileImagePath,
+    this.businessImagePath,
   });
 
   factory ProviderDirectoryRecord.fromRemote(Map<String, dynamic> row) {
@@ -81,6 +85,8 @@ class ProviderDirectoryRecord {
       addressOrCenter: DughryLocationStore.canonicalServiceCityLabel(row['center_ar'] as String? ?? ''),
       categoryKey: categoryKey,
       primaryDetail: row['primary_detail'] as String? ?? '',
+      profileImagePath: row['profile_image_path'] as String?,
+      businessImagePath: row['business_image_path'] as String?,
     );
   }
 }
@@ -233,7 +239,7 @@ class DughryPortalStore {
   }) async {
     final rows = await dughrySupabase
         .from('provider_directory')
-        .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+        .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail, profile_image_path, business_image_path')
         .eq('status', 'active')
         .eq('category_key', categoryId)
         .eq('governorate_ar', governorateAr)
@@ -262,7 +268,7 @@ class DughryPortalStore {
       for (var offset = 0; ; offset += _publicDirectoryPageSize) {
         final rows = await dughrySupabase
             .from('provider_directory')
-            .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail')
+            .select('provider_id, role, display_name, governorate_ar, center_ar, category_key, primary_detail, profile_image_path, business_image_path')
             .eq('status', 'active')
             .order('display_name', ascending: true)
             .order('provider_id', ascending: true)
