@@ -1,11 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:dughry/main.dart';
 
 void main() {
-  testWidgets('DUGHRY opens the customer dashboard in Arabic', (tester) async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await Supabase.initialize(
+      url: 'https://dughry-widget-test.supabase.co',
+      publishableKey: 'test-publishable-key',
+    );
+  });
+
+  testWidgets('DUGHRY opens its Arabic customer dashboard', (tester) async {
     addTearDown(() => dughryAdminSupabase.auth.stopAutoRefresh());
     await tester.pumpWidget(const DughryApp());
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('دوجري | عميل'), findsOneWidget);
     expect(find.text('الرئيسية'), findsOneWidget);
