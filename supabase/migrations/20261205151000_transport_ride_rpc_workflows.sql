@@ -85,6 +85,11 @@ begin
       coalesce(r.transport_details -> 'services', '[]'::jsonb) ? 'نقل ركاب ومشاوير خاصة'
       or coalesce(r.transport_details -> 'services', '[]'::jsonb) ? 'توصيل أفراد'
     )
+    and exists (
+      select 1 from public.transport_rides ride
+      where ride.id = p_ride_id and ride.governorate_ar = r.governorate_ar
+        and ride.status = 'searching'
+    )
   order by r.created_at desc
   limit 1;
 
@@ -217,6 +222,10 @@ begin
     and r.provider_type = 'transportProvider'
     and coalesce(r.accepted_contract, false) = true
     and coalesce(r.transport_details ->> 'vehicle_type', '') in ('سيارة ملاكي','تاكسي','ميكروباص')
+    and (
+      coalesce(r.transport_details -> 'services', '[]'::jsonb) ? 'نقل ركاب ومشاوير خاصة'
+      or coalesce(r.transport_details -> 'services', '[]'::jsonb) ? 'توصيل أفراد'
+    )
     and exists (
       select 1 from public.transport_rides assigned
       where assigned.id = p_ride_id and assigned.assigned_driver_provider_id = r.id
@@ -277,6 +286,12 @@ begin
   join public.transport_rides ride on ride.assigned_driver_provider_id = r.id
   where r.user_id = v_user_id and r.status = 'active'
     and r.provider_type = 'transportProvider'
+    and coalesce(r.accepted_contract, false) = true
+    and coalesce(r.transport_details ->> 'vehicle_type', '') in ('سيارة ملاكي','تاكسي','ميكروباص')
+    and (
+      coalesce(r.transport_details -> 'services', '[]'::jsonb) ? 'نقل ركاب ومشاوير خاصة'
+      or coalesce(r.transport_details -> 'services', '[]'::jsonb) ? 'توصيل أفراد'
+    )
     and ride.status in ('driver_selected','driver_arriving','driver_arrived','in_progress')
   order by ride.updated_at desc
   limit 1;
