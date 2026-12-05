@@ -3926,10 +3926,22 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               _applicantInfo('المحافظة', changes['governorate_ar'] as String? ?? ''),
               _applicantInfo('العنوان', changes['address_or_center'] as String? ?? ''),
               _applicantInfo('تفاصيل النشاط', changes['secondary_detail'] as String? ?? ''),
-              if ((changes['profile_image_path'] as String?)?.isNotEmpty ?? false)
-                _applicantInfo('الصورة الشخصية', 'تم إرفاق صورة جديدة'),
-              if ((changes['business_image_path'] as String?)?.isNotEmpty ?? false)
-                _applicantInfo('صورة / شعار النشاط', 'تم إرفاق صورة جديدة'),
+              if ((changes['profile_image_path'] as String?)?.isNotEmpty ?? false) ...[
+                _applicantInfo('الصورة الشخصية', 'صورة جديدة مرفقة'),
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
+                  dughrySupabase.storage.from('provider-profiles').getPublicUrl(changes['profile_image_path'] as String),
+                  height: 110, width: double.infinity, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل الصورة الشخصية', style: TextStyle(color: DughryColors.textSecondary)),
+                )),
+              ],
+              if ((changes['business_image_path'] as String?)?.isNotEmpty ?? false) ...[
+                _applicantInfo('صورة / شعار النشاط', 'صورة جديدة مرفقة'),
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
+                  dughrySupabase.storage.from('provider-profiles').getPublicUrl(changes['business_image_path'] as String),
+                  height: 110, width: double.infinity, fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل شعار النشاط', style: TextStyle(color: DughryColors.textSecondary)),
+                )),
+              ],
             ]),
           ),
         ),

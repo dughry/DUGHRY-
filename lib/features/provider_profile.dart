@@ -56,7 +56,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
           .eq('user_id', user.id).eq('role', 'merchant')
           .order('created_at', ascending: false).limit(10);
       final matches = (rows as List).map((row) => Map<String, dynamic>.from(row as Map))
-          .where((row) => (row['provider_type'] as String? ?? 'merchant') == widget.role.name)
+          .where((row) => (row['provider_type'] as String? ?? row['role'] as String? ?? '') == widget.role.name)
           .toList();
       if (matches.isEmpty) { if (mounted) setState(() => _loading = false); return; }
       final application = matches.first;
