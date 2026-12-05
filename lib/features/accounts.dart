@@ -433,6 +433,11 @@ class DughryPortalStore {
         'status': 'pendingAdmin',
         'created_at': record.createdAt.toUtc().toIso8601String(),
         'profile_image_path': record.profileImagePath ?? DughryCustomerAuthStore.profile?['profile_image_path'],
+        'business_image_path': record.role == UserRoleType.transportProvider &&
+                record.transportDetails['vehicle_photo_paths'] is List &&
+                (record.transportDetails['vehicle_photo_paths'] as List).isNotEmpty
+            ? (record.transportDetails['vehicle_photo_paths'] as List).first as String
+            : null,
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
