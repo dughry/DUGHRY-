@@ -3458,19 +3458,6 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   }
 
   @override
-  void didUpdateWidget(covariant _ProviderCatalogPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.role != widget.role) {
-      _providerId = null;
-      _categoryKey = '';
-      _items = [];
-      _loading = true;
-      _error = null;
-      _refresh();
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
     if (_error != null) return Card(child: ListTile(title: const Text('مساحتك الخاصة'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
