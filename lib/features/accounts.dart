@@ -1110,7 +1110,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0',
                     style: TextStyle(
                       color: headingTextColor,
@@ -1118,7 +1118,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     ),
                   ),
                   const SizedBox(height: 7),
-                  const Text(
+                  Text(
                     'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.',
                     style: TextStyle(
                       color: secondaryTextColor,
@@ -1136,7 +1136,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     controlAffinity: ListTileControlAffinity.leading,
                     activeColor: DughryColors.silverPrimary,
                     checkColor: const Color(0xFF17344B),
-                    title: const Text(
+                    title: Text(
                       'قرأت الشروط وأوافق على اتفاقية دوجري',
                       style: TextStyle(
                         color: primaryTextColor,
