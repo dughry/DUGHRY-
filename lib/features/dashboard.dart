@@ -230,6 +230,12 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         if (_selectedCategoryFilterId == 'open_market') {
           return const DughryMarketplaceTabView();
         }
+        if (_selectedCategoryFilterId == 'transport') {
+          return TransportBookingTabView(
+            driverMode: _activeRole == UserRoleType.transportProvider,
+            onClear: () => setState(() => _selectedCategoryFilterId = null),
+          );
+        }
         if (_selectedCategoryFilterId != null) {
           return _CatalogResultsTabView(
             categoryId: _selectedCategoryFilterId!,
