@@ -76,10 +76,16 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
     try {
       final rows = await dughrySupabase.from('registration_requests')
           .select('id,role,provider_type,status,full_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,profile_image_path,business_image_path')
-          .eq('user_id', user.id).eq('role', 'merchant')
-          .order('created_at', ascending: false).limit(10);
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false).limit(20);
       final matches = (rows as List).map((row) => Map<String, dynamic>.from(row as Map))
-          .where((row) => (row['provider_type'] as String? ?? row['role'] as String? ?? '') == widget.role.name)
+          .where((row) {
+            final providerType = (row['provider_type'] as String?)?.trim();
+            final storedRole = (row['role'] as String?)?.trim();
+            return (providerType != null && providerType.isNotEmpty
+                    ? providerType
+                    : storedRole) == widget.role.name;
+          })
           .toList();
       if (matches.isEmpty) { if (mounted) setState(() => _loading = false); return; }
       final application = matches.first;

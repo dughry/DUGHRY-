@@ -2734,6 +2734,16 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   }
 
   @override
+  void didUpdateWidget(covariant _AccountAndAdminTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeRole != widget.activeRole) {
+      _formRole = UserRoleType.registrationOptions.contains(widget.activeRole)
+          ? widget.activeRole
+          : UserRoleType.customer;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isAdminMode = widget.activeRole == UserRoleType.admin;
     if (isAdminMode) {
