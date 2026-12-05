@@ -815,6 +815,11 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         .map((g) => g.nameAr)
         .toSet()
         .toList();
+    final isTransport = widget.role == UserRoleType.transportProvider;
+    final surfaceColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
+    final primaryTextColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
+    final secondaryTextColor = isTransport ? const Color(0xFF5F5548) : DughryColors.textSecondary;
+    final headingTextColor = isTransport ? const Color(0xFF17344B) : DughryColors.silverBright;
     if (!govNames.contains(_selectedGov) && govNames.isNotEmpty) {
       _selectedGov = govNames.first;
     }
@@ -850,10 +855,10 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _nameCtrl,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'الاسم الكامل',
               filled: true,
-              fillColor: DughryColors.royalNavyCard,
+              fillColor: surfaceColor,
             ),
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'يرجى إدخال الاسم' : null,
@@ -862,10 +867,10 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           TextFormField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'رقم الهاتف',
               filled: true,
-              fillColor: DughryColors.royalNavyCard,
+              fillColor: surfaceColor,
             ),
             validator: (v) =>
                 (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
@@ -875,7 +880,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: DughryColors.royalNavyCard,
+                color: surfaceColor,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: DughryColors.borderSubtle),
               ),
@@ -883,7 +888,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text('الحساب الشخصي المرتبط بدوجري',
-                      style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                      style: TextStyle(color: headingTextColor, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text(
                     dughrySupabase.auth.currentUser?.email ?? 'لم يتم تسجيل الدخول بعد',
@@ -900,7 +905,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   ] else ...[
                     const SizedBox(height: 6),
                     const Text('سيُضاف النشاط إلى حساب العميل الحالي نفسه، دون إنشاء حساب جديد.',
-                        style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        style: TextStyle(color: secondaryTextColor, fontSize: 11)),
                   ],
                 ],
               ),
@@ -911,7 +916,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: DughryColors.royalNavyCard,
+                color: surfaceColor,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: DughryColors.borderSubtle),
               ),
@@ -926,7 +931,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     child: _profileImage == null
                         ? const Icon(
                             Icons.person_rounded,
-                            color: DughryColors.silverBright,
+                            color: headingTextColor,
                             size: 28,
                           )
                         : null,
@@ -939,7 +944,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                         const Text(
                           'الصورة الشخصية أو شعار النشاط',
                           style: TextStyle(
-                            color: DughryColors.textLight,
+                            color: primaryTextColor,
                             fontWeight: FontWeight.bold,
                             fontSize: 12,
                           ),
@@ -948,7 +953,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                         const Text(
                           'اختياري - يمكنك إضافتها أو تخطيها',
                           style: TextStyle(
-                            color: DughryColors.textSecondary,
+                            color: secondaryTextColor,
                             fontSize: 10,
                           ),
                         ),
@@ -976,11 +981,11 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: _selectedGov,
-            dropdownColor: DughryColors.royalNavyCard,
-            decoration: const InputDecoration(
+            dropdownColor: surfaceColor,
+            decoration: InputDecoration(
               labelText: 'المحافظة',
               filled: true,
-              fillColor: DughryColors.royalNavyCard,
+              fillColor: surfaceColor,
             ),
             items: govNames
                 .map((g) => DropdownMenuItem(value: g, child: Text(g)))
@@ -1008,11 +1013,11 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             final areas = DughryLocationStore.areasForGovernorate(selected.id);
             return DropdownButtonFormField<String>(
               value: areas.contains(_selectedCenter) ? _selectedCenter : null,
-              dropdownColor: DughryColors.royalNavyCard,
-              decoration: const InputDecoration(
+              dropdownColor: surfaceColor,
+              decoration: InputDecoration(
                 labelText: 'اختر المركز أو المدينة',
                 filled: true,
-                fillColor: DughryColors.royalNavyCard,
+                fillColor: surfaceColor,
               ),
               items: areas.map((area) =>
                 DropdownMenuItem(value: area, child: Text(area))).toList(),
@@ -1026,11 +1031,11 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           const SizedBox(height: 10),
           TextFormField(
             controller: _addressCtrl,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'اسم القرية / العنوان التفصيلي (اختياري)',
               hintText: 'اكتب اسم القرية أو الشارع ورقم العقار وأقرب علامة مميزة',
               filled: true,
-              fillColor: DughryColors.royalNavyCard,
+              fillColor: surfaceColor,
             ),
           ),
           if (widget.role.isProvider &&
@@ -1042,7 +1047,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               decoration: InputDecoration(
                 labelText: widget.role.registrationDetailLabel,
                 filled: true,
-                fillColor: DughryColors.royalNavyCard,
+                fillColor: surfaceColor,
               ),
             ),
           ],
@@ -1056,7 +1061,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     ? 'التخصص الطبي'
                     : 'الحرفة / مجال الصيانة',
                 filled: true,
-                fillColor: DughryColors.royalNavyCard,
+                fillColor: surfaceColor,
               ),
             ),
             const SizedBox(height: 10),
@@ -1067,7 +1072,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     ? 'رقم القيد أو بيانات العيادة'
                     : 'نطاق العمل أو ملاحظات الخبرة',
                 filled: true,
-                fillColor: DughryColors.royalNavyCard,
+                fillColor: surfaceColor,
               ),
             ),
           ],
@@ -1100,7 +1105,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             Container(
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: DughryColors.royalNavyCard,
+                color: surfaceColor,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: const Color(0xFFC49A45).withValues(alpha: 0.35)),
               ),
@@ -1110,7 +1115,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   const Text(
                     'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0',
                     style: TextStyle(
-                      color: DughryColors.silverBright,
+                      color: headingTextColor,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1118,7 +1123,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   const Text(
                     'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.',
                     style: TextStyle(
-                      color: DughryColors.textSecondary,
+                      color: secondaryTextColor,
                       fontSize: 11,
                       height: 1.5,
                     ),
@@ -1136,7 +1141,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     title: const Text(
                       'قرأت الشروط وأوافق على اتفاقية دوجري',
                       style: TextStyle(
-                        color: DughryColors.textLight,
+                        color: primaryTextColor,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
