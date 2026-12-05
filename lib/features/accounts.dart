@@ -385,7 +385,7 @@ class DughryPortalStore {
     if (record.role != UserRoleType.customer) {
       final providerUser = dughrySupabase.auth.currentUser;
       if (providerUser == null || providerUser.appMetadata['role'] == 'admin') {
-        throw StateError('سجّل الدخول بحسابك الشخصي باستخدام Google أولاً.');
+        throw StateError('سجّل الدخول بحسابك الشخصي أولاً، ثم أكمل طلب مقدم الخدمة.');
       }
       final existingProvider = await dughrySupabase
           .from('registration_requests')
@@ -440,11 +440,6 @@ class DughryPortalStore {
     if (user == null) {
       throw StateError('تعذر تسجيل الدخول. راجع البريد وكلمة المرور.');
     }
-    final providerRole = user.userMetadata?['provider_role'];
-    if (providerRole != role.name) {
-      await dughrySupabase.auth.signOut();
-      throw StateError('هذا البريد غير مسجل كنوع مقدم الخدمة المختار. استخدم البريد الذي أنشأت به حساب مقدم الخدمة.');
-    }
     final application = await dughrySupabase
         .from('registration_requests')
         .select('id, role, provider_type, status, full_name')
@@ -458,11 +453,28 @@ class DughryPortalStore {
         'full_name': '',
       };
     }
-    final storedProviderType = application['provider_type'] as String? ??
-        application['role'] as String?;
-    if (storedProviderType != role.name) {
+    final providerType = application['provider_type'] as String?;
+    final storedRole = application['role'] as String?;
+    String? categoryKey;
+    if (providerType == 'merchant' || storedRole == 'merchant') {
+      final directory = await dughrySupabase
+          .from('provider_directory')
+          .select('category_key')
+          .eq('provider_id', application['id'] as String)
+          .maybeSingle();
+      categoryKey = directory?['category_key'] as String?;
+    }
+    final resolvedRole = UserRoleType.fromProviderRecord(
+      providerType: providerType,
+      storedRole: storedRole,
+      categoryKey: categoryKey,
+    );
+    if (resolvedRole != role) {
       await dughrySupabase.auth.signOut();
-      throw StateError('نوع طلب مقدم الخدمة لا يطابق نوع الحساب المختار.');
+      throw StateError('نوع النشاط المرتبط بهذا البريد لا يطابق النوع المختار.');
+    }
+    if (application['status'] != 'active') {
+      throw StateError('حساب مقدم الخدمة ما زال بانتظار اعتماد الإدارة أو تمت مراجعته.');
     }
     return Map<String, dynamic>.from(application);
   }
