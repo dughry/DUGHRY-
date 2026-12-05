@@ -2941,6 +2941,14 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             _ProviderCatalogPanel(role: _formRole),
           if (_formRole == UserRoleType.customer)
             CustomerAccountPanel(onChanged: widget.onRefresh)
+          else if (_formRole.isProvider && dughrySupabase.auth.currentUser != null)
+            ProviderProfileManagementPanel(
+              role: _formRole,
+              onChanged: () {
+                widget.onRefresh();
+                setState(() {});
+              },
+            )
           else
             RoleRegistrationForm(
               role: _formRole,
@@ -3409,6 +3417,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   bool _loadingCustomers = false;
   String? _customersError;
   List<Map<String, dynamic>> _customers = [];
+  List<Map<String, dynamic>> _pendingProfileChanges = [];
 
   @override
   void initState() {
@@ -3437,6 +3446,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       await DughryMarketplaceStore.refreshRemoteAdminListings();
       await DughryAppStateStore.refreshRemoteOrders();
       await _loadCustomers();
+      if (DughryPortalStore.isAdminAuthenticated) {
+        final changes = await dughryAdminSupabase
+            .from('provider_profile_change_requests')
+            .select('id,provider_request_id,provider_user_id,requested_changes,submitted_at')
+            .eq('status', 'pending')
+            .order('submitted_at', ascending: false);
+        _pendingProfileChanges = (changes as List)
+            .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      }
       if (mounted) {
         setState(() {
           _loadingRemoteRequests = false;
@@ -3824,6 +3842,72 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         ],
       ),
     );
+  }
+
+  Future<void> _reviewProviderProfileChange(Map<String, dynamic> request) async {
+    final changes = Map<String, dynamic>.from(request['requested_changes'] as Map);
+    final decision = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('مراجعة تعديل بيانات مقدم الخدمة',
+          style: TextStyle(color: DughryColors.silverBright)),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              _applicantInfo('الاسم الشخصي', changes['full_name'] as String? ?? ''),
+              _applicantInfo('اسم النشاط / التخصص', changes['primary_detail'] as String? ?? ''),
+              _applicantInfo('رقم الهاتف', changes['phone'] as String? ?? ''),
+              _applicantInfo('البريد الإلكتروني (للعرض فقط)', changes['email'] as String? ?? ''),
+              _applicantInfo('المحافظة', changes['governorate_ar'] as String? ?? ''),
+              _applicantInfo('العنوان', changes['address_or_center'] as String? ?? ''),
+              _applicantInfo('تفاصيل النشاط', changes['secondary_detail'] as String? ?? ''),
+              if ((changes['profile_image_path'] as String?)?.isNotEmpty ?? false)
+                _applicantInfo('الصورة الشخصية', 'تم إرفاق صورة جديدة'),
+              if ((changes['business_image_path'] as String?)?.isNotEmpty ?? false)
+                _applicantInfo('صورة / شعار النشاط', 'تم إرفاق صورة جديدة'),
+            ]),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رفض التعديل')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('الموافقة على التعديل')),
+        ],
+      ),
+    );
+    if (decision == null) return;
+    try {
+      if (decision) {
+        final allowed = <String, dynamic>{
+          'full_name': changes['full_name'],
+          'phone': changes['phone'],
+          'governorate_ar': changes['governorate_ar'],
+          'address_or_center': changes['address_or_center'],
+          'primary_detail': changes['primary_detail'],
+          'secondary_detail': changes['secondary_detail'],
+          'profile_image_path': changes['profile_image_path'],
+          'business_image_path': changes['business_image_path'],
+        };
+        allowed.removeWhere((key, value) => value == null);
+        await dughryAdminSupabase.from('registration_requests')
+            .update(allowed).eq('id', request['provider_request_id'] as String);
+      }
+      await dughryAdminSupabase.from('provider_profile_change_requests').update({
+        'status': decision ? 'approved' : 'rejected',
+        'rejection_reason': decision ? null : 'يرجى مراجعة الإدارة والتواصل معها.',
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+        'reviewed_by': dughryAdminSupabase.auth.currentUser?.id,
+      }).eq('id', request['id'] as String);
+      await _loadRemoteRequests();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(decision ? 'تم اعتماد البيانات الجديدة ونشرها.' : 'تم رفض تعديل البيانات.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ قرار المراجعة: $error')),
+      );
+    }
   }
 
   Future<void> _showPendingApplicantsDialog() async {
@@ -4515,6 +4599,27 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(height: 18),
                   ] ,
                   if (_selectedAdminSection == 'providers') ...[
+                  _adminSectionTitle('طلبات تعديل بيانات مقدمي الخدمات'),
+                  if (_pendingProfileChanges.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Text('لا توجد تعديلات بيانات معلقة حالياً.',
+                        style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  ..._pendingProfileChanges.map((change) {
+                    final data = Map<String, dynamic>.from(change['requested_changes'] as Map);
+                    return Card(
+                      color: DughryColors.royalNavyCard,
+                      child: ListTile(
+                        onTap: () => _reviewProviderProfileChange(change),
+                        title: Text(data['full_name'] as String? ?? 'مقدم خدمة',
+                          style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                        subtitle: Text('${data['phone'] ?? ''} • ${data['primary_detail'] ?? ''}',
+                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        trailing: const Icon(Icons.rate_review_outlined, color: DughryColors.goldBright),
+                      ),
+                    );
+                  }),
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
                   Text('مقدمو الخدمات: $providersCount • الفنيون: $technicians • الأطباء: $doctors',
                     style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),

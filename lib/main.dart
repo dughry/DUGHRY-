@@ -28,6 +28,7 @@ part 'features/location_picker.dart';
 part 'features/marketplace.dart';
 part 'features/notifications.dart';
 part 'features/finance.dart';
+part 'features/provider_profile.dart';
 
 const String dughrySupabaseUrl = 'https://spgeybmfbxoswauxlboa.supabase.co';
 const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT';
