@@ -51,7 +51,10 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
     try {
       final gov = DughryLocationStore.currentGovernorate.nameAr;
       final rides = widget.driverMode
-          ? await DughryTransportStore.loadOpenRidesForDriver(governorateAr: gov)
+          ? <TransportRideRecord>[
+              ...await DughryTransportStore.loadOpenRidesForDriver(governorateAr: gov),
+              ...await DughryTransportStore.loadAssignedRidesForDriver(),
+            ]
           : await DughryTransportStore.loadMyRides();
       if (mounted) setState(() { _rides = rides; _loading = false; });
     } catch (error) {
@@ -234,6 +237,34 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
     }
   }
 
+  Future<void> _advanceRide(TransportRideRecord ride) async {
+    final next = switch (ride.status) {
+      'driver_selected' => 'driver_arriving',
+      'driver_arriving' => 'driver_arrived',
+      'driver_arrived' => 'in_progress',
+      'in_progress' => 'completed',
+      _ => null,
+    };
+    if (next == null) return;
+    setState(() => _loading = true);
+    try {
+      await DughryTransportStore.updateRideStatus(ride.id, next);
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تم تحديث حالة المشوار: ${_statusLabel(next)}')),
+      );
+    } catch (error) {
+      if (mounted) setState(() { _loading = false; _error = error.toString(); });
+    }
+  }
+
+  String _driverActionLabel(String status) => switch (status) {
+    'driver_selected' => 'ابدأ التحرك للعميل',
+    'driver_arriving' => 'وصلت إلى العميل',
+    'driver_arrived' => 'ابدأ الرحلة',
+    'in_progress' => 'إنهاء الرحلة',
+    _ => '',
+  };
   String _statusLabel(String status) => switch (status) {
     'searching' => 'بانتظار عروض السائقين',
     'driver_selected' => 'تم اختيار السائق',
@@ -333,15 +364,25 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
               Text('${ride.pickupLabel}  ←  ${ride.destinationLabel}', style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
               const SizedBox(height: 5),
               Text('السعر المقترح: ${ride.proposedFare.toStringAsFixed(0)} جنيه • ${_statusLabel(ride.status)}', style: const TextStyle(color: DughryColors.goldBright, fontSize: 12)),
-              if (widget.driverMode)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton(
-                    onPressed: ride.status == 'searching' ? () => _makeOffer(ride) : null,
-                    child: const Text('قدّم عرض سعر'),
+              if (widget.driverMode) ...[
+                if (ride.status == 'searching')
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton(
+                      onPressed: () => _makeOffer(ride),
+                      child: const Text('قدّم عرض سعر'),
+                    ),
+                  )
+                else if (_driverActionLabel(ride.status).isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: _loading ? null : () => _advanceRide(ride),
+                      icon: const Icon(Icons.navigation_rounded),
+                      label: Text(_driverActionLabel(ride.status)),
+                    ),
                   ),
-                )
-              else ...[
+              ] else ...[
                 if (ride.agreedFare != null)
                   Text('السعر المتفق عليه: ${ride.agreedFare!.toStringAsFixed(0)} جنيه', style: const TextStyle(color: DughryColors.goldBright)),
                 Row(
