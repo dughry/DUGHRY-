@@ -2731,7 +2731,10 @@ class _AccountAndAdminTabView extends StatefulWidget {
 
 class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   UserRoleType _formRole = UserRoleType.customer;
+  UserRoleType? _approvedProviderRole;
   bool _roleWasManuallySelected = false;
+  bool _showProfileEditor = false;
+  bool _showActivityManager = false;
 
   @override
   void initState() {
@@ -2748,32 +2751,18 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     try {
       final rows = await dughrySupabase
           .from('registration_requests')
-          .select('id,role,provider_type')
+          .select('id,role,provider_type,status')
           .eq('user_id', user.id)
+          .eq('status', 'active')
           .order('created_at', ascending: false)
           .limit(20);
-      final metadataRole = user.userMetadata?['provider_role'] as String?;
       UserRoleType? resolvedRole;
       for (final raw in rows as List) {
         final row = Map<String, dynamic>.from(raw as Map);
-        final providerType = (row['provider_type'] as String?)?.trim();
-        final storedRole = (row['role'] as String?)?.trim();
-        final candidates = <String?>[
-          providerType,
-          if (storedRole == 'merchant') metadataRole,
-          storedRole,
-        ];
-        for (final candidate in candidates) {
-          if (candidate == null || candidate.isEmpty) continue;
-          for (final role in UserRoleType.registrationOptions) {
-            if (role.name == candidate) {
-              resolvedRole = role;
-              break;
-            }
-          }
-          if (resolvedRole != null) break;
-        }
-        if (resolvedRole == null && storedRole == 'merchant') {
+        final storedRole = row['role'] as String?;
+        final providerType = row['provider_type'] as String?;
+        String? categoryKey;
+        if (providerType == 'merchant' || storedRole == 'merchant') {
           final providerId = row['id'] as String?;
           if (providerId != null) {
             final directory = await dughrySupabase
@@ -2781,15 +2770,21 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                 .select('category_key')
                 .eq('provider_id', providerId)
                 .maybeSingle();
-            resolvedRole = UserRoleType.fromCategoryKey(
-              directory?['category_key'] as String? ?? '',
-            );
+            categoryKey = directory?['category_key'] as String?;
           }
         }
-        if (resolvedRole != null) break;
+        resolvedRole = UserRoleType.fromProviderRecord(
+          providerType: providerType,
+          storedRole: storedRole,
+          categoryKey: categoryKey,
+        );
+        if (resolvedRole != null && resolvedRole != UserRoleType.merchant) break;
       }
       if (!mounted || resolvedRole == null || _roleWasManuallySelected) return;
-      setState(() => _formRole = resolvedRole!);
+      setState(() {
+        _formRole = resolvedRole!;
+        _approvedProviderRole = resolvedRole;
+      });
       widget.onRoleChanged(resolvedRole);
     } catch (error) {
       debugPrint('DUGHRY provider role restore skipped: $error');
@@ -3012,20 +3007,74 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           ),
           const SizedBox(height: 12),
           if (_formRole.isProvider &&
-              dughrySupabase.auth.currentUser != null)
+              dughrySupabase.auth.currentUser != null &&
+              _approvedProviderRole == _formRole) ...[
             const _MerchantOrdersPanel(),
-          if (_formRole.isProvider &&
-              dughrySupabase.auth.currentUser != null)
-            _ProviderCatalogPanel(role: _formRole),
-          if (_formRole == UserRoleType.customer)
+            Card(
+              color: DughryColors.royalNavyCard,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'إدارة نشاطك في دوجري',
+                      style: TextStyle(
+                        color: DughryColors.goldBright,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => setState(() {
+                              _showProfileEditor = !_showProfileEditor;
+                              _showActivityManager = false;
+                            }),
+                            icon: const Icon(Icons.edit_rounded),
+                            label: const Text('تعديل بياناتي'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => setState(() {
+                              _showActivityManager = !_showActivityManager;
+                              _showProfileEditor = false;
+                            }),
+                            icon: const Icon(Icons.storefront_rounded),
+                            label: const Text('إدارة نشاطي'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_showProfileEditor)
+              ProviderProfileManagementPanel(
+                role: _formRole,
+                onChanged: () {
+                  widget.onRefresh();
+                  setState(() {});
+                },
+              ),
+            if (_showActivityManager)
+              _ProviderCatalogPanel(role: _formRole),
+          ]
+          else if (_formRole == UserRoleType.customer)
             CustomerAccountPanel(onChanged: widget.onRefresh)
-          else if (_formRole.isProvider && dughrySupabase.auth.currentUser != null)
-            ProviderProfileManagementPanel(
-              role: _formRole,
-              onChanged: () {
-                widget.onRefresh();
-                setState(() {});
-              },
+          else if (_formRole.isProvider &&
+              dughrySupabase.auth.currentUser != null)
+            const Card(
+              child: ListTile(
+                title: Text('حساب مقدم الخدمة'),
+                subtitle: Text('تظهر أدوات إدارة النشاط بعد اعتماد الطلب من الإدارة.'),
+              ),
             )
           else
             RoleRegistrationForm(
@@ -3318,36 +3367,37 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     if (user == null) { if (mounted) setState(() { _loading = false; _providerId = null; }); return; }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      // Provider records have used both the legacy role "merchant" and
-      // role-specific values. Resolve the actual role from provider_type,
-      // falling back to the authenticated account metadata for legacy rows.
       final applications = await dughrySupabase.from('registration_requests')
           .select('id,role,provider_type')
           .eq('user_id', user.id)
           .eq('status', 'active')
           .order('created_at', ascending: false)
           .limit(100);
-      final metadataRole = user.userMetadata?['provider_role'] as String?;
-      final matchingApplications = (applications as List)
-          .map((row) => Map<String, dynamic>.from(row as Map))
-          .where((row) {
-            final providerType = (row['provider_type'] as String?)?.trim();
-            final storedRole = (row['role'] as String?)?.trim();
-            final effectiveRole = providerType != null && providerType.isNotEmpty
-                ? providerType
-                : (storedRole == 'merchant' && metadataRole != null && metadataRole.isNotEmpty
-                    ? metadataRole
-                    : storedRole);
-            return effectiveRole == widget.role.name;
-          })
-          .toList();
-      if (matchingApplications.isEmpty) {
+      String? providerId;
+      Map<String, dynamic>? directory;
+      for (final raw in applications as List) {
+        final application = Map<String, dynamic>.from(raw as Map);
+        final candidateId = application['id'] as String?;
+        if (candidateId == null) continue;
+        final candidateDirectory = await dughrySupabase.from('provider_directory')
+            .select('category_key')
+            .eq('provider_id', candidateId)
+            .maybeSingle();
+        final resolved = UserRoleType.fromProviderRecord(
+          providerType: application['provider_type'] as String?,
+          storedRole: application['role'] as String?,
+          categoryKey: candidateDirectory?['category_key'] as String?,
+        );
+        if (resolved == widget.role) {
+          providerId = candidateId;
+          directory = candidateDirectory;
+          break;
+        }
+      }
+      if (providerId == null) {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
       }
-      final providerId = matchingApplications.first['id'] as String;
-      final directory = await dughrySupabase.from('provider_directory')
-          .select('category_key').eq('provider_id', providerId).maybeSingle();
       final rows = await dughrySupabase.from('provider_catalog_items')
           .select('id,name,price,unit_label,status,description,image_url')
           .eq('provider_id', providerId).order('created_at', ascending: false);
