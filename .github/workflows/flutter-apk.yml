@@ -37,6 +37,18 @@ jobs:
           flutter create --org com.dughry --project-name dughry --platforms=android .
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
+          mkdir -p android/app
+          cp firebase/google-services.json android/app/google-services.json
+          if [ -f android/settings.gradle.kts ]; then
+            sed -i '/^plugins {/a\\    id("com.google.gms.google-services") version "4.6.0" apply false' android/settings.gradle.kts
+          elif [ -f android/settings.gradle ]; then
+            sed -i '/^plugins {/a\\    id "com.google.gms.google-services" version "4.6.0" apply false' android/settings.gradle
+          fi
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i '/^plugins {/a\\    id("com.google.gms.google-services")' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i '/^plugins {/a\\    id "com.google.gms.google-services"' android/app/build.gradle
+          fi
           if [ -d /tmp/test.bak ]; then rm -rf test; cp -a /tmp/test.bak test; fi
           # Current Android plugins (location, image picker, shared preferences) require compileSdk 36.
           if [ -f android/app/build.gradle.kts ]; then
@@ -95,7 +107,7 @@ jobs:
                   raise SystemExit("Could not register OAuth callback")
           manifest.write_text(content)
           PY
-          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />#' android/app/src/main/AndroidManifest.xml
 
       - name: Install Android SDK 36
         run: |
