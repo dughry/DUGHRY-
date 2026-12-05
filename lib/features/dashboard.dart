@@ -3120,16 +3120,20 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               _approvedProviderRole == _formRole) ...[
             const _MerchantOrdersPanel(),
             Card(
-              color: DughryColors.royalNavyCard,
+              color: _formRole == UserRoleType.transportProvider
+                  ? const Color(0xFFF1E2C8)
+                  : DughryColors.royalNavyCard,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
+                    Text(
                       'إدارة نشاطك في دوجري',
                       style: TextStyle(
-                        color: DughryColors.goldBright,
+                        color: _formRole == UserRoleType.transportProvider
+                            ? const Color(0xFF17344B)
+                            : DughryColors.goldBright,
                         fontWeight: FontWeight.w900,
                         fontSize: 16,
                       ),
@@ -3513,6 +3517,119 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     }
   }
 
+  Future<void> _editTransportPricing() async {
+    Map<String, dynamic>? current;
+    for (final item in _items) {
+      if (item['name'] == 'تسعيرة النقل') {
+        current = item;
+        break;
+      }
+    }
+    final price = TextEditingController(
+      text: (current?['price'] as num?)?.toString() ?? '',
+    );
+    final distance = TextEditingController(
+      text: (current?['description'] as String? ?? '')
+          .replaceFirst('المسافة المتاحة:', '')
+          .replaceFirst('كم', '')
+          .trim(),
+    );
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFFF1E2C8),
+        title: const Text(
+          'سعر المشوار والمسافة',
+          style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w900),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: price,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(color: Color(0xFF202020)),
+              decoration: const InputDecoration(
+                labelText: 'سعر المشوار بالجنيه',
+                filled: true,
+                fillColor: Color(0xFFF1E2C8),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: distance,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(color: Color(0xFF202020)),
+              decoration: const InputDecoration(
+                labelText: 'المسافة المتاحة بالكيلومتر',
+                filled: true,
+                fillColor: Color(0xFFF1E2C8),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'يمكنك تعديل السعر والمسافة بنفسك. باقي بياناتك ومركبتك لا تتغير إلا بعد موافقة الإدارة.',
+              style: TextStyle(color: Color(0xFF5F5548), fontSize: 11),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final parsedPrice = double.tryParse(price.text.trim().replaceAll(',', '.'));
+              final parsedDistance = double.tryParse(distance.text.trim().replaceAll(',', '.'));
+              if (parsedPrice == null || parsedPrice <= 0 ||
+                  parsedDistance == null || parsedDistance <= 0) return;
+              Navigator.pop(dialogContext, true);
+            },
+            child: const Text('حفظ السعر والمسافة'),
+          ),
+        ],
+      ),
+    );
+    if (saved == true && _providerId != null) {
+      try {
+        final parsedPrice = double.parse(price.text.trim().replaceAll(',', '.'));
+        final parsedDistance = double.parse(distance.text.trim().replaceAll(',', '.'));
+        final description = 'المسافة المتاحة: ${parsedDistance.toStringAsFixed(parsedDistance == parsedDistance.roundToDouble() ? 0 : 2)} كم';
+        if (current == null) {
+          await dughrySupabase.from('provider_catalog_items').insert({
+            'provider_id': _providerId,
+            'name': 'تسعيرة النقل',
+            'description': description,
+            'category_key': _categoryKey,
+            'price': parsedPrice,
+            'unit_label': 'لكل مشوار',
+            'status': 'active',
+          });
+        } else {
+          await dughrySupabase.from('provider_catalog_items')
+              .update({'price': parsedPrice, 'description': description})
+              .eq('id', current['id'] as String)
+              .eq('provider_id', _providerId!);
+        }
+        await _refresh();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم حفظ سعر المشوار والمسافة مباشرة دون انتظار موافقة الإدارة.')),
+          );
+        }
+      } catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر حفظ السعر والمسافة: $error')),
+          );
+        }
+      }
+    }
+    price.dispose();
+    distance.dispose();
+  }
+
   Future<void> _addItem() async {
     final name = TextEditingController();
     final price = TextEditingController();
@@ -3679,6 +3796,58 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   Widget build(BuildContext context) {
     if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
     if (_error != null) return Card(child: ListTile(title: const Text('مساحتك الخاصة'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
+    if (widget.role == UserRoleType.transportProvider) {
+      Map<String, dynamic>? pricing;
+      for (final item in _items) {
+        if (item['name'] == 'تسعيرة النقل') {
+          pricing = item;
+          break;
+        }
+      }
+      return Card(
+        color: const Color(0xFFF1E2C8),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'إدارة نشاط النقل',
+                style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w900, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              if (pricing == null)
+                const Text(
+                  'حدد سعر المشوار والمسافة المتاحة حتى تظهر التسعيرة للعملاء.',
+                  style: TextStyle(color: Color(0xFF202020)),
+                )
+              else ...[
+                Text(
+                  'السعر: ${(pricing['price'] as num).toStringAsFixed(2)} جنيه لكل مشوار',
+                  style: const TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  pricing['description'] as String? ?? '',
+                  style: const TextStyle(color: Color(0xFF5F5548)),
+                ),
+              ],
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _editTransportPricing,
+                icon: const Icon(Icons.price_change_rounded),
+                label: Text(pricing == null ? 'تحديد السعر والمسافة' : 'تعديل السعر والمسافة'),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'هذه هي البيانات الوحيدة التي تعدلها مباشرة. تغيير الاسم أو الصورة أو بيانات المركبة والرخص والمعلومات الأساسية يحتاج موافقة الإدارة.',
+                style: TextStyle(color: Color(0xFF5F5548), fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (_providerId == null) {
       return Card(
         color: DughryColors.royalNavyCard,
