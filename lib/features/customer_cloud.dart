@@ -677,11 +677,45 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     }
   }
 
+  ThemeData _customerPanelTheme(BuildContext context) {
+    final base = Theme.of(context);
+    const radius = BorderRadius.all(Radius.circular(12));
+    return base.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
+        primary: DughryColors.goldBright,
+        secondary: DughryColors.goldPrimary,
+        surface: DughryColors.royalNavySurface,
+        onSurface: DughryColors.silverBright,
+        error: DughryColors.crimsonRed,
+      ),
+      textTheme: base.textTheme.apply(
+        bodyColor: DughryColors.silverBright,
+        displayColor: DughryColors.silverBright,
+      ),
+      iconTheme: const IconThemeData(color: DughryColors.goldBright),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: DughryColors.royalNavySurface,
+        labelStyle: const TextStyle(color: DughryColors.silverMuted),
+        floatingLabelStyle: const TextStyle(color: DughryColors.goldBright),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: const BorderSide(color: DughryColors.borderSubtle),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: const BorderSide(color: DughryColors.goldBright, width: 1.5),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = DughryCustomerAuthStore.profile ?? <String, dynamic>{};
     if (DughryCustomerAuthStore.isSignedIn) {
-      return Card(
+      return Theme(data: _customerPanelTheme(context), child: Card(
         color: DughryColors.royalNavyCard,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -886,9 +920,9 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
           ),
         ),
       );
-    }
+    )}
 
-    return Card(
+    return Theme(data: _customerPanelTheme(context), child: Card(
       color: DughryColors.royalNavyCard,
       child: Padding(
         padding: const EdgeInsets.all(15),
@@ -993,5 +1027,5 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
         ),
       ),
     );
-  }
+  })
 }
