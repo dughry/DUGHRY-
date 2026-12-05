@@ -23,31 +23,31 @@ class DughryApp extends StatelessWidget {
       },
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: DughryColors.royalNavyDeep,
-        colorScheme: const ColorScheme.dark(
-          primary: DughryColors.silverPrimary,
-          secondary: DughryColors.silverPrimary,
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: DughryColors.skyBackground,
+        colorScheme: const ColorScheme.light(
+          primary: DughryColors.royalNavyDeep,
+          secondary: DughryColors.goldPrimary,
           error: DughryColors.crimsonRed,
-          surface: DughryColors.royalNavyMid,
-          onPrimary: DughryColors.royalNavyDeep,
-          onSurface: DughryColors.textLight,
+          surface: Colors.white,
+          onPrimary: Colors.white,
+          onSurface: DughryColors.royalNavyDeep,
         ),
         fontFamily: 'Cairo',
         textTheme: const TextTheme(
           headlineMedium: TextStyle(
-            color: DughryColors.textLight,
+            color: DughryColors.royalNavyDeep,
             fontWeight: FontWeight.w800,
           ),
           titleLarge: TextStyle(
-            color: DughryColors.textLight,
+            color: DughryColors.royalNavyDeep,
             fontWeight: FontWeight.w700,
           ),
           bodyLarge: TextStyle(
-            color: DughryColors.textLight,
+            color: DughryColors.royalNavyDeep,
           ),
           bodyMedium: TextStyle(
-            color: DughryColors.textSecondary,
+            color: DughryColors.royalNavyMid,
           ),
         ),
       ),
