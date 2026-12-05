@@ -83,24 +83,6 @@ Future<void> _dughryRestoreSafely(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Push is an optional service; it must never block the core app.
-  try {
-    await Firebase.initializeApp(
-      options: const FirebaseOptions(
-        apiKey: 'AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw',
-        appId: '1:955218941558:android:6cc27a2f9ae71fe78f7157',
-        messagingSenderId: '955218941558',
-        projectId: 'dughry-1c8f9',
-        storageBucket: 'dughry-1c8f9.firebasestorage.app',
-      ),
-    );
-    FirebaseMessaging.onBackgroundMessage(dughryFirebaseBackgroundHandler);
-    dughryFirebaseReady = true;
-  } catch (error, stackTrace) {
-    debugPrint('DUGHRY Firebase initialization skipped: $error');
-    debugPrintStack(stackTrace: stackTrace);
-  }
-
   // Supabase client construction is required by the app; initialization itself
   // is local SDK setup and is deliberately kept separate from remote restores.
   await Supabase.initialize(
@@ -141,14 +123,32 @@ Future<void> main() async {
 
   runApp(const DughryApp());
 
-  // Register push only after the first frame. A notification plugin or device
-  // permission issue must not be able to block or prevent the home screen.
-  if (dughryFirebaseReady) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_dughryRestoreSafely(
-        'Firebase push registration',
-        DughryNotificationStore.initializePush,
-      ));
-    });
+  // Firebase initialization and permission prompts are intentionally kept
+  // outside the critical startup path. The home screen appears first.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_dughryInitializePushAfterFirstFrame());
+  });
+}
+
+Future<void> _dughryInitializePushAfterFirstFrame() async {
+  try {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw',
+        appId: '1:955218941558:android:6cc27a2f9ae71fe78f7157',
+        messagingSenderId: '955218941558',
+        projectId: 'dughry-1c8f9',
+        storageBucket: 'dughry-1c8f9.firebasestorage.app',
+      ),
+    );
+    FirebaseMessaging.onBackgroundMessage(dughryFirebaseBackgroundHandler);
+    dughryFirebaseReady = true;
+    await _dughryRestoreSafely(
+      'Firebase push registration',
+      DughryNotificationStore.initializePush,
+    );
+  } catch (error, stackTrace) {
+    debugPrint('DUGHRY optional push startup skipped: $error');
+    debugPrintStack(stackTrace: stackTrace);
   }
 }
