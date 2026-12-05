@@ -3701,6 +3701,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String? _customersError;
   List<Map<String, dynamic>> _customers = [];
   List<Map<String, dynamic>> _pendingProfileChanges = [];
+  bool _loadingRemoteOrders = false;
+  String? _remoteOrdersError;
 
   @override
   void initState() {
@@ -3751,6 +3753,20 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           _remoteRequestsError = 'تعذر تحميل الطلبات من الخادم. تحقق من صلاحية حساب الإدارة والاتصال.';
         });
       }
+    }
+  }
+
+  Future<void> _refreshAdminOrders() async {
+    if (DughryPortalStore.isAdminPreviewSession || !DughryPortalStore.isAdminAuthenticated) return;
+    if (mounted) setState(() { _loadingRemoteOrders = true; _remoteOrdersError = null; });
+    try {
+      await DughryAppStateStore.refreshRemoteOrders();
+      if (mounted) setState(() { _loadingRemoteOrders = false; _remoteOrdersError = null; });
+    } catch (error) {
+      if (mounted) setState(() {
+        _loadingRemoteOrders = false;
+        _remoteOrdersError = 'تعذر تحديث الطلبات من الخادم: $error';
+      });
     }
   }
 
@@ -4704,6 +4720,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (_selectedAdminSection == 'commission')
                     const _DughryAdminCommissionPanel(),
                   if (_selectedAdminSection == 'orders') ...[
+                  Row(children: [
+                    const Expanded(child: Text('قائمة الطلبات المحفوظة على الخادم', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))),
+                    TextButton.icon(
+                      onPressed: _loadingRemoteOrders ? null : _refreshAdminOrders,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('تحديث الطلبات'),
+                    ),
+                  ]),
+                  if (_loadingRemoteOrders) const LinearProgressIndicator(),
+                  if (_remoteOrdersError != null) Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(_remoteOrdersError!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+                  ),
                   if (orders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
@@ -4991,7 +5020,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() => _selectedAdminSection = section),
+        onTap: () {
+          setState(() => _selectedAdminSection = section);
+          if (section == 'orders') unawaited(_refreshAdminOrders());
+        },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
