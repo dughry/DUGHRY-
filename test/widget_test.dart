@@ -18,7 +18,7 @@ void main() {
     addTearDown(() => dughryAdminSupabase.auth.stopAutoRefresh());
     await tester.pumpWidget(const DughryApp());
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
     expect(find.text('دوجري | عميل'), findsOneWidget);
     expect(find.text('الرئيسية'), findsOneWidget);
