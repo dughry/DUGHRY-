@@ -83,12 +83,24 @@ Future<void> _dughryRestoreSafely(
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Supabase client construction is required by the app; initialization itself
-  // is local SDK setup and is deliberately kept separate from remote restores.
-  await Supabase.initialize(
-    url: dughrySupabaseUrl,
-    publishableKey: dughrySupabasePublishableKey,
-  );
+  // Render a real Flutter screen immediately instead of leaving Android on a
+  // blank launch window while local sessions and caches are restored.
+  runApp(const DughryBootApp());
+
+  // Supabase is required by the app, but a startup exception must be visible
+  // and diagnosable instead of escaping main() and triggering Android's
+  // repeated-crash / clear-app-data prompt.
+  try {
+    await Supabase.initialize(
+      url: dughrySupabaseUrl,
+      publishableKey: dughrySupabasePublishableKey,
+    );
+  } catch (error, stackTrace) {
+    debugPrint('DUGHRY Supabase initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+    runApp(DughryStartupFailureApp(errorType: error.runtimeType.toString()));
+    return;
+  }
 
   await _dughryRestoreSafely('admin session', DughryAdminSessionStore.restore);
   await _dughryRestoreSafely('customer session/profile', DughryCustomerAuthStore.restoreSession);
@@ -128,6 +140,92 @@ Future<void> main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_dughryInitializePushAfterFirstFrame());
   });
+}
+
+class DughryBootApp extends StatelessWidget {
+  const DughryBootApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: DughryColors.royalNavyDeep,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'دوجري',
+                style: TextStyle(
+                  color: DughryColors.silverBright,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 18),
+              const CircularProgressIndicator(color: DughryColors.silverBright),
+              const SizedBox(height: 12),
+              Text(
+                'جارٍ تجهيز التطبيق...',
+                style: TextStyle(color: DughryColors.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class DughryStartupFailureApp extends StatelessWidget {
+  final String errorType;
+
+  const DughryStartupFailureApp({super.key, required this.errorType});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: DughryColors.royalNavyDeep,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.warning_amber_rounded,
+                    color: DughryColors.silverBright, size: 48),
+                const SizedBox(height: 16),
+                const Text(
+                  'تعذر بدء دوجري',
+                  style: TextStyle(
+                    color: DughryColors.silverBright,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'حدث خطأ أثناء تهيئة التطبيق. بياناتك لم يتم مسحها. '
+                  'لن نطلب منك حذف بيانات التطبيق لحل المشكلة.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: DughryColors.textLight),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'رمز التشخيص: $errorType',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: DughryColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> _dughryInitializePushAfterFirstFrame() async {
