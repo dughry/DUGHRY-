@@ -512,6 +512,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
     for (final category in categories) {
       results.add(Card(
         color: DughryColors.royalNavyCard,
+        elevation: 7,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldMuted.withValues(alpha: 0.35))),
         child: ListTile(
           leading: Icon(category.icon, color: DughryColors.goldBright),
           title: Text(category.titleAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
@@ -524,6 +527,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
     for (final product in products) {
       results.add(Card(
         color: DughryColors.royalNavyCard,
+        elevation: 7,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldMuted.withValues(alpha: 0.35))),
         child: ListTile(
           leading: CircleAvatar(backgroundColor: DughryColors.royalNavySurface, child: Icon(product.icon, color: DughryColors.goldBright)),
           title: Text(product.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
@@ -540,6 +546,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
     for (final item in listings) {
       results.add(Card(
         color: DughryColors.royalNavyCard,
+        elevation: 7,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldMuted.withValues(alpha: 0.35))),
         child: ListTile(
           leading: const CircleAvatar(child: Icon(Icons.storefront_rounded)),
           title: Text(item.title, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
@@ -551,6 +560,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
     for (final provider in providers) {
       results.add(Card(
         color: DughryColors.royalNavyCard,
+        elevation: 7,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: DughryColors.goldMuted.withValues(alpha: 0.35))),
         child: ListTile(
           leading: const CircleAvatar(child: Icon(Icons.person_pin_circle_rounded)),
           title: Text(provider.fullName, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
@@ -1075,11 +1087,11 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(widget.provider.primaryDetail,
-                      style: const TextStyle(color: DughryColors.textSecondary)),
+                      style: const TextStyle(color: DughryColors.royalNavyMid)),
                   const SizedBox(height: 4),
                   Text(
                     '${widget.provider.governorateAr} • ${widget.provider.addressOrCenter}',
-                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                    style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 11),
                   ),
                   const SizedBox(height: 12),
                   const Text('المنتجات والخدمات المقدمة',
@@ -1185,7 +1197,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                                 if (product.description.isNotEmpty) ...[
                                   const SizedBox(height: 3),
                                   Text(product.description, maxLines: 2, overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                                      style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 11)),
                                 ],
                                 const SizedBox(height: 5),
                                 Text('${product.price.toStringAsFixed(2)} ج.م ${product.unitLabel}',
@@ -5448,8 +5460,26 @@ class _DughryFloatingCategoryImageState
         },
       ),
     );
-    // Keep every category illustration circular, matching the doctor icon.
-    final framed = ClipOval(child: crop);
+    // Circular ivory bezel, raised shadow and the same gentle bounce for every category.
+    final framed = Container(
+      width: widget.size,
+      height: widget.size,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, DughryColors.beigeSurface, DughryColors.beigeRaised],
+        ),
+        border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.52), width: 1),
+        boxShadow: const [
+          BoxShadow(color: Color(0x33172A42), blurRadius: 11, offset: Offset(0, 5)),
+          BoxShadow(color: Colors.white, blurRadius: 3, offset: Offset(-1, -1)),
+        ],
+      ),
+      child: ClipOval(child: crop),
+    );
 
     return AnimatedBuilder(
       animation: _controller,
