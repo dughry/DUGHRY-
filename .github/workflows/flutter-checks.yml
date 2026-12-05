@@ -5,6 +5,7 @@ on:
     branches:
       - development/**
       - feature/admin-panel-golden-131
+      - transport/**
   pull_request:
     branches:
       - main
