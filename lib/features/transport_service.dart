@@ -92,6 +92,8 @@ class TransportRideOfferRecord {
 }
 
 class DughryTransportStore {
+  static int _safeLimit(int value) => value < 1 ? 1 : (value > 100 ? 100 : value);
+
   static String get _userId {
     final user = dughrySupabase.auth.currentUser;
     if (user == null) throw StateError('سجّل الدخول أولاً لاستخدام المشاوير.');
@@ -185,7 +187,7 @@ class DughryTransportStore {
         .select()
         .eq('passenger_user_id', _userId)
         .order('created_at', ascending: false)
-        .limit(limit.clamp(1, 100));
+        .limit(_safeLimit(limit));
     return (rows as List)
         .map((row) => TransportRideRecord.fromMap(
               Map<String, dynamic>.from(row as Map),
