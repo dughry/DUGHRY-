@@ -66,8 +66,24 @@ Future<void> dughryFirebaseBackgroundHandler(RemoteMessage message) async {
   );
 }
 
+// Each restore is isolated: a stale session, offline endpoint, or damaged
+// local preference must not terminate the whole application before runApp.
+Future<void> _dughryRestoreSafely(
+  String step,
+  Future<void> Function() restore,
+) async {
+  try {
+    await restore().timeout(const Duration(seconds: 8));
+  } catch (error, stackTrace) {
+    debugPrint('DUGHRY startup step [$step] skipped: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Push is an optional service; it must never block the core app.
   try {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
@@ -84,43 +100,48 @@ Future<void> main() async {
     debugPrint('DUGHRY Firebase initialization skipped: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
+
+  // Supabase client construction is required by the app; initialization itself
+  // is local SDK setup and is deliberately kept separate from remote restores.
   await Supabase.initialize(
     url: dughrySupabaseUrl,
     publishableKey: dughrySupabasePublishableKey,
   );
-  await DughryAdminSessionStore.restore();
-  await DughryCustomerAuthStore.restoreSession();
-  await DughryLocationStore.restore();
-  await DughryAppStateStore.restoreCommerceState();
-  await DughryPortalStore.restoreRecords();
+
+  await _dughryRestoreSafely('admin session', DughryAdminSessionStore.restore);
+  await _dughryRestoreSafely('customer session/profile', DughryCustomerAuthStore.restoreSession);
+  await _dughryRestoreSafely('saved location', DughryLocationStore.restore);
+  await _dughryRestoreSafely('cart and local orders', DughryAppStateStore.restoreCommerceState);
+  await _dughryRestoreSafely('registration records', DughryPortalStore.restoreRecords);
+
   if (dughryFirebaseReady) {
-    try {
-      await DughryNotificationStore.initializePush();
-    } catch (error) {
-      debugPrint('DUGHRY push initialization skipped: $error');
-    }
+    await _dughryRestoreSafely('Firebase push registration', DughryNotificationStore.initializePush);
   }
-  await DughryMarketplaceStore.restore();
-  await DughryAppStateStore.restoreCategoryVisibility();
-  await DughryAppStateStore.restoreCategories();
+
+  await _dughryRestoreSafely('marketplace cache and server data', DughryMarketplaceStore.restore);
+  await _dughryRestoreSafely('category visibility', DughryAppStateStore.restoreCategoryVisibility);
+  await _dughryRestoreSafely('saved categories', DughryAppStateStore.restoreCategories);
+
   if (DughryPortalStore.isAdminAuthenticated) {
-    try {
-      await DughryNotificationStore.startRealtime();
-    } catch (_) {
-      // Keep the app available if the in-app inbox is temporarily unreachable.
-    }
+    await _dughryRestoreSafely('admin notification inbox', DughryNotificationStore.startRealtime);
   }
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: DughryColors.royalNavyDeep,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
+
+  try {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+    await SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        systemNavigationBarColor: DughryColors.royalNavyDeep,
+        systemNavigationBarIconBrightness: Brightness.light,
+      ),
+    );
+  } catch (error) {
+    debugPrint('DUGHRY system UI setup skipped: $error');
+  }
+
   runApp(const DughryApp());
 }
