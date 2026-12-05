@@ -139,7 +139,7 @@ using (
   )
   or exists (
     select 1 from public.transport_ride_offers o
-    where o.ride_id = id and o.driver_user_id = (select auth.uid())
+    where o.ride_id = public.transport_rides.id and o.driver_user_id = (select auth.uid())
   )
   or (assigned_driver_provider_id is not null
       and (select private.is_eligible_transport_driver(assigned_driver_provider_id)))
