@@ -3402,6 +3402,7 @@ class _AdminPreviewPanel extends StatefulWidget {
 
 class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String _areaGovId = 'cairo';
+  String _selectedAdminSection = 'home';
   bool _loadingRemoteRequests = true;
   String? _remoteRequestsError;
   final TextEditingController _areaSearchController = TextEditingController();
@@ -4101,6 +4102,42 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     _adminMetric('طلبات العملاء', '${orders.length}', onTap: _loadRemoteRequests),
                   ]),
                   const SizedBox(height: 18),
+                  const SizedBox(height: 14),
+                  _adminSectionTitle('اختر القسم الذي تريد إدارته'),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 9,
+                    crossAxisSpacing: 9,
+                    childAspectRatio: 2.7,
+                    children: [
+                      _adminNavigationTile(Icons.storefront_rounded, 'التجار ومقدمو الخدمة', 'providers'),
+                      _adminNavigationTile(Icons.map_rounded, 'المحافظات', 'governorates'),
+                      _adminNavigationTile(Icons.location_city_rounded, 'المدن والمراكز', 'centers'),
+                      _adminNavigationTile(Icons.people_alt_rounded, 'العملاء', 'customers'),
+                      _adminNavigationTile(Icons.shopping_bag_rounded, 'الطلبات والمشتريات', 'orders'),
+                      _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
+                      _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'orders'),
+                    ],
+                  ),
+                  if (_selectedAdminSection != 'home')
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => setState(() => _selectedAdminSection = 'home'),
+                        icon: const Icon(Icons.grid_view_rounded),
+                        label: const Text('العودة إلى أيقونات الإدارة'),
+                      ),
+                    ),
+                  if (_selectedAdminSection == 'home')
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 22),
+                      child: Text('اختر أيقونة من الأعلى لفتح أدوات القسم فقط.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: DughryColors.textSecondary)),
+                    ),
+                  if (_selectedAdminSection == 'categories') ...[
                   _adminSectionTitle('إدارة الأقسام والخدمات'),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -4140,6 +4177,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ]),
                   )),
                   const SizedBox(height: 18),
+                  ] ,
+                  if (_selectedAdminSection == 'market') ...[
                   _adminSectionTitle('إعلانات سوق دوجري المفتوح'),
                   Text('الإعلانات المعلقة: ${pendingListings.length}',
                     style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
@@ -4258,6 +4297,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   const SizedBox(height: 18),
+                  ] ,
+                  if (_selectedAdminSection == 'customers') ...[
                   _adminSectionTitle('العملاء المسجلون'),
                   Card(
                     color: DughryColors.royalNavyCard,
@@ -4317,6 +4358,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  ] ,
+                  if (_selectedAdminSection == 'orders') ...[
                   _adminSectionTitle('طلبات العملاء ومتابعتها'),
                   Card(
                     color: DughryColors.royalNavyCard,
@@ -4410,6 +4453,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   const SizedBox(height: 18),
+                  ] ,
+                  if (_selectedAdminSection == 'governorates') ...[
                   _adminSectionTitle('إدارة المحافظات — فتح وإغلاق'),
                   ...DughryLocationStore.governorates.map((gov) => SwitchListTile(
                     dense: true,
@@ -4425,6 +4470,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     },
                   )),
                   const SizedBox(height: 10),
+                  ] ,
+                  if (_selectedAdminSection == 'centers') ...[
                   _adminSectionTitle('إدارة المراكز والمدن'),
                   DropdownButtonFormField<String>(
                     value: _areaGovId,
@@ -4478,6 +4525,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     },
                   )),
                   const SizedBox(height: 18),
+                  ] ,
+                  if (_selectedAdminSection == 'providers') ...[
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
                   Text('مقدمو الخدمات: $providersCount • الفنيون: $technicians • الأطباء: $doctors',
                     style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
@@ -4572,6 +4621,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ]),
                     ),
                   )),
+                  ],
                   const SizedBox(height: 22),
                 ],
               ),
@@ -4587,6 +4637,35 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     child: Text(title, style: const TextStyle(
       color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
   );
+
+  Widget _adminNavigationTile(IconData icon, String label, String section) {
+    final selected = _selectedAdminSection == section;
+    return Material(
+      color: DughryColors.royalNavyCard,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() => _selectedAdminSection = section),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? DughryColors.goldBright : DughryColors.borderSubtle,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(children: [
+            Icon(icon, color: DughryColors.goldBright, size: 23),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: DughryColors.textLight,
+                fontSize: 11, fontWeight: FontWeight.w800))),
+          ]),
+        ),
+      ),
+    );
+  }
 
   Widget _adminMetric(String title, String value, {VoidCallback? onTap}) => Expanded(
     child: Material(
