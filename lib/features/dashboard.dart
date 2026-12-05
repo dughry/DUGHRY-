@@ -3520,7 +3520,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   Future<void> _editTransportPricing() async {
     Map<String, dynamic>? current;
     for (final item in _items) {
-      if (item['name'] == 'تسعيرة النقل') {
+      if (item['name'] == 'تسعيرة النقل' || item['name'] == 'خدمة نقل') {
         current = item;
         break;
       }
@@ -3599,16 +3599,20 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
         if (current == null) {
           await dughrySupabase.from('provider_catalog_items').insert({
             'provider_id': _providerId,
-            'name': 'تسعيرة النقل',
+            'name': 'خدمة نقل',
             'description': description,
             'category_key': _categoryKey,
             'price': parsedPrice,
-            'unit_label': 'لكل مشوار',
+            'unit_label': 'لكل مشوار حتى ${parsedDistance.toStringAsFixed(parsedDistance == parsedDistance.roundToDouble() ? 0 : 2)} كم',
             'status': 'active',
           });
         } else {
           await dughrySupabase.from('provider_catalog_items')
-              .update({'price': parsedPrice, 'description': description})
+              .update({
+                'price': parsedPrice,
+                'description': description,
+                'unit_label': 'لكل مشوار حتى ${parsedDistance.toStringAsFixed(parsedDistance == parsedDistance.roundToDouble() ? 0 : 2)} كم',
+              })
               .eq('id', current['id'] as String)
               .eq('provider_id', _providerId!);
         }
