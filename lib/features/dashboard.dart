@@ -4740,8 +4740,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
                   if (_selectedAdminSection == 'commission')
