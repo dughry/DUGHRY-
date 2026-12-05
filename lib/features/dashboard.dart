@@ -21,17 +21,50 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    final metadataRole = dughrySupabase.auth.currentUser
-        ?.userMetadata?['provider_role'] as String?;
-    final restoredProviderRole = UserRoleType.values.where(
-      (role) => role.isProvider && role.name == metadataRole,
-    );
     _activeRole = DughryPortalStore.isAdminAuthenticated
         ? UserRoleType.admin
-        : restoredProviderRole.isNotEmpty
-            ? restoredProviderRole.first
-            : widget.initialRole;
+        : widget.initialRole;
     _loadPublicProviders();
+    _restoreProviderRoleFromServer();
+  }
+
+  Future<void> _restoreProviderRoleFromServer() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null || DughryPortalStore.isAdminAuthenticated) return;
+    try {
+      final applications = await dughrySupabase
+          .from('registration_requests')
+          .select('id,role,provider_type')
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .order('created_at', ascending: false)
+          .limit(20);
+      for (final raw in applications as List) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        String? categoryKey;
+        if (row['provider_type'] == 'merchant' || row['role'] == 'merchant') {
+          final directory = await dughrySupabase
+              .from('provider_directory')
+              .select('category_key')
+              .eq('provider_id', row['id'] as String)
+              .maybeSingle();
+          categoryKey = directory?['category_key'] as String?;
+        }
+        final role = UserRoleType.fromProviderRecord(
+          providerType: row['provider_type'] as String?,
+          storedRole: row['role'] as String?,
+          categoryKey: categoryKey,
+        );
+        if (role != null && role != UserRoleType.merchant) {
+          if (mounted && !DughryPortalStore.isAdminAuthenticated) {
+            setState(() => _activeRole = role);
+          }
+          return;
+        }
+      }
+    } catch (error) {
+      debugPrint('DUGHRY server provider role restore skipped: $error');
+    }
   }
 
   Future<void> _loadPublicProviders() async {
@@ -2735,6 +2768,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   bool _roleWasManuallySelected = false;
   bool _showProfileEditor = false;
   bool _showActivityManager = false;
+  StreamSubscription<AuthState>? _providerAuthSubscription;
 
   @override
   void initState() {
@@ -2743,6 +2777,17 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
         ? widget.activeRole
         : UserRoleType.customer;
     _restoreRegisteredProviderRole();
+    _providerAuthSubscription =
+        dughrySupabase.auth.onAuthStateChange.listen((_) {
+      _roleWasManuallySelected = false;
+      _restoreRegisteredProviderRole();
+    });
+  }
+
+  @override
+  void dispose() {
+    _providerAuthSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _restoreRegisteredProviderRole() async {
