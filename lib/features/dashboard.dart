@@ -2887,7 +2887,10 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           storedRole: storedRole,
           categoryKey: categoryKey,
         );
-        if (resolvedRole != null && resolvedRole != UserRoleType.merchant) break;
+        if (resolvedRole != null && resolvedRole != UserRoleType.merchant) {
+          if (!_roleWasManuallySelected || resolvedRole == _formRole) break;
+          resolvedRole = null;
+        }
       }
       if (!mounted) return;
       // Always retain the approved provider role, even when the user manually
@@ -3081,6 +3084,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                       _roleWasManuallySelected = true;
                       widget.onRoleChanged(r);
                       setState(() => _formRole = r);
+                      unawaited(_restoreRegisteredProviderRole());
                     },
                   );
                 }).toList(),
