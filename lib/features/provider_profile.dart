@@ -185,28 +185,38 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
   }
 
   Widget _imageField(String title, String? url, File? file, VoidCallback onPick) {
+    final isTransport = widget.role == UserRoleType.transportProvider;
+    final surfaceColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
+    final foregroundColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
+    final iconColor = isTransport ? const Color(0xFF17344B) : DughryColors.silverBright;
     ImageProvider? image;
     if (file != null) { image = FileImage(file); } else if (url != null) { image = NetworkImage(url); }
     return Container(
       margin: const EdgeInsets.only(bottom: 10), padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
+      decoration: BoxDecoration(color: surfaceColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
       child: Row(children: [
-        CircleAvatar(radius: 29, backgroundColor: DughryColors.royalNavySurface, backgroundImage: image,
-          child: image == null ? const Icon(Icons.image_outlined, color: DughryColors.silverBright) : null),
+        CircleAvatar(radius: 29, backgroundColor: surfaceColor, backgroundImage: image,
+          child: image == null ? Icon(Icons.image_outlined, color: iconColor) : null),
         const SizedBox(width: 11),
-        Expanded(child: Text(title, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w700))),
+        Expanded(child: Text(title, style: TextStyle(color: foregroundColor, fontWeight: FontWeight.w700))),
         if (_editing) TextButton.icon(onPressed: onPick, icon: const Icon(Icons.photo_library_outlined, size: 17), label: const Text('تغيير')),
       ]),
     );
   }
 
   Widget _field(String label, TextEditingController controller, {TextInputType? keyboardType, int maxLines = 1}) {
+    final isTransport = widget.role == UserRoleType.transportProvider;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
         controller: controller, enabled: _editing, keyboardType: keyboardType, maxLines: maxLines,
-        style: const TextStyle(color: DughryColors.textLight),
-        decoration: InputDecoration(labelText: label, filled: true, fillColor: DughryColors.royalNavyCard),
+        style: TextStyle(color: isTransport ? const Color(0xFF202020) : DughryColors.textLight),
+        decoration: InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard,
+          labelStyle: TextStyle(color: isTransport ? const Color(0xFF17344B) : DughryColors.textSecondary),
+        ),
         validator: (value) => (value == null || value.trim().isEmpty) ? 'هذا الحقل مطلوب' : null,
       ),
     );
@@ -215,30 +225,34 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
   @override
   Widget build(BuildContext context) {
     final user = dughrySupabase.auth.currentUser;
+    final isTransport = widget.role == UserRoleType.transportProvider;
+    final panelColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
+    final panelTextColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
+    final panelHeadingColor = isTransport ? const Color(0xFF17344B) : DughryColors.silverBright;
     if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(22), child: CircularProgressIndicator()));
-    if (_error != null) return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Text(_error!, style: const TextStyle(color: DughryColors.textLight))));
+    if (_error != null) return Card(color: panelColor, child: Padding(padding: const EdgeInsets.all(14), child: Text(_error!, style: TextStyle(color: panelTextColor))));
     if (_application == null) return RoleRegistrationForm(role: widget.role, onSubmitted: widget.onChanged);
     final status = _application!['status'] as String? ?? 'pendingAdmin';
     if (status != 'active') {
-      return Card(color: DughryColors.royalNavyCard, child: Padding(
+      return Card(color: panelColor, child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Icon(Icons.hourglass_top_rounded, color: DughryColors.goldBright, size: 34),
           const SizedBox(height: 8),
           Text(status == 'pendingAdmin' ? 'طلب النشاط بانتظار موافقة الإدارة' : status == 'suspended' ? 'حساب النشاط موقوف مؤقتاً' : 'حالة حساب النشاط: $status',
-            textAlign: TextAlign.center, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
+            textAlign: TextAlign.center, style: TextStyle(color: panelTextColor, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           const Text('سيظهر تعديل البيانات بعد تفعيل الحساب من الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
         ]),
       ));
     }
-    return Card(color: DughryColors.royalNavyCard, child: Padding(
+    return Card(color: panelColor, child: Padding(
       padding: const EdgeInsets.all(14),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           const Icon(Icons.manage_accounts_rounded, color: DughryColors.goldBright),
           const SizedBox(width: 8),
-          const Expanded(child: Text('بيانات النشاط الأساسية', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+          Expanded(child: Text('بيانات النشاط الأساسية', style: TextStyle(color: panelHeadingColor, fontWeight: FontWeight.w900))),
           if (_pendingChange != null) const Chip(label: Text('قيد المراجعة')),
         ]),
         const SizedBox(height: 10),
