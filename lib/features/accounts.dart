@@ -772,7 +772,14 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         String? providerProfilePath;
         if (_profileImage != null) {
           final ext0 = _profileImage!.path.split('.').last.toLowerCase();
-          final ext = RegExp(r'^[a-z0-9]{2,5}
+          final ext = ext0.length >= 2 && ext0.length <= 5 ? ext0 : 'jpg';
+          providerProfilePath = existingUser.id + '/transport-profile-' + DateTime.now().microsecondsSinceEpoch.toString() + '.' + ext;
+          await dughrySupabase.storage.from('provider-profiles').uploadBinary(
+            providerProfilePath!, await _profileImage!.readAsBytes(),
+            fileOptions: FileOptions(contentType: ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg'),
+          );
+        }
+        await DughryPortalStore.addRequest(record.copyWithProfileImage(providerProfilePath));
       }
     } catch (error) {
       if (!mounted) return;
