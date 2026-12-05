@@ -46,6 +46,16 @@ class RegistrationRequestRecord {
     this.acceptedAt,
     this.transportDetails = const {},
   }) : createdAt = createdAt ?? DateTime.now();
+
+  RegistrationRequestRecord copyWithProfileImage(String? path) => RegistrationRequestRecord(
+    id: id, role: role, fullName: fullName, phone: phone,
+    governorateAr: governorateAr, addressOrCenter: addressOrCenter,
+    primaryDetail: primaryDetail, secondaryDetail: secondaryDetail,
+    gracePeriodDays: gracePeriodDays, status: status, createdAt: createdAt,
+    profileImagePath: path ?? profileImagePath, acceptedContract: acceptedContract,
+    contractVersion: contractVersion, acceptedAt: acceptedAt,
+    transportDetails: transportDetails,
+  );
 }
 
 class ProviderDirectoryRecord {
@@ -422,7 +432,7 @@ class DughryPortalStore {
         'grace_period_days': record.gracePeriodDays,
         'status': 'pendingAdmin',
         'created_at': record.createdAt.toUtc().toIso8601String(),
-        'profile_image_path': DughryCustomerAuthStore.profile?['profile_image_path'],
+        'profile_image_path': record.profileImagePath ?? DughryCustomerAuthStore.profile?['profile_image_path'],
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
