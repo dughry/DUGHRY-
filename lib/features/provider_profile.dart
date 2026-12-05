@@ -250,7 +250,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
         _imageField('الصورة الشخصية', _profileImageUrl, _profileImage, () => _pickImage(business: false)),
         _imageField('شعار / صورة النشاط', _businessImageUrl, _businessImage, () => _pickImage(business: true)),
         _field('الاسم الشخصي', _name),
-        _field(widget.role == UserRoleType.merchant ? 'تصنيف النشاط' : 'التخصص / الحرفة', _primary),
+        _field('التخصص / نوع النشاط / الحرفة', _primary),
         _field('رقم الهاتف', _phone, keyboardType: TextInputType.phone),
         TextFormField(
           initialValue: user?.email ?? _application!['email'] as String? ?? '',
@@ -260,7 +260,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
         const SizedBox(height: 10),
         _field('المحافظة', _governorate),
         _field('المركز / المدينة / العنوان التفصيلي', _address, maxLines: 2),
-        _field(widget.role == UserRoleType.merchant ? 'اسم المحل / النشاط' : 'تفاصيل النشاط والخدمات / نطاق العمل', _secondary, maxLines: 3),
+        _field('تفاصيل النشاط والخدمات / نطاق العمل', _secondary, maxLines: 3),
         if (_pendingChange != null) const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text('تم إرسال تعديل سابق. انتظر قرار الإدارة قبل إرسال تعديل جديد.', style: TextStyle(color: DughryColors.goldBright, fontSize: 11)),
