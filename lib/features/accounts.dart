@@ -759,7 +759,385 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           throw StateError('استخدم حسابك الشخصي، وليس حساب الإدارة، لفتح النشاط.');
         }
         await DughryCustomerAuthStore.restoreSession();
-        await DughryPortalStore.addRequest(record);
+        String? providerProfilePath;
+        if (_profileImage != null) {
+          final ext0 = _profileImage!.path.split('.').last.toLowerCase();
+          final ext = RegExp(r'^[a-z0-9]{2,5}
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message = error.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message),
+      ));
+      return;
+    }
+    widget.onSubmitted();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: const Color(0xFFF1E2C8),
+        content: Text(
+          isCustomer
+              ? 'تم إنشاء حسابك وحفظ بياناته على خادم دوجري'
+              : 'تم حفظ طلبك على خادم دوجري بنجاح (${record.status.labelAr})',
+          style: const TextStyle(color: const Color(0xFF202020)),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final govNames = DughryLocationStore.governorates
+        .map((g) => g.nameAr)
+        .toSet()
+        .toList();
+    if (!govNames.contains(_selectedGov) && govNames.isNotEmpty) {
+      _selectedGov = govNames.first;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: const Color(0xFFEAF5FA), borderRadius: BorderRadius.circular(18)),
+      child: Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'تسجيل حساب ${widget.role.labelAr}',
+            style: const TextStyle(
+              color: const Color(0xFF17344B),
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _nameCtrl,
+            decoration: const InputDecoration(
+              labelText: 'الاسم الكامل',
+              filled: true,
+              fillColor: DughryColors.royalNavyCard,
+            ),
+            validator: (v) =>
+                (v == null || v.trim().isEmpty) ? 'يرجى إدخال الاسم' : null,
+          ),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'رقم الهاتف',
+              filled: true,
+              fillColor: DughryColors.royalNavyCard,
+            ),
+            validator: (v) =>
+                (v == null || v.trim().length < 8) ? 'رقم هاتف غير صحيح' : null,
+          ),
+          if (widget.role.isProvider) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: DughryColors.royalNavyCard,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: DughryColors.borderSubtle),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('الحساب الشخصي المرتبط بدوجري',
+                      style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(
+                    dughrySupabase.auth.currentUser?.email ?? 'لم يتم تسجيل الدخول بعد',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: const Color(0xFF5F5548)),
+                  ),
+                  if (dughrySupabase.auth.currentUser == null) ...[
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _googleBusy ? null : _continueWithGoogle,
+                      icon: const Icon(Icons.g_mobiledata_rounded),
+                      label: Text(_googleBusy ? 'جارٍ فتح Google...' : 'المتابعة باستخدام Google'),
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 6),
+                    const Text('سيُضاف النشاط إلى حساب العميل الحالي نفسه، دون إنشاء حساب جديد.',
+                        style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (widget.role != UserRoleType.admin) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: DughryColors.royalNavyCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: DughryColors.borderSubtle),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 29,
+                    backgroundColor: const Color(0xFFEAF5FA),
+                    backgroundImage: _profileImage == null
+                        ? null
+                        : FileImage(_profileImage!),
+                    child: _profileImage == null
+                        ? const Icon(
+                            Icons.person_rounded,
+                            color: DughryColors.silverBright,
+                            size: 28,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'الصورة الشخصية أو شعار النشاط',
+                          style: TextStyle(
+                            color: DughryColors.textLight,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          'اختياري - يمكنك إضافتها أو تخطيها',
+                          style: TextStyle(
+                            color: DughryColors.textSecondary,
+                            fontSize: 10,
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: _pickProfileImage,
+                          icon: const Icon(Icons.photo_library_outlined, size: 17),
+                          label: const Text('اختيار من الاستوديو'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_profileImage != null)
+                    IconButton(
+                      tooltip: 'حذف الصورة',
+                      onPressed: () => setState(() => _profileImage = null),
+                      icon: const Icon(
+                        Icons.delete_outline_rounded,
+                        color: DughryColors.crimsonRed,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            initialValue: _selectedGov,
+            dropdownColor: DughryColors.royalNavyCard,
+            decoration: const InputDecoration(
+              labelText: 'المحافظة',
+              filled: true,
+              fillColor: DughryColors.royalNavyCard,
+            ),
+            items: govNames
+                .map((g) => DropdownMenuItem(value: g, child: Text(g)))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                final selected = DughryLocationStore.governorates.firstWhere(
+                  (gov) => gov.nameAr == val,
+                  orElse: () => DughryLocationStore.governorates.first,
+                );
+                final areas = DughryLocationStore.areasForGovernorate(selected.id);
+                setState(() {
+                  _selectedGov = val;
+                  _selectedCenter = areas.isNotEmpty ? areas.first : '';
+                });
+              }
+            },
+          ),
+          const SizedBox(height: 10),
+          Builder(builder: (context) {
+            final selected = DughryLocationStore.governorates.firstWhere(
+              (gov) => gov.nameAr == _selectedGov,
+              orElse: () => DughryLocationStore.governorates.first,
+            );
+            final areas = DughryLocationStore.areasForGovernorate(selected.id);
+            return DropdownButtonFormField<String>(
+              value: areas.contains(_selectedCenter) ? _selectedCenter : null,
+              dropdownColor: DughryColors.royalNavyCard,
+              decoration: const InputDecoration(
+                labelText: 'اختر المركز أو المدينة',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+              items: areas.map((area) =>
+                DropdownMenuItem(value: area, child: Text(area))).toList(),
+              onChanged: areas.isEmpty ? null : (value) {
+                if (value != null) setState(() => _selectedCenter = value);
+              },
+              validator: (value) =>
+                value == null || value.isEmpty ? 'اختر المركز أو المدينة' : null,
+            );
+          }),
+          const SizedBox(height: 10),
+          TextFormField(
+            controller: _addressCtrl,
+            decoration: const InputDecoration(
+              labelText: 'اسم القرية / العنوان التفصيلي (اختياري)',
+              hintText: 'اكتب اسم القرية أو الشارع ورقم العقار وأقرب علامة مميزة',
+              filled: true,
+              fillColor: DughryColors.royalNavyCard,
+            ),
+          ),
+          if (widget.role.isProvider &&
+              widget.role != UserRoleType.doctor &&
+              widget.role != UserRoleType.technician) ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _activityOrSpecCtrl,
+              decoration: InputDecoration(
+                labelText: widget.role.registrationDetailLabel,
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+            ),
+          ],
+          if (widget.role == UserRoleType.doctor ||
+              widget.role == UserRoleType.technician) ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _activityOrSpecCtrl,
+              decoration: InputDecoration(
+                labelText: widget.role == UserRoleType.doctor
+                    ? 'التخصص الطبي'
+                    : 'الحرفة / مجال الصيانة',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _secondaryCtrl,
+              decoration: InputDecoration(
+                labelText: widget.role == UserRoleType.doctor
+                    ? 'رقم القيد أو بيانات العيادة'
+                    : 'نطاق العمل أو ملاحظات الخبرة',
+                filled: true,
+                fillColor: DughryColors.royalNavyCard,
+              ),
+            ),
+          ],
+          if (widget.role == UserRoleType.transportProvider) ...[
+            TransportRegistrationSection(key: _transportKey),
+          ],
+          if (widget.role == UserRoleType.technician) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Text('سنوات الخبرة: '),
+                Expanded(
+                  child: Slider(
+                    value: _experienceYears.toDouble(),
+                    min: 1,
+                    max: 25,
+                    divisions: 24,
+                    label: '$_experienceYears',
+                    onChanged: (v) =>
+                        setState(() => _experienceYears = v.round()),
+                  ),
+                ),
+                Text('$_experienceYears سنة'),
+              ],
+            ),
+          ],
+          if (widget.role != UserRoleType.customer &&
+              widget.role != UserRoleType.admin) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: DughryColors.royalNavyCard,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFC49A45).withValues(alpha: 0.35)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0',
+                    style: TextStyle(
+                      color: DughryColors.silverBright,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  const Text(
+                    'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.',
+                    style: TextStyle(
+                      color: DughryColors.textSecondary,
+                      fontSize: 11,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  CheckboxListTile(
+                    value: _acceptedContract,
+                    onChanged: (value) => setState(
+                      () => _acceptedContract = value ?? false,
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    activeColor: DughryColors.silverPrimary,
+                    checkColor: const Color(0xFF17344B),
+                    title: const Text(
+                      'قرأت الشروط وأوافق على اتفاقية دوجري',
+                      style: TextStyle(
+                        color: DughryColors.textLight,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: _submitForm,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: DughryColors.silverPrimary,
+              foregroundColor: DughryColors.royalNavyDeep,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+            child: const Text(
+              'إرسال الطلب',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    ));
+  }
+}
+).hasMatch(ext0) ? ext0 : 'jpg';
+          providerProfilePath = '${existingUser.id}/transport-profile-${DateTime.now().microsecondsSinceEpoch}.$ext';
+          await dughrySupabase.storage.from('provider-profiles').uploadBinary(
+            providerProfilePath!, await _profileImage!.readAsBytes(),
+            fileOptions: FileOptions(contentType: ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg'),
+          );
+        }
+        await DughryPortalStore.addRequest(record.copyWithProfileImage(providerProfilePath));
       }
     } catch (error) {
       if (!mounted) return;
