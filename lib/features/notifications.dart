@@ -40,6 +40,41 @@ class DughryNotificationStore {
       ValueNotifier<List<DughryNotificationRecord>>([]);
   static RealtimeChannel? _channel;
   static SupabaseClient? _channelClient;
+  static bool _pushInitialized = false;
+  static StreamSubscription<String>? _tokenRefreshSubscription;
+
+  static Future<void> initializePush() async {
+    if (_pushInitialized) return;
+    final messaging = FirebaseMessaging.instance;
+    await messaging.requestPermission(alert: true, badge: true, sound: true);
+    await messaging.setAutoInitEnabled(true);
+    Future<void> saveToken([String? suppliedToken]) async {
+      final user = dughryActiveAuthSupabase.auth.currentUser;
+      if (user == null) return;
+      final token = suppliedToken ?? await messaging.getToken();
+      if (token == null || token.isEmpty) return;
+      await dughryActiveAuthSupabase.from('fcm_device_tokens').upsert({
+        'user_id': user.id,
+        'fcm_token': token,
+        'platform': 'android',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'fcm_token');
+    }
+    try { await saveToken(); } catch (_) { /* Register after sign-in. */ }
+    _tokenRefreshSubscription = messaging.onTokenRefresh.listen((token) async {
+      try { await saveToken(token); } catch (_) { }
+    });
+    dughrySupabase.auth.onAuthStateChange.listen((_) async {
+      try { await saveToken(); } catch (_) { }
+    });
+    dughryAdminSupabase.auth.onAuthStateChange.listen((_) async {
+      try { await saveToken(); } catch (_) { }
+    });
+    FirebaseMessaging.onMessage.listen((message) {
+      unawaited(refresh());
+    });
+    _pushInitialized = true;
+  }
 
   static int get unreadCount => items.value.where((item) => !item.isRead).length;
 
