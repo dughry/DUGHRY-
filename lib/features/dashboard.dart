@@ -2792,7 +2792,11 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
 
   Future<void> _restoreRegisteredProviderRole() async {
     final user = dughrySupabase.auth.currentUser;
-    if (user == null || DughryPortalStore.isAdminAuthenticated) return;
+    if (user == null || DughryPortalStore.isAdminAuthenticated) {
+      if (mounted) setState(() => _approvedProviderRole = null);
+      return;
+    }
+    if (mounted) setState(() => _approvedProviderRole = null);
     try {
       final rows = await dughrySupabase
           .from('registration_requests')
