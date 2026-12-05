@@ -26,6 +26,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         : widget.initialRole;
     _loadPublicProviders();
     _restoreProviderRoleFromServer();
+    if (DughryCustomerAuthStore.isSignedIn) {
+      unawaited(_refreshCustomerOrdersForBadge());
+    }
   }
 
   Future<void> _restoreProviderRoleFromServer() async {
@@ -64,6 +67,16 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       }
     } catch (error) {
       debugPrint('DUGHRY server provider role restore skipped: $error');
+    }
+  }
+
+  Future<void> _refreshCustomerOrdersForBadge() async {
+    if (!DughryCustomerAuthStore.isSignedIn) return;
+    try {
+      await DughryAppStateStore.refreshCustomerOrders();
+      if (mounted) setState(() {});
+    } catch (error) {
+      debugPrint('DUGHRY customer order badge refresh skipped: $error');
     }
   }
 
@@ -260,7 +273,12 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         return _AccountAndAdminTabView(
           activeRole: _activeRole,
           onRoleChanged: (newRole) => setState(() => _activeRole = newRole),
-          onRefresh: () => setState(() {}),
+          onRefresh: () {
+            setState(() {});
+            if (DughryCustomerAuthStore.isSignedIn) {
+              unawaited(_refreshCustomerOrdersForBadge());
+            }
+          },
         );
     }
   }
@@ -270,6 +288,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     IconData icon,
     String label, {
     bool showCartBadge = false,
+    bool showOrdersBadge = false,
   }) {
     final selected = _bottomNavIndex == index;
     final iconColor = selected ? DughryColors.goldBright : DughryColors.silverMuted;
@@ -278,6 +297,15 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       iconWidget = Badge(
         isLabelVisible: DughryAppStateStore.totalCartCount > 0,
         label: Text('${DughryAppStateStore.totalCartCount}'),
+        child: iconWidget,
+      );
+    } else if (showOrdersBadge) {
+      final pendingOrders = DughryAppStateStore.pendingCustomerOrderCount;
+      iconWidget = Badge(
+        isLabelVisible: pendingOrders > 0,
+        label: Text('$pendingOrders'),
+        backgroundColor: DughryColors.goldBright,
+        textColor: DughryColors.royalNavyDeep,
         child: iconWidget,
       );
     }
@@ -292,6 +320,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             onTap: () {
               FocusManager.instance.primaryFocus?.unfocus();
               setState(() => _bottomNavIndex = index);
+              if (index == 3 && DughryCustomerAuthStore.isSignedIn) {
+                unawaited(_refreshCustomerOrdersForBadge());
+              }
             },
             child: SizedBox(
               height: 66,
@@ -413,7 +444,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               _buildBottomNavItem(0, Icons.home_rounded, 'الرئيسية'),
               _buildBottomNavItem(1, Icons.grid_view_rounded, 'الأقسام'),
               _buildBottomNavItem(2, Icons.shopping_bag_rounded, 'السلة', showCartBadge: true),
-              _buildBottomNavItem(3, Icons.receipt_long_rounded, 'طلباتي'),
+              _buildBottomNavItem(3, Icons.receipt_long_rounded, 'طلباتي', showOrdersBadge: true),
               _buildBottomNavItem(4, Icons.person_outline_rounded, 'حسابي'),
             ],
           ),
