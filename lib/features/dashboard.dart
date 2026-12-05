@@ -4361,22 +4361,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ] ,
                   if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance') ...[
                   _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : 'طلبات العملاء ومتابعتها'),
-                  if (_selectedAdminSection == 'finance') Card(
-                    color: DughryColors.royalNavyCard,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('عمولة دوجري المحصلة: ${confirmedCommission.toStringAsFixed(2)} ج.م',
-                          style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
-                        const SizedBox(height: 4),
-                        Text('عمولة متوقعة على الطلبات المعتمدة غير المدفوعة: ${pendingCommission.toStringAsFixed(2)} ج.م',
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-                        const SizedBox(height: 4),
-                        const Text('لا تُحسب العمولة المحصلة إلا بعد تسجيل التسليم وتأكيد الدفع.',
-                          style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
-                      ]),
-                    ),
-                  ),
+                  if (_selectedAdminSection == 'finance')
+                    const _DughryAdminFinancePanel(),
                   if (_selectedAdminSection == 'orders') ...[
                   if (orders.isEmpty)
                     const Padding(
