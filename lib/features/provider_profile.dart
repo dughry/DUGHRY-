@@ -237,12 +237,12 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       return Card(color: panelColor, child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Icon(Icons.hourglass_top_rounded, color: DughryColors.goldBright, size: 34),
+          Icon(Icons.hourglass_top_rounded, color: isTransport ? const Color(0xFF17344B) : DughryColors.goldBright, size: 34),
           const SizedBox(height: 8),
           Text(status == 'pendingAdmin' ? 'طلب النشاط بانتظار موافقة الإدارة' : status == 'suspended' ? 'حساب النشاط موقوف مؤقتاً' : 'حالة حساب النشاط: $status',
             textAlign: TextAlign.center, style: TextStyle(color: panelTextColor, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          const Text('سيظهر تعديل البيانات بعد تفعيل الحساب من الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          Text('سيظهر تعديل البيانات بعد تفعيل الحساب من الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: isTransport ? const Color(0xFF5F5548) : DughryColors.textSecondary, fontSize: 11)),
         ]),
       ));
     }
@@ -250,7 +250,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       padding: const EdgeInsets.all(14),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Icon(Icons.manage_accounts_rounded, color: DughryColors.goldBright),
+          Icon(Icons.manage_accounts_rounded, color: isTransport ? const Color(0xFF17344B) : DughryColors.goldBright),
           const SizedBox(width: 8),
           Expanded(child: Text('بيانات النشاط الأساسية', style: TextStyle(color: panelHeadingColor, fontWeight: FontWeight.w900))),
           if (_pendingChange != null) const Chip(label: Text('قيد المراجعة')),
@@ -269,7 +269,13 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
         TextFormField(
           initialValue: user?.email ?? _application!['email'] as String? ?? '',
           enabled: false, textDirection: TextDirection.ltr,
-          decoration: const InputDecoration(labelText: 'البريد الإلكتروني المرتبط بالحساب', filled: true, fillColor: DughryColors.royalNavyCard),
+          decoration: InputDecoration(
+            labelText: 'البريد الإلكتروني المرتبط بالحساب',
+            filled: true,
+            fillColor: panelColor,
+            labelStyle: TextStyle(color: panelHeadingColor),
+          ),
+          style: TextStyle(color: panelTextColor),
         ),
         const SizedBox(height: 10),
         _field('المحافظة', _governorate),
