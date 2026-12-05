@@ -21,9 +21,16 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    final metadataRole = dughrySupabase.auth.currentUser
+        ?.userMetadata?['provider_role'] as String?;
+    final restoredProviderRole = UserRoleType.values.where(
+      (role) => role.isProvider && role.name == metadataRole,
+    );
     _activeRole = DughryPortalStore.isAdminAuthenticated
         ? UserRoleType.admin
-        : widget.initialRole;
+        : restoredProviderRole.isNotEmpty
+            ? restoredProviderRole.first
+            : widget.initialRole;
     _loadPublicProviders();
   }
 
@@ -2724,6 +2731,7 @@ class _AccountAndAdminTabView extends StatefulWidget {
 
 class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
   UserRoleType _formRole = UserRoleType.customer;
+  bool _roleWasManuallySelected = false;
 
   @override
   void initState() {
@@ -2731,6 +2739,61 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     _formRole = UserRoleType.registrationOptions.contains(widget.activeRole)
         ? widget.activeRole
         : UserRoleType.customer;
+    _restoreRegisteredProviderRole();
+  }
+
+  Future<void> _restoreRegisteredProviderRole() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null || DughryPortalStore.isAdminAuthenticated) return;
+    try {
+      final rows = await dughrySupabase
+          .from('registration_requests')
+          .select('id,role,provider_type')
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false)
+          .limit(20);
+      final metadataRole = user.userMetadata?['provider_role'] as String?;
+      UserRoleType? resolvedRole;
+      for (final raw in rows as List) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        final providerType = (row['provider_type'] as String?)?.trim();
+        final storedRole = (row['role'] as String?)?.trim();
+        final candidates = <String?>[
+          providerType,
+          if (storedRole == 'merchant') metadataRole,
+          storedRole,
+        ];
+        for (final candidate in candidates) {
+          if (candidate == null || candidate.isEmpty) continue;
+          for (final role in UserRoleType.registrationOptions) {
+            if (role.name == candidate) {
+              resolvedRole = role;
+              break;
+            }
+          }
+          if (resolvedRole != null) break;
+        }
+        if (resolvedRole == null && storedRole == 'merchant') {
+          final providerId = row['id'] as String?;
+          if (providerId != null) {
+            final directory = await dughrySupabase
+                .from('provider_directory')
+                .select('category_key')
+                .eq('provider_id', providerId)
+                .maybeSingle();
+            resolvedRole = UserRoleType.fromCategoryKey(
+              directory?['category_key'] as String? ?? '',
+            );
+          }
+        }
+        if (resolvedRole != null) break;
+      }
+      if (!mounted || resolvedRole == null || _roleWasManuallySelected) return;
+      setState(() => _formRole = resolvedRole!);
+      widget.onRoleChanged(resolvedRole);
+    } catch (error) {
+      debugPrint('DUGHRY provider role restore skipped: $error');
+    }
   }
 
   @override
@@ -2902,6 +2965,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                     label: Text(r.labelAr),
                     selected: selected,
                     onSelected: (_) {
+                      _roleWasManuallySelected = true;
                       widget.onRoleChanged(r);
                       setState(() => _formRole = r);
                     },
@@ -2939,7 +3003,11 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                 .map((r) => DropdownMenuItem(value: r, child: Text(r.labelAr)))
                 .toList(),
             onChanged: (val) {
-              if (val != null) setState(() => _formRole = val);
+              if (val != null) {
+                _roleWasManuallySelected = true;
+                widget.onRoleChanged(val);
+                setState(() => _formRole = val);
+              }
             },
           ),
           const SizedBox(height: 12),
