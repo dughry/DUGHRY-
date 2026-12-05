@@ -1,0 +1,20 @@
+{
+  "project_info": {
+    "project_number": "955218941558",
+    "project_id": "dughry-1c8f9",
+    "storage_bucket": "dughry-1c8f9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:955218941558:android:6cc27a2f9ae71fe78f7157",
+        "android_client_info": {
+          "package_name": "com.dughry.dughry.preview"
+        }
+      },
+      "api_key": [{"current_key": "AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+    }
+  ],
+  "configuration_version": "1"
+}
