@@ -3245,18 +3245,6 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   @override
   void initState() { super.initState(); _refresh(); }
 
-  @override
-  void didUpdateWidget(covariant _ProviderCatalogPanel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.role != widget.role) {
-      _providerId = null;
-      _items = [];
-      _loading = true;
-      _error = null;
-      _refresh();
-    }
-  }
-
   Future<void> _refresh() async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null) { if (mounted) setState(() { _loading = false; _providerId = null; }); return; }
@@ -3289,7 +3277,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
       }
-      final providerId = request['id'] as String;
+      final providerId = matchingApplications.first['id'] as String;
       final directory = await dughrySupabase.from('provider_directory')
           .select('category_key').eq('provider_id', providerId).maybeSingle();
       final rows = await dughrySupabase.from('provider_catalog_items')
