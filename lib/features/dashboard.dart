@@ -2889,12 +2889,21 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
         );
         if (resolvedRole != null && resolvedRole != UserRoleType.merchant) break;
       }
-      if (!mounted || resolvedRole == null || _roleWasManuallySelected) return;
+      if (!mounted) return;
+      // Always retain the approved provider role, even when the user manually
+      // selects a role tab. Otherwise the provider action buttons disappear.
+      final approvedForSelection = _roleWasManuallySelected
+          ? (resolvedRole == _formRole ? resolvedRole : null)
+          : resolvedRole;
+      if (approvedForSelection == null) {
+        setState(() => _approvedProviderRole = null);
+        return;
+      }
       setState(() {
-        _formRole = resolvedRole!;
-        _approvedProviderRole = resolvedRole;
+        _approvedProviderRole = approvedForSelection;
+        if (!_roleWasManuallySelected) _formRole = approvedForSelection;
       });
-      widget.onRoleChanged(resolvedRole);
+      if (!_roleWasManuallySelected) widget.onRoleChanged(approvedForSelection);
     } catch (error) {
       debugPrint('DUGHRY provider role restore skipped: $error');
     }
@@ -3111,6 +3120,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                 _roleWasManuallySelected = true;
                 widget.onRoleChanged(val);
                 setState(() => _formRole = val);
+                unawaited(_restoreRegisteredProviderRole());
               }
             },
           ),
