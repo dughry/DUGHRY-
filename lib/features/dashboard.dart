@@ -3177,14 +3177,6 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           ]
           else if (_formRole == UserRoleType.customer)
             CustomerAccountPanel(onChanged: widget.onRefresh)
-          else if (_formRole.isProvider &&
-              dughrySupabase.auth.currentUser != null)
-            const Card(
-              child: ListTile(
-                title: Text('حساب مقدم الخدمة'),
-                subtitle: Text('تظهر أدوات إدارة النشاط بعد اعتماد الطلب من الإدارة.'),
-              ),
-            )
           else
             RoleRegistrationForm(
               role: _formRole,
