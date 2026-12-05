@@ -36,6 +36,9 @@ part 'features/provider_profile.dart';
 const String dughrySupabaseUrl = 'https://spgeybmfbxoswauxlboa.supabase.co';
 const String dughrySupabasePublishableKey = 'sb_publishable_JBVAV8tbezkqc29KwU-RMw_JiQfrZzT';
 
+// Firebase push is optional: a Firebase configuration issue must never prevent app startup.
+bool dughryFirebaseReady = false;
+
 final SupabaseClient dughrySupabase = Supabase.instance.client;
 
 // جلسة الإدارة مستقلة عن جلسة العميل/مقدم الخدمة.
@@ -65,16 +68,22 @@ Future<void> dughryFirebaseBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: const FirebaseOptions(
-      apiKey: 'AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw',
-      appId: '1:955218941558:android:6cc27a2f9ae71fe78f7157',
-      messagingSenderId: '955218941558',
-      projectId: 'dughry-1c8f9',
-      storageBucket: 'dughry-1c8f9.firebasestorage.app',
-    ),
-  );
-  FirebaseMessaging.onBackgroundMessage(dughryFirebaseBackgroundHandler);
+  try {
+    await Firebase.initializeApp(
+      options: const FirebaseOptions(
+        apiKey: 'AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw',
+        appId: '1:955218941558:android:6cc27a2f9ae71fe78f7157',
+        messagingSenderId: '955218941558',
+        projectId: 'dughry-1c8f9',
+        storageBucket: 'dughry-1c8f9.firebasestorage.app',
+      ),
+    );
+    FirebaseMessaging.onBackgroundMessage(dughryFirebaseBackgroundHandler);
+    dughryFirebaseReady = true;
+  } catch (error, stackTrace) {
+    debugPrint('DUGHRY Firebase initialization skipped: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
   await Supabase.initialize(
     url: dughrySupabaseUrl,
     publishableKey: dughrySupabasePublishableKey,
@@ -84,7 +93,13 @@ Future<void> main() async {
   await DughryLocationStore.restore();
   await DughryAppStateStore.restoreCommerceState();
   await DughryPortalStore.restoreRecords();
-  try { await DughryNotificationStore.initializePush(); } catch (_) { /* Push is optional; keep app startup available. */ }
+  if (dughryFirebaseReady) {
+    try {
+      await DughryNotificationStore.initializePush();
+    } catch (error) {
+      debugPrint('DUGHRY push initialization skipped: $error');
+    }
+  }
   await DughryMarketplaceStore.restore();
   await DughryAppStateStore.restoreCategoryVisibility();
   await DughryAppStateStore.restoreCategories();
