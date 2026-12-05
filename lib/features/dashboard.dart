@@ -4315,49 +4315,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     }
   }
 
-  Future<void> _editOrderCommission(DughryOrderRecord order) async {
-    final controller = TextEditingController(
-      text: order.commissionRate.toStringAsFixed(2),
-    );
-    final rate = await showDialog<double>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
-        title: const Text('نسبة دوجري على الطلب',
-          style: TextStyle(color: DughryColors.silverBright)),
-        content: TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'النسبة المئوية',
-            suffixText: '%',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = double.tryParse(controller.text.trim());
-              if (value != null && value >= 0 && value <= 100) {
-                Navigator.pop(dialogContext, value);
-              }
-            },
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (rate == null) return;
-    final amount = order.totalAmount * rate / 100;
-    await _saveOrderChanges(order.orderId, {
-      'commission_rate': rate,
-      'commission_amount': amount,
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -4807,9 +4764,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               'status_text': 'تم التسليم',
                             }),
                             child: const Text('تم التسليم')),
-                          TextButton(
-                            onPressed: () => _editOrderCommission(order),
-                            child: const Text('تحديد نسبة دوجري')),
                           TextButton.icon(
                             onPressed: () => _deleteOrder(order),
                             icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed),
