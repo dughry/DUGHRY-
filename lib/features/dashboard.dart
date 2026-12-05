@@ -4118,7 +4118,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       _adminNavigationTile(Icons.people_alt_rounded, 'العملاء', 'customers'),
                       _adminNavigationTile(Icons.shopping_bag_rounded, 'الطلبات والمشتريات', 'orders'),
                       _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
-                      _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'orders'),
+                      _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
                     ],
                   ),
                   if (_selectedAdminSection != 'home')
@@ -4137,7 +4137,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: DughryColors.textSecondary)),
                     ),
-                  if (_selectedAdminSection == 'categories') ...[
+                  if (_selectedAdminSection == 'market') ...[
                   _adminSectionTitle('إدارة الأقسام والخدمات'),
                   Align(
                     alignment: Alignment.centerLeft,
@@ -4359,8 +4359,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders') ...[
-                  _adminSectionTitle('طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : 'طلبات العملاء ومتابعتها'),
                   Card(
                     color: DughryColors.royalNavyCard,
                     child: Padding(
