@@ -3013,7 +3013,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         if (mounted) setState(() { _providerId = null; _orders = []; _loading = false; });
         return;
       }
-      final providerId = request['id'] as String;
+      final providerId = matchingApplications.first['id'] as String;
       final rows = await dughrySupabase
           .from('customer_orders')
           .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
@@ -3245,20 +3245,47 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   @override
   void initState() { super.initState(); _refresh(); }
 
+  @override
+  void didUpdateWidget(covariant _ProviderCatalogPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.role != widget.role) {
+      _providerId = null;
+      _items = [];
+      _loading = true;
+      _error = null;
+      _refresh();
+    }
+  }
+
   Future<void> _refresh() async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null) { if (mounted) setState(() { _loading = false; _providerId = null; }); return; }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final request = await dughrySupabase.from('registration_requests')
-          .select('id')
+      // Provider records have used both the legacy role "merchant" and
+      // role-specific values. Resolve the actual role from provider_type,
+      // falling back to the authenticated account metadata for legacy rows.
+      final applications = await dughrySupabase.from('registration_requests')
+          .select('id,role,provider_type')
           .eq('user_id', user.id)
-          .eq('role', 'merchant')
-          .eq('provider_type', widget.role.name)
           .eq('status', 'active')
-          .limit(1)
-          .maybeSingle();
-      if (request == null) {
+          .order('created_at', ascending: false)
+          .limit(100);
+      final metadataRole = user.userMetadata?['provider_role'] as String?;
+      final matchingApplications = (applications as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .where((row) {
+            final providerType = (row['provider_type'] as String?)?.trim();
+            final storedRole = (row['role'] as String?)?.trim();
+            final effectiveRole = providerType != null && providerType.isNotEmpty
+                ? providerType
+                : (storedRole == 'merchant' && metadataRole != null && metadataRole.isNotEmpty
+                    ? metadataRole
+                    : storedRole);
+            return effectiveRole == widget.role.name;
+          })
+          .toList();
+      if (matchingApplications.isEmpty) {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
       }

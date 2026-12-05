@@ -82,9 +82,13 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
           .where((row) {
             final providerType = (row['provider_type'] as String?)?.trim();
             final storedRole = (row['role'] as String?)?.trim();
-            return (providerType != null && providerType.isNotEmpty
-                    ? providerType
-                    : storedRole) == widget.role.name;
+            final metadataRole = user.userMetadata?['provider_role'] as String?;
+            final effectiveRole = providerType != null && providerType.isNotEmpty
+                ? providerType
+                : (storedRole == 'merchant' && metadataRole != null && metadataRole.isNotEmpty
+                    ? metadataRole
+                    : storedRole);
+            return effectiveRole == widget.role.name;
           })
           .toList();
       if (matches.isEmpty) { if (mounted) setState(() => _loading = false); return; }
