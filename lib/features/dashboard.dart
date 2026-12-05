@@ -3245,23 +3245,52 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   @override
   void initState() { super.initState(); _refresh(); }
 
+  @override
+  void didUpdateWidget(covariant _ProviderCatalogPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.role != widget.role) {
+      _providerId = null;
+      _categoryKey = '';
+      _items = [];
+      _loading = true;
+      _error = null;
+      _refresh();
+    }
+  }
+
   Future<void> _refresh() async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null) { if (mounted) setState(() { _loading = false; _providerId = null; }); return; }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final request = await dughrySupabase.from('registration_requests')
-          .select('id')
+      // Resolve the provider role from the actual registration row. Newer
+      // accounts store role='merchant' plus provider_type; older/doctor/
+      // technician records may store their role directly and leave provider_type null.
+      final rawRequests = await dughrySupabase.from('registration_requests')
+          .select('id,role,provider_type,status,created_at')
           .eq('user_id', user.id)
-          .eq('role', 'merchant')
-          .eq('provider_type', widget.role.name)
           .eq('status', 'active')
-          .limit(1)
-          .maybeSingle();
-      if (request == null) {
+          .order('created_at', ascending: false)
+          .limit(30);
+      final metadataRole = user.userMetadata?['provider_role'] as String?;
+      final matches = (rawRequests as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .where((row) {
+            final providerType = (row['provider_type'] as String?)?.trim();
+            final storedRole = (row['role'] as String?)?.trim();
+            final effectiveRole = providerType != null && providerType.isNotEmpty
+                ? providerType
+                : (storedRole == 'merchant' && metadataRole != null && metadataRole.isNotEmpty
+                    ? metadataRole
+                    : storedRole);
+            return effectiveRole == widget.role.name;
+          })
+          .toList();
+      if (matches.isEmpty) {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
       }
+      final request = matches.first;
       final providerId = request['id'] as String;
       final directory = await dughrySupabase.from('provider_directory')
           .select('category_key').eq('provider_id', providerId).maybeSingle();
@@ -3461,10 +3490,17 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     }
     return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text('إدارة المنتجات والخدمات — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
-        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
-        IconButton(onPressed: _addItem, icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright), tooltip: 'إضافة صنف'),
+        Expanded(child: Text('إضافة المنتجات وإدارتها — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded), tooltip: 'تحديث القائمة'),
       ]),
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: _addItem,
+          icon: const Icon(Icons.add_circle_outline_rounded),
+          label: Text('إضافة ${widget.role.catalogItemLabel} جديد'),
+        ),
+      ),
       if (_items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول ${widget.role.catalogItemLabel} وسعره حتى يظهر للعملاء في القسم.', style: const TextStyle(color: DughryColors.textSecondary)))
       else ..._items.map((item) => ListTile(
         contentPadding: EdgeInsets.zero,
