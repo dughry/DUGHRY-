@@ -187,7 +187,7 @@ jobs:
             adb shell am force-stop "$PACKAGE"
             adb shell monkey -p "$PACKAGE" 1
             sleep 25
-            APP_PID="$(adb shell pidof "$PACKAGE" | tr -d '\\r')"
+            APP_PID="$(adb shell pidof "$PACKAGE" | tr -d '\r')"
             if [ -z "$APP_PID" ]; then
               echo "DUGHRY process exited during startup. Recent Android crash log:"
               adb logcat -d -t 4000 | grep -E -i "FATAL EXCEPTION|AndroidRuntime|Fatal signal|DUGHRY|flutter" | tail -n 250 || true
