@@ -45,6 +45,38 @@ void main() {
     expect(provider.addressOrCenter, 'مدينة نصر');
   });
 
+  test('provider roles resolve from authenticated application and legacy category data', () {
+    expect(
+      UserRoleType.fromProviderRecord(
+        providerType: 'merchant',
+        storedRole: 'merchant',
+        categoryKey: 'restaurants',
+      ),
+      UserRoleType.restaurantOwner,
+    );
+    expect(
+      UserRoleType.fromProviderRecord(
+        providerType: 'doctor',
+        storedRole: 'merchant',
+      ),
+      UserRoleType.doctor,
+    );
+    expect(
+      UserRoleType.fromProviderRecord(
+        providerType: 'technician',
+        storedRole: 'merchant',
+      ),
+      UserRoleType.technician,
+    );
+    expect(
+      UserRoleType.fromProviderRecord(
+        providerType: 'merchant',
+        storedRole: 'merchant',
+      ),
+      UserRoleType.merchant,
+    );
+  });
+
   test('all ten provider account types map to a customer-facing category and catalog label', () {
     expect(UserRoleType.registrationOptions, hasLength(10));
     for (final role in UserRoleType.registrationOptions) {
