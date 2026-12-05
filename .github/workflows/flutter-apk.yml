@@ -35,6 +35,29 @@ jobs:
           if [ -d test ]; then cp -a test /tmp/test.bak; fi
           rm -rf android ios web linux macos windows
           flutter create --org com.dughry --project-name dughry --platforms=android .
+          # Gradle 9.5 resolves its Kotlin DSL build dependencies through pluginManagement.
+          # Ensure Maven Central is included so Kotlin stdlib/plugin artifacts are resolvable.
+          python3 - <<'PY'
+          from pathlib import Path
+          settings = Path("android/settings.gradle.kts")
+          if not settings.exists():
+              settings = Path("android/settings.gradle")
+          if not settings.exists():
+              raise SystemExit("Flutter did not generate an Android Gradle settings file")
+          content = settings.read_text()
+          start = content.find("pluginManagement")
+          repo_start = content.find("repositories {", start)
+          if start < 0 or repo_start < 0:
+              raise SystemExit("Could not locate pluginManagement repositories")
+          repo_end = content.find("}", repo_start)
+          if repo_end < 0:
+              raise SystemExit("Could not locate end of pluginManagement repositories")
+          repositories = content[repo_start:repo_end]
+          if "mavenCentral()" not in repositories:
+              insert_at = repo_start + len("repositories {")
+              content = content[:insert_at] + "\\n        mavenCentral()" + content[insert_at:]
+          settings.write_text(content)
+          PY
           cp /tmp/pubspec.yaml.bak pubspec.yaml
           cp /tmp/main.dart.bak lib/main.dart
           if [ -d /tmp/test.bak ]; then rm -rf test; cp -a /tmp/test.bak test; fi
