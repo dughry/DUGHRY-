@@ -114,10 +114,6 @@ Future<void> main() async {
   await _dughryRestoreSafely('cart and local orders', DughryAppStateStore.restoreCommerceState);
   await _dughryRestoreSafely('registration records', DughryPortalStore.restoreRecords);
 
-  if (dughryFirebaseReady) {
-    await _dughryRestoreSafely('Firebase push registration', DughryNotificationStore.initializePush);
-  }
-
   await _dughryRestoreSafely('marketplace cache and server data', DughryMarketplaceStore.restore);
   await _dughryRestoreSafely('category visibility', DughryAppStateStore.restoreCategoryVisibility);
   await _dughryRestoreSafely('saved categories', DughryAppStateStore.restoreCategories);
@@ -144,4 +140,15 @@ Future<void> main() async {
   }
 
   runApp(const DughryApp());
+
+  // Register push only after the first frame. A notification plugin or device
+  // permission issue must not be able to block or prevent the home screen.
+  if (dughryFirebaseReady) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_dughryRestoreSafely(
+        'Firebase push registration',
+        DughryNotificationStore.initializePush,
+      ));
+    });
+  }
 }
