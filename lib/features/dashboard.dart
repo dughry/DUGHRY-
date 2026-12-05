@@ -1920,16 +1920,16 @@ class _CategoriesTabView extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                       colors: [
-                        Color.lerp(cat.accentColor, const Color(0xFF496B8D), 0.72)!,
-                        const Color(0xFF1A3857),
-                        const Color(0xFF0B1B2D),
+                        Colors.white,
+                        DughryColors.beigeSurface,
+                        DughryColors.beigeRaised,
                       ],
                     ),
                     borderRadius: BorderRadius.circular(23),
                     border: Border.all(
                       color: isSelected
-                          ? DughryColors.silverBright
-                          : cat.accentColor.withValues(alpha: 0.68),
+                          ? DughryColors.goldPrimary
+                          : DughryColors.goldMuted.withValues(alpha: 0.48),
                       width: isSelected ? 1.8 : 1.1,
                     ),
                     boxShadow: [
@@ -1989,7 +1989,7 @@ class _CategoriesTabView extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                           fontSize: 13,
                           shadows: [
-                            Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(0, 2)),
+                            Shadow(color: Colors.white70, blurRadius: 2, offset: Offset(0, -1)),
                           ],
                         ),
                       ),
@@ -2007,7 +2007,7 @@ class _CategoriesTabView extends StatelessWidget {
                       if (isSelected) ...[
                         const SizedBox(height: 5),
                         const Icon(Icons.check_circle_rounded,
-                            color: DughryColors.silverBright, size: 16),
+                            color: DughryColors.goldMuted, size: 16),
                       ],
                     ],
                   ),
@@ -2024,7 +2024,7 @@ class _CategoriesTabView extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white24),
                   ),
-                  child: Icon(cat.icon, size: 14, color: DughryColors.silverBright),
+                  child: Icon(cat.icon, size: 14, color: DughryColors.royalNavyMid),
                 ),
               ),
             ],
