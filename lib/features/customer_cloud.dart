@@ -690,13 +690,28 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             children: [
               FutureBuilder<String?>(
                 future: DughryCustomerAuthStore.profileImageUrl(),
-                builder: (context, snapshot) => CircleAvatar(
-                  radius: 43,
-                  backgroundColor: DughryColors.royalNavySurface,
-                  backgroundImage: snapshot.data == null ? null : NetworkImage(snapshot.data!),
-                  child: snapshot.data == null
-                      ? const Icon(Icons.person_rounded, color: DughryColors.silverBright, size: 38)
-                      : null,
+                builder: (context, snapshot) => Container(
+                  width: 86,
+                  height: 86,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(
+                    color: DughryColors.royalNavySurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: snapshot.data == null || snapshot.hasError
+                      ? const Icon(Icons.person_rounded,
+                          color: DughryColors.silverBright, size: 38)
+                      : Image.network(
+                          snapshot.data!,
+                          width: 86,
+                          height: 86,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.person_rounded,
+                            color: DughryColors.silverBright,
+                            size: 38,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 8),
@@ -911,15 +926,23 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               child: InkWell(
                 onTap: _busy ? null : _pickSignupPhoto,
                 borderRadius: BorderRadius.circular(48),
-                child: CircleAvatar(
-                  radius: 43,
-                  backgroundColor: DughryColors.royalNavySurface,
-                  backgroundImage: _pickedSignupPhoto == null
-                      ? null
-                      : FileImage(File(_pickedSignupPhoto!.path)),
+                child: Container(
+                  width: 86,
+                  height: 86,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(
+                    color: DughryColors.royalNavySurface,
+                    shape: BoxShape.circle,
+                  ),
                   child: _pickedSignupPhoto == null
-                      ? const Icon(Icons.add_a_photo_rounded, color: DughryColors.silverBright, size: 30)
-                      : null,
+                      ? const Icon(Icons.add_a_photo_rounded,
+                          color: DughryColors.silverBright, size: 30)
+                      : Image.file(
+                          File(_pickedSignupPhoto!.path),
+                          width: 86,
+                          height: 86,
+                          fit: BoxFit.contain,
+                        ),
                 ),
               ),
             ),
