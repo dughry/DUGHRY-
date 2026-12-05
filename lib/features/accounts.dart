@@ -26,6 +26,7 @@ class RegistrationRequestRecord {
   final bool acceptedContract;
   final String? contractVersion;
   final DateTime? acceptedAt;
+  final Map<String, dynamic> transportDetails;
 
   RegistrationRequestRecord({
     required this.id,
@@ -43,6 +44,7 @@ class RegistrationRequestRecord {
     this.acceptedContract = false,
     this.contractVersion,
     this.acceptedAt,
+    this.transportDetails = const {},
   }) : createdAt = createdAt ?? DateTime.now();
 }
 
@@ -221,6 +223,7 @@ class DughryPortalStore {
       acceptedContract: row['accepted_contract'] as bool? ?? false,
       contractVersion: row['contract_version'] as String?,
       acceptedAt: DateTime.tryParse(row['accepted_at'] as String? ?? ''),
+      transportDetails: Map<String, dynamic>.from(row['transport_details'] as Map? ?? const {}),
     );
   }
 
@@ -423,6 +426,7 @@ class DughryPortalStore {
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
+        if (record.role == UserRoleType.transportProvider) 'transport_details': record.transportDetails,
       });
     }
     records.insert(0, record);
@@ -563,6 +567,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   File? _profileImage;
   bool _acceptedContract = false;
   final ImagePicker _imagePicker = ImagePicker();
+  final GlobalKey<_TransportRegistrationSectionState> _transportKey = GlobalKey<_TransportRegistrationSectionState>();
 
   final List<String> _medicalSpecialties = [
     'طب عام وأسرة',
@@ -693,6 +698,16 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           : _activityOrSpecCtrl.text.trim(),
     };
 
+    Map<String, dynamic> transportDetails = const {};
+    if (widget.role == UserRoleType.transportProvider) {
+      try {
+        transportDetails = await (_transportKey.currentState?.prepareAndUpload() ?? Future.value(const {}));
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))));
+        return;
+      }
+    }
+
     final record = RegistrationRequestRecord(
       id: 'REQ-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}',
       role: widget.role,
@@ -710,6 +725,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       acceptedContract: !isCustomer && _acceptedContract,
       contractVersion: isCustomer ? null : 'DEMO-1.0',
       acceptedAt: isCustomer ? null : DateTime.now(),
+      transportDetails: transportDetails,
     );
 
     try {
@@ -1014,6 +1030,9 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 fillColor: DughryColors.royalNavyCard,
               ),
             ),
+          ],
+          if (widget.role == UserRoleType.transportProvider) ...[
+            TransportRegistrationSection(key: _transportKey),
           ],
           if (widget.role == UserRoleType.technician) ...[
             const SizedBox(height: 10),
