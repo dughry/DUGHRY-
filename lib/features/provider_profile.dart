@@ -35,6 +35,29 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
   void initState() { super.initState(); _load(); }
 
   @override
+  void didUpdateWidget(covariant ProviderProfileManagementPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.role != widget.role) {
+      _application = null;
+      _pendingChange = null;
+      _profileImage = null;
+      _businessImage = null;
+      _profileImageUrl = null;
+      _businessImageUrl = null;
+      _name.clear();
+      _phone.clear();
+      _governorate.clear();
+      _address.clear();
+      _primary.clear();
+      _secondary.clear();
+      _editing = false;
+      _loading = true;
+      _error = null;
+      _load();
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose(); _phone.dispose(); _governorate.dispose();
     _address.dispose(); _primary.dispose(); _secondary.dispose();
