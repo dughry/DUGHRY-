@@ -3906,7 +3906,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final commissionOrders = orders.where((row) => row['admin_approval_status'] == 'approved').toList();
     final totalCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
     final receivedCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'dughry_commission_received_amount'));
-    final outstandingCommission = (totalCommission - receivedCommission).clamp(0, double.infinity).toDouble();
+    final pendingMerchantCommission = commissionOrders.where((row) => row['merchant_paid_at'] == null)
+        .fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
+    final outstandingCommission = commissionOrders.where((row) => row['merchant_paid_at'] != null)
+        .fold<double>(0, (sum, row) => sum + (value(row, 'commission_amount') - value(row, 'dughry_commission_received_amount')).clamp(0, double.infinity).toDouble());
     final awaitingMerchant = orders.where((row) =>
         row['admin_approval_status'] == 'approved' &&
         row['merchant_paid_at'] == null &&
@@ -3940,7 +3943,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           _monitoringMetric('بانتظار تأكيد الاستلام', '$awaitingReceipt', Icons.local_shipping_rounded),
           _monitoringMetric('عمولة دوجري المحسوبة', '${totalCommission.toStringAsFixed(2)} ج.م', Icons.calculate_rounded),
           _monitoringMetric('تم تحصيله لدوجري', '${receivedCommission.toStringAsFixed(2)} ج.م', Icons.verified_rounded),
-          _monitoringMetric('متبقي لدوجري', '${outstandingCommission.toStringAsFixed(2)} ج.م', Icons.account_balance_wallet_rounded),
+          _monitoringMetric('عمولة بانتظار تأكيد التاجر', '${pendingMerchantCommission.toStringAsFixed(2)} ج.م', Icons.hourglass_top_rounded),
+          _monitoringMetric('مستحق لدوجري بعد تأكيد التاجر', '${outstandingCommission.toStringAsFixed(2)} ج.م', Icons.account_balance_wallet_rounded),
         ],
       ),
       const SizedBox(height: 12),
