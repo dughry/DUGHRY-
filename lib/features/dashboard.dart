@@ -527,7 +527,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
         child: ListTile(
           leading: CircleAvatar(backgroundColor: DughryColors.royalNavySurface, child: Icon(product.icon, color: DughryColors.goldBright)),
           title: Text(product.nameAr, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
-          subtitle: Text('${product.categoryTitleAr} • ${product.governorateAr} • ${product.price.toStringAsFixed(0)} ج.م', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          subtitle: Text('${product.categoryTitleAr} • ${product.governorateAr} • ${product.price.toStringAsFixed(0)} ج.م', style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 11)),
           trailing: IconButton(
             tooltip: 'إضافة إلى السلة',
             icon: const Icon(Icons.add_shopping_cart_rounded, color: DughryColors.goldBright),
@@ -911,25 +911,15 @@ class _HomeTabViewState extends State<_HomeTabView> {
                     duration: const Duration(milliseconds: 240),
                     padding: const EdgeInsets.fromLTRB(3, 7, 3, 7),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: isSelected
-                            ? [
-                                DughryColors.royalNavySurface,
-                                DughryColors.royalNavyDeep,
-                              ]
-                            : [
-                                DughryColors.royalNavyCard,
-                                DughryColors.royalNavyDeep,
-                              ],
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Colors.white, DughryColors.beigeSurface, DughryColors.beigeRaised],
                       ),
-                      borderRadius: BorderRadius.circular(15),
+                      borderRadius: BorderRadius.circular(19),
                       border: Border.all(
-                        color: isSelected
-                            ? DughryColors.silverBright
-                            : DughryColors.silverPrimary.withValues(alpha: 0.42),
-                        width: isSelected ? 1.35 : 0.9,
+                        color: isSelected ? DughryColors.goldPrimary : DughryColors.goldMuted.withValues(alpha: 0.38),
+                        width: isSelected ? 1.6 : 1.0,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -971,7 +961,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: DughryColors.textLight,
+                                  color: DughryColors.inkText,
                                   fontSize: 9.5,
                                   height: 1.18,
                                   fontWeight: FontWeight.w900,
@@ -1066,9 +1056,12 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DughryColors.royalNavyDeep,
+      backgroundColor: DughryColors.skyBackground,
       appBar: AppBar(
         backgroundColor: DughryColors.royalNavyDeep,
+        foregroundColor: DughryColors.goldBright,
+        elevation: 5,
+        shadowColor: Colors.black26,
         title: Text(widget.provider.fullName,
             style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
       ),
@@ -1144,14 +1137,22 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                     return Container(
                       padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        color: DughryColors.royalNavyCard,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: DughryColors.borderSubtle),
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Colors.white, DughryColors.beigeSurface],
+                        ),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.34)),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x1F172A42), blurRadius: 13, offset: Offset(0, 6)),
+                          BoxShadow(color: Colors.white, blurRadius: 2, offset: Offset(-1, -1)),
+                        ],
                       ),
                       child: Row(
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(14),
                             child: SizedBox(
                               width: 76,
                               height: 76,
@@ -1180,7 +1181,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(product.nameAr,
-                                    style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900)),
+                                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
                                 if (product.description.isNotEmpty) ...[
                                   const SizedBox(height: 3),
                                   Text(product.description, maxLines: 2, overflow: TextOverflow.ellipsis,
@@ -1882,7 +1883,7 @@ class _CategoriesTabView extends StatelessWidget {
                 bottom: 0,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF071525),
+                    color: DughryColors.beigeRaised,
                     borderRadius: BorderRadius.circular(23),
                     boxShadow: [
                       BoxShadow(
@@ -1972,7 +1973,7 @@ class _CategoriesTabView extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: DughryColors.silverBright,
+                          color: DughryColors.inkText,
                           fontWeight: FontWeight.w900,
                           fontSize: 13,
                           shadows: [
@@ -1986,7 +1987,7 @@ class _CategoriesTabView extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.76),
+                          color: DughryColors.royalNavyMid,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
@@ -2007,7 +2008,7 @@ class _CategoriesTabView extends StatelessWidget {
                   width: 27,
                   height: 27,
                   decoration: BoxDecoration(
-                    color: const Color(0xCC071525),
+                    color: DughryColors.beigeRaised,
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white24),
                   ),
@@ -5447,12 +5448,8 @@ class _DughryFloatingCategoryImageState
         },
       ),
     );
-    final framed = widget.categoryId == 'doctor_booking'
-        ? ClipOval(child: crop)
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: crop,
-          );
+    // Keep every category illustration circular, matching the doctor icon.
+    final framed = ClipOval(child: crop);
 
     return AnimatedBuilder(
       animation: _controller,
