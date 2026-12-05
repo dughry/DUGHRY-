@@ -148,7 +148,7 @@ class _TransportRegistrationSectionState extends State<TransportRegistrationSect
       textTheme: Theme.of(context).textTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
     ), child: Container(
       margin: const EdgeInsets.only(top: 14), padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(color: const Color(0xFFEAF5FA), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFB8D3E0))),
+      decoration: BoxDecoration(color: const Color(0xFFF1E2C8), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD8C39F))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('بيانات النقل والمركبة', style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w900, fontSize: 16)),
         const SizedBox(height: 8),
