@@ -294,6 +294,25 @@ class DughryAppStateStore {
 
   static final List<DughryCartEntry> cartItems = [];
   static final List<DughryOrderRecord> orders = [];
+
+  // Orders that still need the customer's attention. Delivered orders remain
+  // visible until the customer confirms receipt; rejected/cancelled orders do
+  // not keep a badge alive.
+  static int get pendingCustomerOrderCount => orders.where((order) {
+    final approval = order.adminApprovalStatus.toLowerCase();
+    final delivery = order.deliveryStatus.toLowerCase();
+    final status = order.statusText.toLowerCase();
+    final isRejectedOrCancelled =
+        approval == 'rejected' ||
+        approval == 'cancelled' ||
+        approval == 'canceled' ||
+        delivery == 'cancelled' ||
+        delivery == 'canceled' ||
+        status.contains('ملغي') ||
+        status.contains('ملغى') ||
+        status.toLowerCase().contains('cancel');
+    return !isRejectedOrCancelled && order.customerReceivedAt == null;
+  }).length;
   static final List<DughryCatalogProduct> providerCatalogProducts = [];
   static List<DughryCatalogProduct> get catalogProducts => [
     ...providerCatalogProducts,
