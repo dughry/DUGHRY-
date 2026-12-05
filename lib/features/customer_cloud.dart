@@ -919,8 +919,8 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             ],
           ),
         ),
-      );
-    )}
+      ));
+    }
 
     return Theme(data: _customerPanelTheme(context), child: Card(
       color: DughryColors.royalNavyCard,
@@ -1026,6 +1026,6 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
           ],
         ),
       ),
-    );
-  })
+    ));
+  }
 }
