@@ -196,7 +196,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       decoration: BoxDecoration(color: surfaceColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
       child: Row(children: [
         CircleAvatar(radius: 29, backgroundColor: surfaceColor, backgroundImage: image,
-          child: image == null ? Icon(Icons.image_outlined, color: iconColor) : null),
+          child: image == null ? (isTransport ? const Text('بدون صورة', style: TextStyle(color: Color(0xFF17344B), fontSize: 9)) : Icon(Icons.image_outlined, color: iconColor)) : null),
         const SizedBox(width: 11),
         Expanded(child: Text(title, style: TextStyle(color: foregroundColor, fontWeight: FontWeight.w700))),
         if (_editing) TextButton.icon(onPressed: onPick, icon: const Icon(Icons.photo_library_outlined, size: 17), label: const Text('تغيير')),
