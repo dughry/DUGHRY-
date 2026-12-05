@@ -3718,6 +3718,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   void _handleAdminNotificationsChanged() {
     if (!mounted || DughryPortalStore.isAdminPreviewSession) return;
     unawaited(_loadRemoteRequests());
+    if (_selectedAdminSection == 'monitoring') unawaited(_loadMonitoringData());
   }
 
   Future<void> _loadRemoteRequests() async {
@@ -3902,8 +3903,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final orders = _monitoringOrders;
     double value(Map<String, dynamic> row, String key) =>
         (row[key] as num?)?.toDouble() ?? 0;
-    final totalCommission = orders.fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
-    final receivedCommission = orders.fold<double>(0, (sum, row) => sum + value(row, 'dughry_commission_received_amount'));
+    final commissionOrders = orders.where((row) => row['admin_approval_status'] == 'approved').toList();
+    final totalCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
+    final receivedCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'dughry_commission_received_amount'));
     final outstandingCommission = (totalCommission - receivedCommission).clamp(0, double.infinity).toDouble();
     final awaitingMerchant = orders.where((row) =>
         row['admin_approval_status'] == 'approved' &&
