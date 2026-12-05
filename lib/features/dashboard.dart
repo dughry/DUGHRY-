@@ -3795,7 +3795,28 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
-    if (_error != null) return Card(child: ListTile(title: const Text('مساحتك الخاصة'), subtitle: Text(_error!), trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded))));
+    if (_error != null) return Card(
+      color: widget.role == UserRoleType.transportProvider ? const Color(0xFFF1E2C8) : null,
+      child: ListTile(
+        title: const Text('مساحتك الخاصة'),
+        subtitle: Text(_error!, style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF202020) : null)),
+        trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
+      ),
+    );
+    if (_providerId == null) {
+      return Card(
+        color: widget.role == UserRoleType.transportProvider ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard,
+        child: ListTile(
+          title: Text('مساحتك الخاصة', style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF17344B) : null)),
+          subtitle: Text('ستظهر بعد اعتماد حساب مقدم الخدمة. اضغط تحديث بعد وصول الموافقة.', style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF202020) : null)),
+          trailing: IconButton(
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
+            tooltip: 'تحديث حالة الحساب',
+          ),
+        ),
+      );
+    }
     if (widget.role == UserRoleType.transportProvider) {
       Map<String, dynamic>? pricing;
       for (final item in _items) {
@@ -3844,20 +3865,6 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
                 style: TextStyle(color: Color(0xFF5F5548), fontSize: 11),
               ),
             ],
-          ),
-        ),
-      );
-    }
-    if (_providerId == null) {
-      return Card(
-        color: DughryColors.royalNavyCard,
-        child: ListTile(
-          title: const Text('مساحتك الخاصة'),
-          subtitle: const Text('ستظهر بعد اعتماد حساب مقدم الخدمة. اضغط تحديث بعد وصول الموافقة.'),
-          trailing: IconButton(
-            onPressed: _refresh,
-            icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
-            tooltip: 'تحديث حالة الحساب',
           ),
         ),
       );
