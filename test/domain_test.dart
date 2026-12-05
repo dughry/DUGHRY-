@@ -45,6 +45,19 @@ void main() {
     expect(provider.addressOrCenter, 'مدينة نصر');
   });
 
+  test('every provider type resolves from its server role value', () {
+    for (final role in UserRoleType.registrationOptions) {
+      expect(
+        UserRoleType.fromProviderRecord(
+          providerType: role.name,
+          storedRole: 'merchant',
+        ),
+        role,
+        reason: 'Each server provider_type must restore its matching role',
+      );
+    }
+  });
+
   test('provider roles resolve from authenticated application and legacy category data', () {
     expect(
       UserRoleType.fromProviderRecord(
