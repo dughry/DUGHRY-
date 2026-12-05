@@ -3525,6 +3525,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
         break;
       }
     }
+    if (current == null && _items.isNotEmpty) current = _items.first;
     final price = TextEditingController(
       text: (current?['price'] as num?)?.toString() ?? '',
     );
@@ -3829,6 +3830,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
           break;
         }
       }
+      if (pricing == null && _items.isNotEmpty) pricing = _items.first;
       return Card(
         color: const Color(0xFFF1E2C8),
         child: Padding(
