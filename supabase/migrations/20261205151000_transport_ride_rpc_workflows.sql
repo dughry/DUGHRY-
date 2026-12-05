@@ -190,7 +190,7 @@ begin
 
   update public.transport_ride_offers
   set status = 'closed', updated_at = now()
-  where ride_id = p_ride_id and status in ('pending','countered');
+  where ride_id = p_ride_id and status in ('pending','countered','accepted');
 
   insert into public.transport_ride_events (ride_id, actor_user_id, actor_role, event_type, details)
   values (p_ride_id, v_user_id, 'passenger', 'ride_cancelled',
@@ -216,9 +216,14 @@ begin
   where r.user_id = v_user_id and r.status = 'active'
     and r.provider_type = 'transportProvider'
     and coalesce(r.accepted_contract, false) = true
+    and coalesce(r.transport_details ->> 'vehicle_type', '') in ('سيارة ملاكي','تاكسي','ميكروباص')
+    and exists (
+      select 1 from public.transport_rides assigned
+      where assigned.id = p_ride_id and assigned.assigned_driver_provider_id = r.id
+    )
   order by r.created_at desc limit 1;
 
-  if v_provider_id is null then raise exception 'approved_driver_required'; end if;
+  if v_provider_id is null then raise exception 'assigned_approved_driver_required'; end if;
 
   select status into v_current_status
   from public.transport_rides
@@ -335,6 +340,15 @@ revoke all on function private.select_transport_ride_offer(uuid) from public, an
 revoke all on function private.cancel_transport_ride(uuid,text) from public, anon, authenticated;
 revoke all on function private.update_transport_ride_status(uuid,text) from public, anon, authenticated;
 revoke all on function private.update_transport_driver_location(double precision,double precision,double precision,double precision) from public, anon, authenticated;
+
+-- The schema is not exposed through PostgREST; authenticated callers reach
+-- these private implementations only through the public SECURITY INVOKER wrappers.
+grant execute on function private.create_transport_ride(text,double precision,double precision,text,double precision,double precision,text,numeric) to authenticated;
+grant execute on function private.submit_transport_ride_offer(uuid,numeric,text) to authenticated;
+grant execute on function private.select_transport_ride_offer(uuid) to authenticated;
+grant execute on function private.cancel_transport_ride(uuid,text) to authenticated;
+grant execute on function private.update_transport_ride_status(uuid,text) to authenticated;
+grant execute on function private.update_transport_driver_location(double precision,double precision,double precision,double precision) to authenticated;
 
 revoke all on function public.create_transport_ride(text,double precision,double precision,text,double precision,double precision,text,numeric) from public, anon;
 revoke all on function public.submit_transport_ride_offer(uuid,numeric,text) from public, anon;
