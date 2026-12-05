@@ -129,6 +129,7 @@ using (
       where r.user_id = (select auth.uid())
         and r.status = 'active'
         and r.provider_type = 'transportProvider'
+        and r.governorate_ar = public.transport_rides.governorate_ar
         and coalesce(r.accepted_contract, false) = true
         and coalesce(r.transport_details ->> 'vehicle_type', '') in ('سيارة ملاكي','تاكسي','ميكروباص')
         and (
