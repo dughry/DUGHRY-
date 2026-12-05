@@ -3350,6 +3350,65 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     name.dispose(); price.dispose(); unit.dispose(); description.dispose();
   }
 
+  Future<void> _editItem(Map<String, dynamic> item) async {
+    final name = TextEditingController(text: item['name'] as String? ?? '');
+    final price = TextEditingController(text: (item['price'] as num?)?.toString() ?? '');
+    final unit = TextEditingController(text: item['unit_label'] as String? ?? widget.role.defaultUnitLabel);
+    final description = TextEditingController(text: item['description'] as String? ?? '');
+    var status = item['status'] as String? ?? 'active';
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.royalNavyCard,
+        title: const Text('تعديل المنتج أو الخدمة', style: TextStyle(color: DughryColors.goldBright)),
+        content: StatefulBuilder(builder: (dialogContext, setDialogState) => SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
+            TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر بالجنيه')),
+            TextField(controller: unit, decoration: const InputDecoration(labelText: 'وحدة السعر')),
+            TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف')),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: status,
+              decoration: const InputDecoration(labelText: 'حالة العرض'),
+              items: const [
+                DropdownMenuItem(value: 'active', child: Text('متاح للعملاء')),
+                DropdownMenuItem(value: 'sold', child: Text('غير متاح / تم البيع')),
+                DropdownMenuItem(value: 'suspended', child: Text('موقوف مؤقتاً')),
+              ],
+              onChanged: (value) { if (value != null) setDialogState(() => status = value); },
+            ),
+          ]),
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            final parsed = double.tryParse(price.text.trim().replaceAll(',', '.'));
+            if (name.text.trim().isEmpty || parsed == null || parsed <= 0) return;
+            Navigator.pop(dialogContext, true);
+          }, child: const Text('حفظ التعديل')),
+        ],
+      ),
+    );
+    if (saved == true && _providerId != null) {
+      try {
+        final parsed = double.parse(price.text.trim().replaceAll(',', '.'));
+        await dughrySupabase.from('provider_catalog_items').update({
+          'name': name.text.trim(),
+          'price': parsed,
+          'unit_label': unit.text.trim().isEmpty ? widget.role.defaultUnitLabel : unit.text.trim(),
+          'description': description.text.trim(),
+          'status': status,
+        }).eq('id', item['id'] as String).eq('provider_id', _providerId!);
+        await _refresh();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم تحديث المنتج أو الخدمة والسعر والحالة.')));
+      } catch (error) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث المنتج أو الخدمة: $error')));
+      }
+    }
+    name.dispose(); price.dispose(); unit.dispose(); description.dispose();
+  }
+
   Future<void> _deleteItem(String id) async {
     try {
       await dughrySupabase.from('provider_catalog_items').delete().eq('id', id).eq('provider_id', _providerId!);
@@ -3379,7 +3438,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     }
     return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: Text('مساحتك الخاصة — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
+        Expanded(child: Text('إدارة المنتجات والخدمات — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
         IconButton(onPressed: _addItem, icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright), tooltip: 'إضافة صنف'),
       ]),
@@ -3395,7 +3454,10 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
               ),
         title: Text(item['name'] as String? ?? 'صنف', style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
         subtitle: Text('${(item['price'] as num).toStringAsFixed(2)} ج.م • ${item['unit_label'] ?? 'لكل قطعة'} • ${item['status']}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
-        trailing: IconButton(onPressed: () => _deleteItem(item['id'] as String), icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed)),
+        trailing: Wrap(spacing: 2, children: [
+          IconButton(onPressed: () => _editItem(item), icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright), tooltip: 'تعديل السعر والبيانات والحالة'),
+          IconButton(onPressed: () => _deleteItem(item['id'] as String), icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed), tooltip: 'حذف'),
+        ]),
       )),
     ])));
   }
@@ -3857,7 +3919,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               _applicantInfo('الاسم الشخصي', changes['full_name'] as String? ?? ''),
-              _applicantInfo('اسم النشاط / التخصص', changes['primary_detail'] as String? ?? ''),
+              _applicantInfo('التصنيف / التخصص', changes['primary_detail'] as String? ?? ''),
+              _applicantInfo('اسم المحل / تفاصيل النشاط', changes['secondary_detail'] as String? ?? ''),
               _applicantInfo('رقم الهاتف', changes['phone'] as String? ?? ''),
               _applicantInfo('البريد الإلكتروني (للعرض فقط)', changes['email'] as String? ?? ''),
               _applicantInfo('المحافظة', changes['governorate_ar'] as String? ?? ''),
