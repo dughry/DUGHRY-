@@ -14,6 +14,8 @@ import 'package:geocoding/geocoding.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 // ignore: deprecated_member_use
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -48,8 +50,31 @@ SupabaseClient get dughryActiveAuthSupabase =>
         ? dughryAdminSupabase
         : dughrySupabase;
 
+@pragma('vm:entry-point')
+Future<void> dughryFirebaseBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: 'AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw',
+      appId: '1:955218941558:android:6cc27a2f9ae71fe78f7157',
+      messagingSenderId: '955218941558',
+      projectId: 'dughry-1c8f9',
+      storageBucket: 'dughry-1c8f9.firebasestorage.app',
+    ),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: 'AIzaSyAqON6AzYm2sKEiWPkRY-ZtF-9WNooYUsw',
+      appId: '1:955218941558:android:6cc27a2f9ae71fe78f7157',
+      messagingSenderId: '955218941558',
+      projectId: 'dughry-1c8f9',
+      storageBucket: 'dughry-1c8f9.firebasestorage.app',
+    ),
+  );
+  FirebaseMessaging.onBackgroundMessage(dughryFirebaseBackgroundHandler);
   await Supabase.initialize(
     url: dughrySupabaseUrl,
     publishableKey: dughrySupabasePublishableKey,
@@ -59,6 +84,7 @@ Future<void> main() async {
   await DughryLocationStore.restore();
   await DughryAppStateStore.restoreCommerceState();
   await DughryPortalStore.restoreRecords();
+  try { await DughryNotificationStore.initializePush(); } catch (_) { /* Push is optional; keep app startup available. */ }
   await DughryMarketplaceStore.restore();
   await DughryAppStateStore.restoreCategoryVisibility();
   await DughryAppStateStore.restoreCategories();
