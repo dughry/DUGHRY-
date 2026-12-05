@@ -102,6 +102,39 @@ enum UserRoleType {
     }
     return null;
   }
+
+  /// Resolve provider identity from server-owned application/directory data.
+  /// Legacy rows store role="merchant" for every provider; their category_key
+  /// is the authoritative discriminator in that case.
+  static UserRoleType? fromProviderRecord({
+    String? providerType,
+    String? storedRole,
+    String? categoryKey,
+  }) {
+    final normalizedProviderType = providerType?.trim();
+    final normalizedStoredRole = storedRole?.trim();
+    if (normalizedProviderType != null &&
+        normalizedProviderType.isNotEmpty &&
+        normalizedProviderType != 'merchant') {
+      for (final role in registrationOptions) {
+        if (role.name == normalizedProviderType) return role;
+      }
+    }
+    if (normalizedStoredRole != null &&
+        normalizedStoredRole.isNotEmpty &&
+        normalizedStoredRole != 'merchant') {
+      for (final role in registrationOptions) {
+        if (role.name == normalizedStoredRole) return role;
+      }
+    }
+    final fromCategory = fromCategoryKey(categoryKey ?? '');
+    if (fromCategory != null) return fromCategory;
+    if (normalizedProviderType == 'merchant' ||
+        normalizedStoredRole == 'merchant') {
+      return UserRoleType.merchant;
+    }
+    return null;
+  }
 }
 
 class GovernorateItem {
