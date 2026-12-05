@@ -81,6 +81,10 @@ class _TransportRegistrationSectionState extends State<TransportRegistrationSect
   }
 
   Future<Map<String, dynamic>> prepareAndUpload() async {
+    if (_driverFront == null || _driverBack == null || _vehicleLicenseFront == null || _vehicleLicenseBack == null) {
+      throw StateError('ارفع وجهي رخصة القيادة ورخصة المركبة لاستكمال الطلب.');
+    }
+    if (_vehiclePhoto1 == null) throw StateError('ارفع صورة واضحة للمركبة على الأقل.');
     if (_services.isEmpty) throw StateError('اختر خدمة نقل واحدة على الأقل.');
     if (_vehicleType.text.isEmpty) throw StateError('اختر نوع المركبة.');
     setState(() => _uploading = true);
