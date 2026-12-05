@@ -1,6 +1,9 @@
 part of dughry;
 
 class DughryColors {
+  static const Color skyBackground = Color(0xFFEDF6FA);
+  static const Color skyBackgroundSoft = Color(0xFFF6FBFD);
+
   static const Color royalNavyDeep = Color(0xFF07142B);
   static const Color royalNavyMid = Color(0xFF0D254C);
   static const Color royalNavyCard = Color(0xFF122E5C);
@@ -26,9 +29,9 @@ class DughryColors {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [
-      royalNavyMid,
-      royalNavyDeep,
-      Color(0xFF050E1E),
+      skyBackgroundSoft,
+      skyBackground,
+      Color(0xFFE5F1F7),
     ],
     stops: [0.0, 0.55, 1.0],
   );
