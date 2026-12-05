@@ -9,6 +9,7 @@ class _DughryAdminCommissionPanel extends StatefulWidget {
 class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel> {
   bool _loading = true, _saving = false;
   String? _error;
+  final TextEditingController _searchController = TextEditingController();
   double _defaultRate = 0;
   List<Map<String, dynamic>> _providers = [];
   Map<String, double> _overrides = {};
@@ -25,9 +26,15 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
     setState(() { _loading = true; _error = null; });
     try {
       final settings = await _client.from('dughry_commission_settings').select('default_rate').eq('singleton', true).single();
-      final providers = await _client.from('registration_requests')
+      final search = _searchController.text.trim();
+      final providerQuery = _client.from('registration_requests')
           .select('id,full_name,role,provider_type,status')
-          .eq('status', 'active').inFilter('role', ['merchant', 'doctor', 'technician']).order('full_name');
+          .eq('status', 'active').inFilter('role', ['merchant', 'doctor', 'technician']);
+      final providers = search.isEmpty
+          ? await providerQuery.order('full_name').range(0, 99)
+          : await providerQuery
+              .or('full_name.ilike.%$search%,primary_detail.ilike.%$search%')
+              .order('full_name').range(0, 99);
       final rates = await _client.from('provider_commission_rates').select('provider_id,rate');
       if (!mounted) return;
       setState(() {
@@ -115,6 +122,12 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
   }
 
   @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
     if (_error != null) return Card(color: DughryColors.royalNavyCard, child: Padding(
@@ -135,7 +148,48 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
       const SizedBox(height: 12),
       const Text('النسب الخاصة بمقدمي الخدمة', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900, fontSize: 15)),
       const Padding(padding: EdgeInsets.only(top: 4, bottom: 8), child: Text('حدد نسبة مختلفة حسب الاتفاق مع كل تاجر أو طبيب أو فني. يمكنك إرجاعه للنسبة الافتراضية.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))),
-      if (_providers.isEmpty) const Text('لا يوجد مقدمو خدمة نشطون حاليًا.', style: TextStyle(color: DughryColors.textSecondary)),
+      Card(color: DughryColors.royalNavyCard, child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('ابحث عن التاجر أو مقدم الخدمة', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _load(),
+            style: const TextStyle(color: DughryColors.textLight),
+            decoration: const InputDecoration(
+              hintText: 'اكتب اسم التاجر أو المطعم مثل Ahmed',
+              prefixIcon: Icon(Icons.search),
+              filled: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: FilledButton.icon(
+              onPressed: _loading || _saving ? null : _load,
+              icon: const Icon(Icons.search), label: const Text('بحث'),
+            )),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              onPressed: _loading || _saving ? null : () {
+                _searchController.clear();
+                _load();
+              },
+              child: const Text('مسح'),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          const Text('يتم البحث في سجلات الخادم مباشرة. عند ترك البحث فارغًا تظهر أول 100 نتيجة.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+        ]),
+      )),
+      const SizedBox(height: 8),
+      if (_providers.isEmpty) Text(
+        _searchController.text.trim().isEmpty
+            ? 'لا يوجد مقدمو خدمة نشطون في أول النتائج.'
+            : 'لا توجد نتيجة مطابقة. جرّب كتابة الاسم كما هو مسجل.',
+        style: const TextStyle(color: DughryColors.textSecondary),
+      ),
       ..._providers.map((p) {
         final id = p['id'].toString(), custom = _overrides.containsKey(id);
         final rate = _overrides[id] ?? _defaultRate;
