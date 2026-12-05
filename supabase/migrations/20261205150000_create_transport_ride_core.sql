@@ -111,6 +111,36 @@ $function$;
 revoke all on function private.is_eligible_transport_driver(text) from public, anon;
 grant execute on function private.is_eligible_transport_driver(text) to authenticated;
 
+create or replace function private.is_transport_ride_participant(p_ride_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select exists (
+    select 1
+    from public.transport_rides ride
+    where ride.id = p_ride_id
+      and (
+        ride.passenger_user_id = (select auth.uid())
+        or exists (
+          select 1 from public.transport_ride_offers offer
+          where offer.ride_id = ride.id
+            and offer.driver_user_id = (select auth.uid())
+        )
+        or exists (
+          select 1 from public.registration_requests provider
+          where provider.id = ride.assigned_driver_provider_id
+            and provider.user_id = (select auth.uid())
+        )
+      )
+  );
+$function$;
+
+revoke all on function private.is_transport_ride_participant(uuid) from public, anon;
+grant execute on function private.is_transport_ride_participant(uuid) to authenticated;
+
 alter table public.transport_rides enable row level security;
 alter table public.transport_ride_offers enable row level security;
 alter table public.transport_ride_events enable row level security;
@@ -138,12 +168,9 @@ using (
         )
     )
   )
-  or exists (
-    select 1 from public.transport_ride_offers o
-    where o.ride_id = public.transport_rides.id and o.driver_user_id = (select auth.uid())
-  )
   or (assigned_driver_provider_id is not null
       and (select private.is_eligible_transport_driver(assigned_driver_provider_id)))
+  or (select private.is_transport_ride_participant(public.transport_rides.id))
   or coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
 );
 
@@ -152,10 +179,7 @@ create policy transport_ride_offers_participant_read
 on public.transport_ride_offers for select to authenticated
 using (
   driver_user_id = (select auth.uid())
-  or exists (
-    select 1 from public.transport_rides r
-    where r.id = ride_id and r.passenger_user_id = (select auth.uid())
-  )
+  or (select private.is_transport_ride_participant(ride_id))
   or coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
 );
 
@@ -163,21 +187,7 @@ drop policy if exists transport_ride_events_participant_read on public.transport
 create policy transport_ride_events_participant_read
 on public.transport_ride_events for select to authenticated
 using (
-  exists (
-    select 1 from public.transport_rides r
-    where r.id = ride_id
-      and (
-        r.passenger_user_id = (select auth.uid())
-        or exists (
-          select 1 from public.transport_ride_offers o
-          where o.ride_id = r.id and o.driver_user_id = (select auth.uid())
-        )
-        or exists (
-          select 1 from public.registration_requests p
-          where p.id = r.assigned_driver_provider_id and p.user_id = (select auth.uid())
-        )
-      )
-  )
+  (select private.is_transport_ride_participant(ride_id))
   or coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
 );
 
