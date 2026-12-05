@@ -1375,7 +1375,23 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                   }
                 },
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(flex: 5, child: Container(margin: const EdgeInsets.all(7), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface])), child: Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)))),
+                  Expanded(flex: 5, child: Container(
+                    margin: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface]),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: provider.profileImagePath != null && provider.profileImagePath!.trim().isNotEmpty
+                        ? Image.network(
+                            dughrySupabase.storage.from('provider-profiles').getPublicUrl(provider.profileImagePath!),
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)),
+                          )
+                        : Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)),
+                  )),
                   Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(9, 2, 9, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900, fontSize: 12)),
                     const SizedBox(height: 4),
