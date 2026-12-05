@@ -887,7 +887,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('الحساب الشخصي المرتبط بدوجري',
+                  Text('الحساب الشخصي المرتبط بدوجري',
                       style: TextStyle(color: headingTextColor, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 5),
                   Text(
@@ -904,7 +904,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     ),
                   ] else ...[
                     const SizedBox(height: 6),
-                    const Text('سيُضاف النشاط إلى حساب العميل الحالي نفسه، دون إنشاء حساب جديد.',
+                    Text('سيُضاف النشاط إلى حساب العميل الحالي نفسه، دون إنشاء حساب جديد.',
                         style: TextStyle(color: secondaryTextColor, fontSize: 11)),
                   ],
                 ],
@@ -929,7 +929,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                         ? null
                         : FileImage(_profileImage!),
                     child: _profileImage == null
-                        ? const Icon(
+                        ? Icon(
                             Icons.person_rounded,
                             color: headingTextColor,
                             size: 28,
@@ -941,7 +941,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'الصورة الشخصية أو شعار النشاط',
                           style: TextStyle(
                             color: primaryTextColor,
@@ -950,7 +950,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                           ),
                         ),
                         const SizedBox(height: 3),
-                        const Text(
+                        Text(
                           'اختياري - يمكنك إضافتها أو تخطيها',
                           style: TextStyle(
                             color: secondaryTextColor,
