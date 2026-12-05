@@ -4499,6 +4499,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       _adminNavigationTile(Icons.shopping_bag_rounded, 'الطلبات والمشتريات', 'orders'),
                       _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
                       _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
+                      _adminNavigationTile(Icons.percent_rounded, 'نسب دوجري', 'commission'),
                     ],
                   ),
                   if (_selectedAdminSection != 'home')
@@ -4743,6 +4744,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
+                  if (_selectedAdminSection == 'commission')
+                    const _DughryAdminCommissionPanel(),
                   if (_selectedAdminSection == 'orders') ...[
                   if (orders.isEmpty)
                     const Padding(
