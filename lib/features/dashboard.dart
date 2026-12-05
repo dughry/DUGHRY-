@@ -4283,9 +4283,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
                     child: hasLocalImage
-                        ? Image.file(File(imagePath), width: 112, height: 112, fit: BoxFit.cover)
+                        ? Image.file(File(imagePath!), width: 112, height: 112, fit: BoxFit.cover)
                         : Image.network(
-                            dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath),
+                            dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath!),
                             width: 112, height: 112, fit: BoxFit.cover,
                             errorBuilder: (_, __, ___) => const Icon(Icons.person, color: DughryColors.textSecondary, size: 42),
                           ),
