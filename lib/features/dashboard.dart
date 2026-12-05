@@ -3824,7 +3824,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     if (widget.role == UserRoleType.transportProvider) {
       Map<String, dynamic>? pricing;
       for (final item in _items) {
-        if (item['name'] == 'تسعيرة النقل') {
+        if (item['name'] == 'تسعيرة النقل' || item['name'] == 'خدمة نقل') {
           pricing = item;
           break;
         }
