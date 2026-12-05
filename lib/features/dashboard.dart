@@ -4361,7 +4361,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ] ,
                   if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance') ...[
                   _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : 'طلبات العملاء ومتابعتها'),
-                  Card(
+                  if (_selectedAdminSection == 'finance') Card(
                     color: DughryColors.royalNavyCard,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -4377,6 +4377,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ]),
                     ),
                   ),
+                  if (_selectedAdminSection == 'orders') ...[
                   if (orders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
@@ -4452,6 +4453,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ]),
                     ),
                   )),
+                  ],
                   const SizedBox(height: 18),
                   ] ,
                   if (_selectedAdminSection == 'governorates') ...[
