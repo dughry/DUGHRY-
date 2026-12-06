@@ -121,14 +121,42 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
+                style: const TextStyle(color: DughryColors.textLight),
+                decoration: const InputDecoration(
+                  labelText: 'البريد الإلكتروني',
+                  filled: true,
+                  fillColor: DughryColors.royalNavySurface,
+                  labelStyle: TextStyle(color: DughryColors.textSecondary),
+                  enabledBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: DughryColors.borderSubtle),
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: DughryColors.goldBright, width: 1.5),
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
+                ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: passwordController,
                 obscureText: true,
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(labelText: 'كلمة المرور'),
+                style: const TextStyle(color: DughryColors.textLight),
+                decoration: const InputDecoration(
+                  labelText: 'كلمة المرور',
+                  filled: true,
+                  fillColor: DughryColors.royalNavySurface,
+                  labelStyle: TextStyle(color: DughryColors.textSecondary),
+                  enabledBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: DughryColors.borderSubtle),
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderSide: BorderSide(color: DughryColors.goldBright, width: 1.5),
+                    borderRadius: BorderRadius.all(Radius.circular(12)),
+                  ),
+                ),
                 onSubmitted: (_) async {
                   if (isLoading) return;
                   setDialogState(() { isLoading = true; errorText = null; });
@@ -4916,9 +4944,63 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         ? centers
         : centers.where((center) => center.contains(query)).toList();
 
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * .88,
+    // Keep the complete administration workspace on the approved navy-and-gold
+    // palette. This is presentation-only: no admin actions or data flow change.
+    return Theme(
+      data: Theme.of(context).copyWith(
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: DughryColors.royalNavyDeep,
+        colorScheme: const ColorScheme.dark(
+          primary: DughryColors.goldBright,
+          onPrimary: DughryColors.royalNavyDeep,
+          secondary: DughryColors.goldPrimary,
+          onSecondary: DughryColors.royalNavyDeep,
+          error: DughryColors.crimsonRed,
+          onError: Colors.white,
+          surface: DughryColors.royalNavyCard,
+          onSurface: DughryColors.textLight,
+        ),
+        textTheme: Theme.of(context).textTheme.apply(
+          bodyColor: DughryColors.textLight,
+          displayColor: DughryColors.silverBright,
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: DughryColors.royalNavySurface,
+          labelStyle: TextStyle(color: DughryColors.textSecondary),
+          floatingLabelStyle: TextStyle(color: DughryColors.goldBright),
+          hintStyle: TextStyle(color: DughryColors.textSecondary),
+          prefixIconColor: DughryColors.goldBright,
+          suffixIconColor: DughryColors.goldBright,
+          enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: DughryColors.borderSubtle),
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: DughryColors.goldBright, width: 1.5),
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
+          border: OutlineInputBorder(
+            borderSide: BorderSide(color: DughryColors.borderSubtle),
+            borderRadius: BorderRadius.all(Radius.circular(12)),
+          ),
+        ),
+        dividerTheme: const DividerThemeData(color: DughryColors.borderSubtle),
+      ),
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              DughryColors.royalNavyMid,
+              DughryColors.royalNavyDeep,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * .88,
         child: Column(
           children: [
             Padding(
@@ -5563,6 +5645,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               ),
             ),
           ],
+        ),
+          ),
         ),
       ),
     );
