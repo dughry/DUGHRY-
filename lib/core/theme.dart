@@ -146,9 +146,18 @@ class DughryColors {
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
         foregroundColor: MaterialStatePropertyAll(inkText),
+        backgroundColor: MaterialStatePropertyAll(beigeRaised),
         textStyle: MaterialStatePropertyAll(TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800)),
       ),
     ),
+    iconButtonTheme: IconButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: MaterialStatePropertyAll(beigeSurface),
+        foregroundColor: MaterialStatePropertyAll(inkText),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(color: beigeRaised),
+    listTileTheme: const ListTileThemeData(textColor: inkText, iconColor: goldPrimary),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: MaterialStatePropertyAll(beigeSurface),

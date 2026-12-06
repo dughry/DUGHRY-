@@ -2418,7 +2418,7 @@ class _CartTabView extends StatelessWidget {
                     onOrderPlaced();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        backgroundColor: DughryColors.beigeRaised,
+                        backgroundColor: DughryColors.royalNavyMid,
                         content: Text('تم إرسال ${created.length} طلب/طلبات إلى التجار المعنيين بنجاح.'),
                       ),
                     );
@@ -4984,12 +4984,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   OutlinedButton.icon(
                     onPressed: widget.onLogout,
-                    icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
+                    icon: const Icon(Icons.logout_rounded, color: DughryColors.inkText, size: 18),
                     label: const Text('تسجيل الخروج',
                       style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(color: DughryColors.goldBright.withValues(alpha: .8)),
+                      foregroundColor: DughryColors.inkText,
+                      backgroundColor: DughryColors.beigeRaised,
+                      side: BorderSide(color: DughryColors.beigeRaised),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -5006,7 +5007,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF493967).withValues(alpha: .35),
+                        color: const DughryColors.beigeSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: DughryColors.goldPrimary),
                       ),
@@ -5024,7 +5025,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF493967).withValues(alpha: .35),
+                        color: const DughryColors.beigeSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.orangeAccent),
                       ),
@@ -5043,7 +5044,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF493967).withValues(alpha: .35),
+                      color: const DughryColors.beigeSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55)),
                     ),
