@@ -91,7 +91,7 @@ class TransportAdminManagementPanel extends StatefulWidget {
   @override State<TransportAdminManagementPanel> createState()=>_TransportAdminManagementPanelState();
 }
 class _TransportAdminManagementPanelState extends State<TransportAdminManagementPanel>{
-  bool loading=true;String? error;List<Map<String,dynamic>> drivers=[],rides=[],payments=[],rates=[];
+  bool loading=true;String? error;List<Map<String,dynamic>> drivers=[],rides=[],payments=[],rates=[],rideDetails=[],closes=[],closeLines=[];
   @override void initState(){super.initState();load();}
   Future<void> load() async{
     setState(()=>loading=true);
@@ -99,9 +99,9 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
       final c=dughryAdminSupabase;
       final a=await c.from('registration_requests').select('id,user_id,name,phone,governorate_ar,status').eq('provider_type','transportProvider').order('created_at',ascending:false).limit(200);
       final b=await c.from('transport_ride_accounting').select().order('completed_at',ascending:false).limit(1000);
-      final rateRows=await c.from('transport_commission_rate_history').select().order('created_at',ascending:false).limit(500);
+      final detailRows=await c.from('transport_rides').select('id,passenger_name,passenger_phone,pickup_label,destination_label,agreed_fare,proposed_fare,status,assigned_driver_provider_id,created_at,completed_at').order('created_at',ascending:false).limit(500);\n      final closeRows=await c.from('transport_period_closes').select().order('closed_at',ascending:false).limit(100);\n      final closeLineRows=await c.from('transport_period_close_lines').select().limit(1000);\n      final rateRows=await c.from('transport_commission_rate_history').select().order('created_at',ascending:false).limit(500);
       final d=await c.from('transport_payment_submissions').select().order('submitted_at',ascending:false).limit(300);
-      if(!mounted)return;setState(() { drivers=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rides=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); payments=(d as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rates=(rateRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); error=null; loading=false; });
+      if(!mounted)return;setState(() { drivers=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rides=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); payments=(d as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rates=(rateRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rideDetails=(detailRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); closes=(closeRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); closeLines=(closeLineRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); error=null; loading=false; });
     }catch(e){if(mounted)setState(() { error=e.toString(); loading=false; });}
   }
   Future<void> closePeriod(String type) async {
@@ -175,6 +175,16 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
             trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('إرسال اقتراح نسبة للسائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])
           ));
         }),
+        const Text('الرحلات ومتابعة حالتها',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
+        ...rideDetails.take(150).map((r)=>ListTile(dense:true,
+          title:Text('${r['passenger_name']??'عميل'} • ${r['status']}',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),
+          subtitle:Text('${r['pickup_label']} ← ${r['destination_label']} • الأجرة ${r['agreed_fare']??r['proposed_fare']} ج.م\nرقم الرحلة ${r['id']} • السائق ${r['assigned_driver_provider_id']??'لم يُعيّن'}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))),
+        const Text('أرشيف الإقفالات اليومية والأسبوعية',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
+        ...closes.map((c)=>Card(color:DughryColors.royalNavySurface,child:ExpansionTile(
+          title:Text(c['period_type']=='daily'?'إقفال يومي':'إقفال أسبوعي',style:const TextStyle(color:DughryColors.textLight)),
+          subtitle:Text('${c['period_start']} إلى ${c['period_end']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),
+          children:closeLines.where((l)=>l['close_id']==c['id']).map((l)=>ListTile(dense:true,title:Text('السائق ${l['driver_provider_id']} • ${l['rides_count']} رحلة',style:const TextStyle(color:DughryColors.textLight,fontSize:10)),subtitle:Text('عمولة ${l['commission_total']} • مدفوع ${l['paid_total']} • متبقّي ${l['outstanding_total']} ج.م',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))).toList(),
+        ))),
         const Text('سجل نسب العمولة والاتفاقات',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...rates.map((r)=>ListTile(dense:true,title:Text('السائق ${r['driver_provider_id']} • ${r['rate_percent']}%',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),subtitle:Text(r['agreed_at']==null?'اقتراح بانتظار موافقة السائق':'موافق عليه • ${r['agreed_at']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))),
         const Text('طلبات التحويل',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
