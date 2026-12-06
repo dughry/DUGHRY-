@@ -441,7 +441,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 ),
               );
             },
-            icon: const Icon(
+            icon: Icon(
               Icons.location_on_rounded,
               color: _bottomNavIndex == 0 ? DughryColors.silverPrimary : DughryColors.inkText,
             ),
