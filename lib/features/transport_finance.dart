@@ -24,7 +24,8 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
         .eq('driver_provider_id',id).order('completed_at',ascending:false).limit(500);
       final b=await dughrySupabase.from('transport_payment_submissions').select()
         .eq('driver_provider_id',id).order('submitted_at',ascending:false).limit(100);
-      final rateRows=await dughrySupabase.from('transport_commission_rate_history').select().eq('driver_provider_id',id).order('created_at',ascending:false).limit(30);\n      final lock=await dughrySupabase.from('transport_driver_restrictions').select('is_restricted')
+      final rateRows=await dughrySupabase.from('transport_commission_rate_history').select().eq('driver_provider_id',id).order('created_at',ascending:false).limit(30);
+      final lock=await dughrySupabase.from('transport_driver_restrictions').select('is_restricted')
         .eq('driver_provider_id',id).maybeSingle();
       if(!mounted)return;
       setState((){providerId=id;rows=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
@@ -98,7 +99,8 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
       final c=dughryAdminSupabase;
       final a=await c.from('registration_requests').select('id,user_id,name,phone,governorate_ar,status').eq('provider_type','transportProvider').order('created_at',ascending:false).limit(200);
       final b=await c.from('transport_ride_accounting').select().order('completed_at',ascending:false).limit(1000);
-      final rateRows=await c.from('transport_commission_rate_history').select().order('created_at',ascending:false).limit(500);\n      final d=await c.from('transport_payment_submissions').select().order('submitted_at',ascending:false).limit(300);
+      final rateRows=await c.from('transport_commission_rate_history').select().order('created_at',ascending:false).limit(500);
+      final d=await c.from('transport_payment_submissions').select().order('submitted_at',ascending:false).limit(300);
       if(!mounted)return;setState(() { drivers=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rides=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); payments=(d as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rates=(rateRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); error=null; loading=false; });
     }catch(e){if(mounted)setState(() { error=e.toString(); loading=false; });}
   }
