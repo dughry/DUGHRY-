@@ -21,6 +21,44 @@ alter table public.in_app_notifications
     'transport_ride_status'
   ));
 
+-- Retain only the latest driver location while at least one ride is active.
+-- Once the driver's final active ride closes, remove the stored coordinates.
+create or replace function private.clear_transport_location_after_ride_close()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.status in ('completed', 'cancelled', 'expired')
+     and new.assigned_driver_provider_id is not null
+     and not exists (
+       select 1
+       from public.transport_rides active_ride
+       where active_ride.assigned_driver_provider_id = new.assigned_driver_provider_id
+         and active_ride.id <> new.id
+         and active_ride.status in (
+           'driver_selected', 'driver_arriving', 'driver_arrived', 'in_progress'
+         )
+     ) then
+    delete from public.transport_driver_locations
+    where driver_provider_id = new.assigned_driver_provider_id;
+  end if;
+  return new;
+end;
+$function$;
+
+revoke all on function private.clear_transport_location_after_ride_close()
+  from public, anon, authenticated;
+
+drop trigger if exists transport_clear_location_after_ride_close
+  on public.transport_rides;
+create trigger transport_clear_location_after_ride_close
+  after update of status on public.transport_rides
+  for each row
+  when (new.status in ('completed', 'cancelled', 'expired'))
+  execute function private.clear_transport_location_after_ride_close();
+
 create or replace function private.notify_transport_ride_created()
 returns trigger
 language plpgsql
