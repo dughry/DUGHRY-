@@ -193,3 +193,4 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
 # Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
+# Build 653 follow-up: realtime notification sound and vibration validation.
