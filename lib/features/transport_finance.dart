@@ -97,6 +97,26 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
       if(!mounted)return;setState(() { drivers=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rides=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); payments=(d as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); error=null; loading=false; });
     }catch(e){if(mounted)setState(() { error=e.toString(); loading=false; });}
   }
+  Future<void> closePeriod(String type) async {
+    final now=DateTime.now();
+    late DateTime start,end;
+    if(type=='daily'){
+      start=DateTime(now.year,now.month,now.day);end=start.add(const Duration(days:1));
+    }else{
+      final daysSinceSaturday=(now.weekday+1)%7;
+      start=DateTime(now.year,now.month,now.day).subtract(Duration(days:daysSinceSaturday));
+      end=start.add(const Duration(days:7));
+    }
+    try{
+      await dughryAdminSupabase.rpc('admin_close_transport_period',params:{
+        'p_period_type':type,
+        'p_period_start':start.toUtc().toIso8601String(),
+        'p_period_end':end.toUtc().toIso8601String(),
+      });
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(type=='daily'?'تم حفظ إقفال اليوم دون تكرار.':'تم حفظ الإقفال الأسبوعي دون تكرار.')));
+      await load();
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر إقفال الفترة: $e')));}
+  }
   Future<void> rate(Map<String,dynamic> d) async{
     final c=TextEditingController(text:'0');final n=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(backgroundColor:DughryColors.royalNavyCard,title:const Text('نسبة متفق عليها',style:TextStyle(color:DughryColors.goldBright)),content:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -132,6 +152,11 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
       child:loading?const Center(child:CircularProgressIndicator()):error!=null?Column(children:[Text(error!,style:const TextStyle(color:Colors.orangeAccent)),TextButton(onPressed:load,child:const Text('إعادة المحاولة'))]):Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[const Expanded(child:Text('إدارة النقل والمواصلات',style:TextStyle(color:DughryColors.goldBright,fontSize:18,fontWeight:FontWeight.w900))),IconButton(onPressed:load,icon:const Icon(Icons.refresh,color:DughryColors.goldBright))]),
         Wrap(spacing:8,children:[metric('السائقون',drivers.length.toDouble()),metric('الرحلات المحتسبة',rides.length.toDouble()),metric('إجمالي العمولات',total)]),
+        const SizedBox(height:8),
+        Wrap(spacing:8,children:[
+          OutlinedButton.icon(onPressed:()=>closePeriod('daily'),icon:const Icon(Icons.today),label:const Text('إقفال اليوم')),
+          OutlinedButton.icon(onPressed:()=>closePeriod('weekly'),icon:const Icon(Icons.date_range),label:const Text('إقفال الأسبوع')),
+        ]),
         const Text('السائقون ونسب الاتفاق',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...drivers.map((d)=>Card(color:DughryColors.royalNavySurface,child:ListTile(title:Text('${d['name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('${d['phone']??''} • ${d['governorate_ar']??''}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('تحديد نسبة باتفاق السائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])))),
         const Text('طلبات التحويل',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
