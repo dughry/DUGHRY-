@@ -468,6 +468,11 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
     setState(() => _loading = true);
     try {
       await DughryTransportStore.updateRideStatus(ride.id, next);
+      if (next == 'completed') {
+        _driverRideCheckTimer?.cancel();
+        _driverRideCheckTimer = null;
+        await _stopDriverLocationTracking();
+      }
       await _refresh();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تم تحديث حالة المشوار: ${_statusLabel(next)}')),
@@ -656,6 +661,16 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
             const Text('مشاويري', style: TextStyle(color: DughryColors.goldBright, fontSize: 16, fontWeight: FontWeight.w900)),
           ] else ...[
             Text('الطلبات المفتوحة في ${DughryLocationStore.currentGovernorate.nameAr}', style: const TextStyle(color: DughryColors.textSecondary)),
+            if (_rides.any((ride) =>
+                ride.assignedDriverProviderId != null &&
+                _activeRideStatuses.contains(ride.status)))
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'يتم مشاركة موقعك مع العميل أثناء المشوار النشط فقط، ويتوقف التتبع عند انتهاء المشوار.',
+                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+                ),
+              ),
           ],
           const SizedBox(height: 8),
           _buildRides(),
