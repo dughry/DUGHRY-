@@ -26,6 +26,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
   List<TransportRideRecord> _rides = [];
   StreamSubscription<Position>? _driverPositionSubscription;
   Timer? _passengerLocationTimer;
+  Timer? _driverRideCheckTimer;
   final Map<String, TransportDriverLocationRecord> _driverLocations = {};
   bool _locationNoticeShown = false;
 
@@ -55,6 +56,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
     _destinationLabel.dispose();
     _fare.dispose();
     _passengerLocationTimer?.cancel();
+    _driverRideCheckTimer?.cancel();
     unawaited(_driverPositionSubscription?.cancel());
     super.dispose();
   }
@@ -85,11 +87,17 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
 
     if (widget.driverMode && hasActiveAssignedRide) {
       await _startDriverLocationTracking();
+      _driverRideCheckTimer ??= Timer.periodic(
+        const Duration(seconds: 15),
+        (_) => unawaited(_checkDriverRideStillActive()),
+      );
       _passengerLocationTimer?.cancel();
       _passengerLocationTimer = null;
       return;
     }
 
+    _driverRideCheckTimer?.cancel();
+    _driverRideCheckTimer = null;
     await _stopDriverLocationTracking();
 
     if (!widget.driverMode && hasActiveAssignedRide) {
@@ -104,6 +112,19 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
       if (_driverLocations.isNotEmpty && mounted) {
         setState(_driverLocations.clear);
       }
+    }
+  }
+
+  Future<void> _checkDriverRideStillActive() async {
+    try {
+      final active = await DughryTransportStore.loadAssignedRidesForDriver();
+      if (active.isEmpty) {
+        _driverRideCheckTimer?.cancel();
+        _driverRideCheckTimer = null;
+        await _stopDriverLocationTracking();
+      }
+    } catch (_) {
+      // A temporary network issue does not change the active-ride state.
     }
   }
 
