@@ -143,7 +143,7 @@ class _TransportRegistrationSectionState extends State<TransportRegistrationSect
 
   @override
   Widget build(BuildContext context) {
-    return Theme(data: Theme.of(context).copyWith(
+    return Theme(data: DughryColors.originalTheme.copyWith(
       inputDecorationTheme: const InputDecorationTheme(filled: true),
       textTheme: Theme.of(context).textTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
     ), child: Container(
