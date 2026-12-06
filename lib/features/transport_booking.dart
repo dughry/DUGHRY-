@@ -187,8 +187,10 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
       await DughryTransportStore.updateDriverLocation(
         latitude: position.latitude,
         longitude: position.longitude,
-        heading: position.heading,
-        accuracyMeters: position.accuracy,
+        heading: position.heading.isFinite ? position.heading : null,
+        accuracyMeters: position.accuracy.isFinite && position.accuracy >= 0
+            ? position.accuracy
+            : null,
       );
     } catch (_) {
       _showLocationNotice('تعذر إرسال موقعك الآن. سنحاول مرة أخرى عند تحديث الموقع.');
