@@ -683,6 +683,22 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
             const Text('مشاويري', style: TextStyle(color: DughryColors.goldBright, fontSize: 16, fontWeight: FontWeight.w900)),
           ] else ...[
             Text('الطلبات المفتوحة في ${DughryLocationStore.currentGovernorate.nameAr}', style: const TextStyle(color: DughryColors.textSecondary)),
+            const SizedBox(height:8),
+            OutlinedButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => Dialog(
+                  backgroundColor: DughryColors.royalNavyDeep,
+                  insetPadding: const EdgeInsets.all(12),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(8),
+                    child: const TransportDriverStatementPanel(),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.receipt_long_rounded),
+              label: const Text('كشف حسابي وتسوية مستحقات دوجري'),
+            ),
             if (_rides.any((ride) =>
                 ride.assignedDriverProviderId != null &&
                 _activeRideStatuses.contains(ride.status)))
