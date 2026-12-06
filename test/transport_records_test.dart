@@ -28,6 +28,22 @@ void main() {
       expect(ride.assignedDriverProviderId, 'provider-1');
     });
 
+    test('parses a live driver location update', () {
+      final location = TransportDriverLocationRecord.fromMap({
+        'latitude': 28.9,
+        'longitude': 30.8,
+        'heading': 90,
+        'accuracy_meters': 8.5,
+        'updated_at': '2026-12-06T08:00:00Z',
+      });
+
+      expect(location.latitude, 28.9);
+      expect(location.longitude, 30.8);
+      expect(location.heading, 90);
+      expect(location.accuracyMeters, 8.5);
+      expect(location.updatedAt.isUtc, isTrue);
+    });
+
     test('parses a driver counter-offer', () {
       final offer = TransportRideOfferRecord.fromMap({
         'id': 'offer-1',
