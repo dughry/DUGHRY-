@@ -184,6 +184,13 @@ class DughryTransportStore {
     );
   }
 
+  static Future<void> completeRide(String rideId, {required double fareCollected}) async {
+    await dughrySupabase.rpc(
+      'complete_transport_ride',
+      params: {'p_ride_id': rideId, 'p_fare_collected': fareCollected},
+    );
+  }
+
   static Future<void> updateRideStatus(String rideId, String nextStatus) async {
     await dughrySupabase.rpc(
       'update_transport_ride_status',
