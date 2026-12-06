@@ -397,7 +397,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_forward_rounded,
             color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
           ),
@@ -407,7 +407,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           children: [
             Text(
               'دوجري | ${_activeRole.labelAr}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: _bottomNavIndex == 0 ? DughryColors.textLight : DughryColors.inkText,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
@@ -415,7 +415,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             ),
             Text(
               '${gov.nameAr} - ${DughryLocationStore.selectedCenter}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.royalNavyMid,
                 fontSize: 12,
               ),
@@ -472,7 +472,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         top: false,
         child: Container(
           height: 66,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: _bottomNavIndex == 0 ? DughryColors.royalNavyDeep : DughryColors.beigeRaised,
             border: Border(
               top: BorderSide(color: Color(0x557F9BB8), width: 0.8),
