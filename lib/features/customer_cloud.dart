@@ -527,9 +527,9 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('استكمال بيانات حساب العميل',
-            style: TextStyle(color: DughryColors.silverBright)),
+            style: TextStyle(color: DughryColors.inkText)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم')),
@@ -571,9 +571,9 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: DughryColors.royalNavyCard,
+          backgroundColor: DughryColors.beigeSurface,
           title: Text(existing == null ? 'إضافة عنوان جديد' : 'تعديل العنوان',
-              style: const TextStyle(color: DughryColors.silverBright)),
+              style: const TextStyle(color: DughryColors.inkText)),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               TextField(controller: label, decoration: const InputDecoration(labelText: 'اسم العنوان (المنزل / العمل)')),
@@ -587,7 +587,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                 contentPadding: EdgeInsets.zero,
               ),
               const Text('يتم حفظ العنوان داخل حسابك، ولا يظهر للعملاء الآخرين.',
-                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ]),
           ),
           actions: [
@@ -696,12 +696,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
       iconTheme: const IconThemeData(color: DughryColors.goldBright),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: DughryColors.royalNavySurface,
-        labelStyle: const TextStyle(color: DughryColors.silverMuted),
+        fillColor: DughryColors.beigeSurface,
+        labelStyle: const TextStyle(color: DughryColors.inkText),
         floatingLabelStyle: const TextStyle(color: DughryColors.goldBright),
         enabledBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: const BorderSide(color: DughryColors.borderSubtle),
+          borderSide: const BorderSide(color: DughryColors.beigeRaised),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius,
@@ -716,7 +716,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     final profile = DughryCustomerAuthStore.profile ?? <String, dynamic>{};
     if (DughryCustomerAuthStore.isSignedIn) {
       return Theme(data: _customerPanelTheme(context), child: Card(
-        color: DughryColors.royalNavyCard,
+        color: DughryColors.beigeSurface,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -729,12 +729,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                   height: 86,
                   clipBehavior: Clip.antiAlias,
                   decoration: const BoxDecoration(
-                    color: DughryColors.royalNavySurface,
+                    color: DughryColors.beigeRaised,
                     shape: BoxShape.circle,
                   ),
                   child: snapshot.data == null || snapshot.hasError
                       ? const Icon(Icons.person_rounded,
-                          color: DughryColors.silverBright, size: 38)
+                          color: DughryColors.inkText, size: 38)
                       : Image.network(
                           snapshot.data!,
                           width: 86,
@@ -742,7 +742,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                           fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) => const Icon(
                             Icons.person_rounded,
-                            color: DughryColors.silverBright,
+                            color: DughryColors.inkText,
                             size: 38,
                           ),
                         ),
@@ -760,14 +760,14 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               Text(profile['full_name'] as String? ?? 'حساب العميل',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: DughryColors.silverBright,
+                    color: DughryColors.inkText,
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
                   )),
               const SizedBox(height: 6),
               const Text('حسابك وبياناتك محفوظة على خادم دوجري.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _busy ? null : _editCustomerDetails,
@@ -802,22 +802,22 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               ],
               const SizedBox(height: 12),
               Text('البريد: ${dughrySupabase.auth.currentUser?.email ?? 'اربط حساب Google لاستعادة الحساب لاحقًا'}',
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               Text('الهاتف: ${profile['phone'] ?? 'غير مسجل'}',
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               Text('المحافظة: ${profile['governorate_ar'] ?? 'غير محددة'}',
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               Text('المنطقة: ${profile['center_ar'] ?? 'غير محددة'}',
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               Text('بلد الإقامة: ${profile['country_ar'] ?? 'مصر'}',
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               Text('مكان العمل: ${(profile['workplace_text'] as String?)?.isNotEmpty == true ? profile['workplace_text'] : 'غير محدد'}',
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               const SizedBox(height: 12),
               Row(
                 children: [
                   const Expanded(child: Text('عناويني المحفوظة',
-                      style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800))),
+                      style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800))),
                   IconButton(
                     onPressed: _busy ? null : () => _showAddressEditor(),
                     icon: const Icon(Icons.add_location_alt_rounded, color: DughryColors.goldBright),
@@ -827,16 +827,16 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               ),
               if (DughryCustomerAuthStore.addresses.isEmpty)
                 const Text('لم تحفظ عناوين بعد. أضف عنوانك لتسهيل الطلبات القادمة.',
-                    style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))
+                    style: TextStyle(color: DughryColors.inkText, fontSize: 11))
               else
                 ...DughryCustomerAuthStore.addresses.map((address) => Card(
-                  color: DughryColors.royalNavySurface,
+                  color: DughryColors.beigeRaised,
                   child: ListTile(
                     dense: true,
                     title: Text('${address['label'] ?? 'عنوان'} ${address['is_default'] == true ? '• افتراضي' : ''}',
-                        style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w700)),
+                        style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700)),
                     subtitle: Text('${address['governorate_ar'] ?? ''}، ${address['center_ar'] ?? ''}\n${address['address_text'] ?? ''}',
-                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                     isThreeLine: true,
                     trailing: PopupMenuButton<String>(
                       onSelected: (action) async {
@@ -868,7 +868,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
               const Text(
                 'بيانات حسابك محفوظة على خادم دوجري، ويمكنك استخدام السلة وطلباتي مباشرة.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11),
               ),
               const SizedBox(height: 14),
               OutlinedButton.icon(
@@ -876,12 +876,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (dialogContext) => AlertDialog(
-                      backgroundColor: DughryColors.royalNavyCard,
+                      backgroundColor: DughryColors.beigeSurface,
                       title: const Text('تسجيل الخروج',
-                          style: TextStyle(color: DughryColors.silverBright)),
+                          style: TextStyle(color: DughryColors.inkText)),
                       content: const Text(
                         'هل تريد تسجيل الخروج من حساب العميل؟ بيانات حسابك وطلباتك وعناوينك ستظل محفوظة على الخادم.',
-                        style: TextStyle(color: DughryColors.textLight),
+                        style: TextStyle(color: DughryColors.inkText),
                       ),
                       actions: [
                         TextButton(
@@ -923,7 +923,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     }
 
     return Theme(data: _customerPanelTheme(context), child: Card(
-      color: DughryColors.royalNavyCard,
+      color: DughryColors.beigeSurface,
       child: Padding(
         padding: const EdgeInsets.all(15),
         child: Column(
@@ -931,14 +931,14 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
           children: [
             const Text('ابدأ استخدام دوجري مجانًا',
                 style: TextStyle(
-                  color: DughryColors.silverBright,
+                  color: DughryColors.inkText,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 )),
             const SizedBox(height: 8),
             const Text(
               'سجّل باستخدام حساب Google أولاً حتى يرتبط حسابك ببريدك، وتقدر تسجّل خروج وترجع لنفس الحساب. لا نرسل رسائل SMS أو OTP.',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              style: TextStyle(color: DughryColors.inkText, fontSize: 11),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
@@ -954,7 +954,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             const SizedBox(height: 6),
             const Text('استخدم نفس حساب Google في كل مرة للرجوع إلى حسابك وطلباتك.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
             const SizedBox(height: 14),
             Center(
               child: InkWell(
@@ -965,12 +965,12 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
                   height: 86,
                   clipBehavior: Clip.antiAlias,
                   decoration: const BoxDecoration(
-                    color: DughryColors.royalNavySurface,
+                    color: DughryColors.beigeRaised,
                     shape: BoxShape.circle,
                   ),
                   child: _pickedSignupPhoto == null
                       ? const Icon(Icons.add_a_photo_rounded,
-                          color: DughryColors.silverBright, size: 30)
+                          color: DughryColors.inkText, size: 30)
                       : Image.file(
                           File(_pickedSignupPhoto!.path),
                           width: 86,
@@ -983,7 +983,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             const SizedBox(height: 5),
             const Text('اضغط لاختيار صورتك الشخصية (اختياري)',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
             const SizedBox(height: 12),
             TextField(
               controller: _name,
@@ -1012,7 +1012,7 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
             const SizedBox(height: 9),
             Text(
               'المحافظة والمنطقة المختارة: ${DughryLocationStore.currentGovernorate.nameAr} — ${DughryLocationStore.selectedCenter}',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 11),
             ),
             const SizedBox(height: 14),
             FilledButton.icon(

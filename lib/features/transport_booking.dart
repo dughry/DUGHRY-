@@ -248,7 +248,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
         padding: EdgeInsets.only(top: 8),
         child: Text(
           'جارٍ انتظار تحديث موقع السائق...',
-          style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+          style: TextStyle(color: DughryColors.inkText, fontSize: 12),
         ),
       );
     }
@@ -390,19 +390,19 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: DughryColors.royalNavyCard,
+          backgroundColor: DughryColors.beigeSurface,
           title: const Text('عروض السائقين', style: TextStyle(color: DughryColors.goldBright)),
           content: SizedBox(
             width: double.maxFinite,
             child: offers.isEmpty
-                ? const Text('لسه مفيش عروض. جرّب التحديث بعد شوية.', style: TextStyle(color: DughryColors.textLight))
+                ? const Text('لسه مفيش عروض. جرّب التحديث بعد شوية.', style: TextStyle(color: DughryColors.inkText))
                 : ListView(
                     shrinkWrap: true,
                     children: offers.map((offer) => Card(
-                      color: DughryColors.royalNavySurface,
+                      color: DughryColors.beigeRaised,
                       child: ListTile(
                         title: Text('${offer.offeredFare.toStringAsFixed(0)} جنيه', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.bold)),
-                        subtitle: Text(offer.message.isEmpty ? 'السائق المعتمد • ${offer.status}' : offer.message, style: const TextStyle(color: DughryColors.textLight)),
+                        subtitle: Text(offer.message.isEmpty ? 'السائق المعتمد • ${offer.status}' : offer.message, style: const TextStyle(color: DughryColors.inkText)),
                         trailing: offer.status == 'pending' || offer.status == 'countered'
                             ? FilledButton(
                                 onPressed: () async {
@@ -420,7 +420,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
                                 },
                                 child: const Text('اختيار'),
                               )
-                            : Text(offer.status, style: const TextStyle(color: DughryColors.textSecondary)),
+                            : Text(offer.status, style: const TextStyle(color: DughryColors.inkText)),
                       ),
                     )).toList(),
                   ),
@@ -439,7 +439,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('تقديم عرض للمشوار', style: TextStyle(color: DughryColors.goldBright)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -496,7 +496,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          backgroundColor: DughryColors.royalNavyCard,
+          backgroundColor: DughryColors.beigeSurface,
           title: const Text(
             'إنهاء المشوار وتسجيل الأجرة',
             style: TextStyle(color: DughryColors.goldBright),
@@ -506,7 +506,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
             children: [
               const Text(
                 'اكتب المبلغ الذي استلمته فعليًا من العميل. ستُحسب عمولة دوجري على هذا المبلغ فقط.',
-                style: TextStyle(color: DughryColors.textLight),
+                style: TextStyle(color: DughryColors.inkText),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -600,7 +600,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
       children: [
         const Text('احجز مشوارك', style: TextStyle(color: DughryColors.goldBright, fontSize: 19, fontWeight: FontWeight.w900)),
         const SizedBox(height: 6),
-        const Text('حدد الركوب والوجهة على الخريطة، ثم اقترح السعر المناسب.', style: TextStyle(color: DughryColors.textSecondary)),
+        const Text('حدد الركوب والوجهة على الخريطة، ثم اقترح السعر المناسب.', style: TextStyle(color: DughryColors.inkText)),
         const SizedBox(height: 12),
         SegmentedButton<bool>(
           segments: const [
@@ -660,21 +660,21 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
 
   Widget _buildRides() {
     if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
-    if (_error != null) return Text('تعذر تحميل المشاوير: $_error', style: const TextStyle(color: DughryColors.textSecondary));
+    if (_error != null) return Text('تعذر تحميل المشاوير: $_error', style: const TextStyle(color: DughryColors.inkText));
     if (_rides.isEmpty) return const Padding(
       padding: EdgeInsets.all(18),
-      child: Text('لا توجد مشاوير حالياً.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary)),
+      child: Text('لا توجد مشاوير حالياً.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.inkText)),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: _rides.map((ride) => Card(
-        color: DughryColors.royalNavyCard,
+        color: DughryColors.beigeSurface,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('${ride.pickupLabel}  ←  ${ride.destinationLabel}', style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
+              Text('${ride.pickupLabel}  ←  ${ride.destinationLabel}', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
               const SizedBox(height: 5),
               Text('السعر المقترح: ${ride.proposedFare.toStringAsFixed(0)} جنيه • ${_statusLabel(ride.status)}', style: const TextStyle(color: DughryColors.goldBright, fontSize: 12)),
               if (widget.driverMode) ...[
@@ -749,13 +749,13 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
             const Divider(color: DughryColors.goldMuted, height: 28),
             const Text('مشاويري', style: TextStyle(color: DughryColors.goldBright, fontSize: 16, fontWeight: FontWeight.w900)),
           ] else ...[
-            Text('الطلبات المفتوحة في ${DughryLocationStore.currentGovernorate.nameAr}', style: const TextStyle(color: DughryColors.textSecondary)),
+            Text('الطلبات المفتوحة في ${DughryLocationStore.currentGovernorate.nameAr}', style: const TextStyle(color: DughryColors.inkText)),
             const SizedBox(height:8),
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
                 context: context,
                 builder: (ctx) => Dialog(
-                  backgroundColor: DughryColors.royalNavyDeep,
+                  backgroundColor: DughryColors.skyBackground,
                   insetPadding: const EdgeInsets.all(12),
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(8),
@@ -773,7 +773,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
                   'يتم مشاركة موقعك مع العميل أثناء المشوار النشط فقط، ويتوقف التتبع عند انتهاء المشوار.',
-                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+                  style: TextStyle(color: DughryColors.inkText, fontSize: 12),
                 ),
               ),
           ],
