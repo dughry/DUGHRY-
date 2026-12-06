@@ -23,6 +23,35 @@ alter table public.in_app_notifications
 
 -- Retain only the latest driver location while at least one ride is active.
 -- Once the driver's final active ride closes, remove the stored coordinates.
+-- Email/password provider accounts can read only their own transport events.
+-- Existing Google-authenticated notification policies remain unchanged.
+drop policy if exists "Users can read own transport notifications"
+  on public.in_app_notifications;
+create policy "Users can read own transport notifications"
+  on public.in_app_notifications
+  for select to authenticated
+  using (
+    audience = 'user'
+    and recipient_user_id = (select auth.uid())
+    and event_type like 'transport_%'
+  );
+
+drop policy if exists "Users can mark own transport notifications read"
+  on public.in_app_notifications;
+create policy "Users can mark own transport notifications read"
+  on public.in_app_notifications
+  for update to authenticated
+  using (
+    audience = 'user'
+    and recipient_user_id = (select auth.uid())
+    and event_type like 'transport_%'
+  )
+  with check (
+    audience = 'user'
+    and recipient_user_id = (select auth.uid())
+    and event_type like 'transport_%'
+  );
+
 create or replace function private.clear_transport_location_after_ride_close()
 returns trigger
 language plpgsql
