@@ -55,7 +55,7 @@ jobs:
           repositories = content[repo_start:repo_end]
           if "mavenCentral()" not in repositories:
               insert_at = repo_start + len("repositories {")
-              content = content[:insert_at] + "\\n        mavenCentral()" + content[insert_at:]
+              content = content[:insert_at] + chr(10) + "        mavenCentral()" + content[insert_at:]
           settings.write_text(content)
           PY
           cp /tmp/pubspec.yaml.bak pubspec.yaml
@@ -80,11 +80,11 @@ jobs:
                       raise SystemExit("Could not find compileOptions in app/build.gradle.kts")
                   content = content.replace(
                       "compileOptions {",
-                      "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true",
+                      "compileOptions {" + chr(10) + "        isCoreLibraryDesugaringEnabled = true",
                       1,
                   )
               if "desugar_jdk_libs" not in content:
-                  content += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
+                  content += chr(10) + "dependencies {" + chr(10) + '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' + chr(10) + "}" + chr(10)
               path.write_text(content)
           elif groovy.exists():
               path = groovy
@@ -94,11 +94,11 @@ jobs:
                       raise SystemExit("Could not find compileOptions in app/build.gradle")
                   content = content.replace(
                       "compileOptions {",
-                      "compileOptions {\\n        coreLibraryDesugaringEnabled true",
+                      "compileOptions {" + chr(10) + "        coreLibraryDesugaringEnabled true",
                       1,
                   )
               if "desugar_jdk_libs" not in content:
-                  content += "\\ndependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n}\\n"
+                  content += chr(10) + "dependencies {" + chr(10) + "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'" + chr(10) + "}" + chr(10)
               path.write_text(content)
           else:
               raise SystemExit("Could not find Android app Gradle file")
