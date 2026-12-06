@@ -38,6 +38,7 @@ begin
     select distinct r.user_id
     from public.registration_requests r
     where r.status = 'active'
+      and r.user_id is not null
       and r.provider_type = 'transportProvider'
       and r.governorate_ar = new.governorate_ar
       and coalesce(r.accepted_contract, false) = true
