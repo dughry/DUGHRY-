@@ -5007,7 +5007,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
-                        color: const DughryColors.beigeSurface,
+                        color: DughryColors.beigeSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: DughryColors.goldPrimary),
                       ),
@@ -5025,7 +5025,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const DughryColors.beigeSurface,
+                        color: DughryColors.beigeSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.orangeAccent),
                       ),
@@ -5044,7 +5044,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const DughryColors.beigeSurface,
+                      color: DughryColors.beigeSurface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: .55)),
                     ),
