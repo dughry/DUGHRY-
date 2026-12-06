@@ -142,7 +142,8 @@ revoke all on function private.notify_transport_driver_offer()
 drop trigger if exists transport_driver_offer_user_notification
   on public.transport_ride_offers;
 create trigger transport_driver_offer_user_notification
-  after insert on public.transport_ride_offers
+  after insert or update of offered_fare, message
+  on public.transport_ride_offers
   for each row execute function private.notify_transport_driver_offer();
 
 create or replace function private.notify_transport_ride_assignment_and_status()
