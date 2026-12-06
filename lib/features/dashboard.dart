@@ -103,10 +103,10 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: DughryColors.royalNavyCard,
+          backgroundColor: DughryColors.skyBackground,
           title: const Text(
             'دخول لوحة إدارة دوجري',
-            style: TextStyle(color: DughryColors.silverBright),
+            style: TextStyle(color: DughryColors.inkText),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -114,7 +114,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             children: [
               const Text(
                 'سجّل الدخول بالبريد وكلمة المرور لحساب الإدارة المعتمد.',
-                style: TextStyle(color: DughryColors.textLight),
+                style: TextStyle(color: DughryColors.inkText),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -125,14 +125,14 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 decoration: const InputDecoration(
                   labelText: 'البريد الإلكتروني',
                   filled: true,
-                  fillColor: DughryColors.royalNavySurface,
-                  labelStyle: TextStyle(color: DughryColors.textSecondary),
+                  fillColor: DughryColors.beigeSurface,
+                  labelStyle: TextStyle(color: DughryColors.inkText),
                   enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: DughryColors.borderSubtle),
+                    borderSide: BorderSide(color: DughryColors.beigeRaised),
                     borderRadius: BorderRadius.all(Radius.circular(12)),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: DughryColors.goldBright, width: 1.5),
+                    borderSide: BorderSide(color: DughryColors.goldPrimary, width: 1.5),
                     borderRadius: BorderRadius.all(Radius.circular(12)),
                   ),
                 ),
@@ -325,7 +325,9 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     bool showOrdersBadge = false,
   }) {
     final selected = _bottomNavIndex == index;
-    final iconColor = selected ? DughryColors.goldBright : DughryColors.silverMuted;
+    final iconColor = _bottomNavIndex == 0
+        ? (selected ? DughryColors.goldBright : DughryColors.silverMuted)
+        : (selected ? DughryColors.inkText : DughryColors.royalNavyMid);
     Widget iconWidget = Icon(icon, color: iconColor, size: 23);
     if (showCartBadge) {
       iconWidget = Badge(
@@ -386,15 +388,18 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final gov = DughryLocationStore.currentGovernorate;
-    return Scaffold(
+    return Theme(
+      data: _bottomNavIndex == 0 ? DughryColors.originalTheme : DughryColors.unifiedPageTheme,
+      child: Scaffold(
       appBar: AppBar(
-        backgroundColor: DughryColors.royalNavyDeep,
+        backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyDeep : DughryColors.skyBackground,
+        foregroundColor: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(
             Icons.arrow_forward_rounded,
-            color: DughryColors.silverBright,
+            color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
           ),
         ),
         title: Column(
@@ -403,7 +408,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             Text(
               'دوجري | ${_activeRole.labelAr}',
               style: const TextStyle(
-                color: DughryColors.textLight,
+                color: _bottomNavIndex == 0 ? DughryColors.textLight : DughryColors.inkText,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -411,7 +416,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             Text(
               '${gov.nameAr} - ${DughryLocationStore.selectedCenter}',
               style: const TextStyle(
-                color: DughryColors.silverBright,
+                color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.royalNavyMid,
                 fontSize: 12,
               ),
             ),
@@ -424,7 +429,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
               showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
-                backgroundColor: DughryColors.royalNavyMid,
+                backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyMid : DughryColors.skyBackground,
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                 ),
@@ -438,7 +443,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             },
             icon: const Icon(
               Icons.location_on_rounded,
-              color: DughryColors.silverPrimary,
+              color: _bottomNavIndex == 0 ? DughryColors.silverPrimary : DughryColors.inkText,
             ),
           ),
         ],
@@ -468,7 +473,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         child: Container(
           height: 66,
           decoration: const BoxDecoration(
-            color: DughryColors.royalNavyDeep,
+            color: _bottomNavIndex == 0 ? DughryColors.royalNavyDeep : DughryColors.beigeRaised,
             border: Border(
               top: BorderSide(color: Color(0x557F9BB8), width: 0.8),
             ),
@@ -483,6 +488,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
