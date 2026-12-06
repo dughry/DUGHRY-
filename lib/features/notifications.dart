@@ -90,7 +90,10 @@ class DughryNotificationStore {
   static Future<void> startRealtime() async {
     final client = dughryActiveAuthSupabase;
     final user = client.auth.currentUser;
-    if (user == null) return;
+    if (user == null) {
+      await stopRealtime();
+      return;
+    }
     await restorePreferences();
     await stopRealtime();
     final userId = user.id;
