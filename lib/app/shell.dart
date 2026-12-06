@@ -51,9 +51,11 @@ class DughryApp extends StatelessWidget {
           ),
         ),
       ),
-      home: RoleDashboardScreen(
-        initialRole: UserRoleType.customer,
-        onLocationUpdated: () {},
+      home: DughryNotificationDashboard(
+        child: RoleDashboardScreen(
+          initialRole: UserRoleType.customer,
+          onLocationUpdated: () {},
+        ),
       ),
     );
   }

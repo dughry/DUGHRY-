@@ -27,6 +27,7 @@ part 'features/dashboard.dart';
 part 'features/location_picker.dart';
 part 'features/marketplace.dart';
 part 'features/notifications.dart';
+part 'features/notification_bell.dart';
 part 'features/finance.dart';
 part 'features/commission.dart';
 part 'features/provider_profile.dart';

@@ -43,6 +43,27 @@ class DughryNotificationStore {
 
   static int get unreadCount => items.value.where((item) => !item.isRead).length;
 
+  static bool soundEnabled = true;
+  static bool vibrationEnabled = true;
+
+  static Future<void> restorePreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    soundEnabled = prefs.getBool('dughry_notification_sound_enabled') ?? true;
+    vibrationEnabled = prefs.getBool('dughry_notification_vibration_enabled') ?? true;
+  }
+
+  static Future<void> setSoundEnabled(bool enabled) async {
+    soundEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('dughry_notification_sound_enabled', enabled);
+  }
+
+  static Future<void> setVibrationEnabled(bool enabled) async {
+    vibrationEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('dughry_notification_vibration_enabled', enabled);
+  }
+
   static Future<void> refresh() async {
     final user = dughryActiveAuthSupabase.auth.currentUser;
     final isAdmin = DughryPortalStore.isAdminAuthenticated;
@@ -70,6 +91,7 @@ class DughryNotificationStore {
     final client = dughryActiveAuthSupabase;
     final user = client.auth.currentUser;
     if (user == null) return;
+    await restorePreferences();
     await stopRealtime();
     final userId = user.id;
     _channelClient = client;
@@ -79,7 +101,15 @@ class DughryNotificationStore {
           event: PostgresChangeEvent.insert,
           schema: 'public',
           table: 'in_app_notifications',
-          callback: (_) => unawaited(refresh()),
+          callback: (_) {
+            if (soundEnabled) {
+              unawaited(SystemSound.play(SystemSoundType.alert));
+            }
+            if (vibrationEnabled) {
+              unawaited(HapticFeedback.mediumImpact());
+            }
+            unawaited(refresh());
+          },
         )
         .subscribe();
     await refresh();
@@ -124,6 +154,8 @@ class DughryNotificationsScreen extends StatefulWidget {
 class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
   bool _loading = true;
   String? _error;
+  bool _soundEnabled = true;
+  bool _vibrationEnabled = true;
 
   @override
   void initState() {
@@ -138,7 +170,12 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
       } else {
         await DughryNotificationStore.stopRealtime();
       }
-      if (mounted) setState(() { _loading = false; _error = null; });
+      if (mounted) setState(() {
+        _loading = false;
+        _error = null;
+        _soundEnabled = DughryNotificationStore.soundEnabled;
+        _vibrationEnabled = DughryNotificationStore.vibrationEnabled;
+      });
     } catch (_) {
       if (mounted) setState(() {
         _loading = false;
@@ -162,6 +199,33 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
         title: const Text('إشعارات دوجري'),
         backgroundColor: DughryColors.royalNavyDeep,
         actions: [
+          PopupMenuButton<String>(
+            tooltip: 'إعدادات الإشعارات',
+            icon: const Icon(Icons.tune_rounded),
+            onSelected: (value) async {
+              if (value == 'sound') {
+                final next = !_soundEnabled;
+                await DughryNotificationStore.setSoundEnabled(next);
+                if (mounted) setState(() => _soundEnabled = next);
+              } else if (value == 'vibration') {
+                final next = !_vibrationEnabled;
+                await DughryNotificationStore.setVibrationEnabled(next);
+                if (mounted) setState(() => _vibrationEnabled = next);
+              }
+            },
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem<String>(
+                value: 'sound',
+                checked: _soundEnabled,
+                child: const Text('صوت الإشعارات'),
+              ),
+              CheckedPopupMenuItem<String>(
+                value: 'vibration',
+                checked: _vibrationEnabled,
+                child: const Text('اهتزاز الهاتف'),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'تحديث',
             onPressed: _load,
