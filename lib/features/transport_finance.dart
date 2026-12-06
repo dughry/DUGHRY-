@@ -65,7 +65,7 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
     final total=sum(rows,'commission_amount');
     final paid=sum(payments.where((p)=>p['status']=='confirmed'||p['status']=='partially_confirmed').toList(),'amount_confirmed');
     final today=DateTime.now();final daily=rows.where((r){final d=DateTime.tryParse(r['completed_at']?.toString()??'')?.toLocal();return d!=null&&d.year==today.year&&d.month==today.month&&d.day==today.day;}).toList();
-    final weekly=rows.where((r){final d=DateTime.tryParse(r['completed_at']?.toString()??'')?.toLocal();return d!=null&&today.difference(d).inDays<7;}).toList();
+    final weekStart=DateTime(today.year,today.month,today.day).subtract(Duration(days:(today.weekday+1)%7));final weekEnd=weekStart.add(const Duration(days:7));final weekly=rows.where((r){final d=DateTime.tryParse(r['completed_at']?.toString()??'')?.toLocal();return d!=null&&!d.isBefore(weekStart)&&d.isBefore(weekEnd);}).toList();
     return Directionality(textDirection:TextDirection.rtl,child:Container(padding:const EdgeInsets.all(14),
       decoration:BoxDecoration(color:DughryColors.royalNavyCard,borderRadius:BorderRadius.circular(18)),
       child:loading?const Center(child:CircularProgressIndicator()):error!=null?Column(children:[Text(error!,style:const TextStyle(color:Colors.orangeAccent)),TextButton(onPressed:load,child:const Text('إعادة المحاولة'))]):
@@ -76,7 +76,7 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
         const SizedBox(height:10),const Text('الرحلات المكتملة',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         if(rows.isEmpty)const Text('لا توجد رحلات محتسبة حتى الآن.',style:TextStyle(color:DughryColors.textSecondary)),
         ...rows.map((r)=>Card(color:DughryColors.royalNavySurface,child:ListTile(
-          title:Text('رحلة ${r['ride_id']} • ${r['passenger_name']??'عميل'}',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),
+          title:Text('مشوار ${rows.indexOf(r)+1} • ${r['passenger_name']??'عميل'}',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),
           subtitle:Text('الأجرة ${r['fare_collected']} ج.م • النسبة ${r['commission_rate']}% • العمولة ${r['commission_amount']} ج.م',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10))))),
         FilledButton.icon(onPressed:(total-paid)>0?submitPayment:null,icon:const Icon(Icons.payments),label:const Text('تم التحويل — إرسال إثبات الدفع')),
         const Text('طلبات الدفع',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
@@ -165,7 +165,16 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
           OutlinedButton.icon(onPressed:()=>closePeriod('weekly'),icon:const Icon(Icons.date_range),label:const Text('إقفال الأسبوع')),
         ]),
         const Text('السائقون ونسب الاتفاق',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
-        ...drivers.map((d)=>Card(color:DughryColors.royalNavySurface,child:ListTile(title:Text('${d['name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('${d['phone']??''} • ${d['governorate_ar']??''}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('تحديد نسبة باتفاق السائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])))),
+        ...drivers.map((d){
+          final driverRows=rides.where((r)=>r['driver_provider_id']==d['id']).toList();
+          final earned=driverRows.fold<double>(0,(v,r)=>v+((r['commission_amount'] as num?)?.toDouble()??0));
+          final driverPaid=payments.where((p)=>p['driver_provider_id']==d['id']&&(p['status']=='confirmed'||p['status']=='partially_confirmed')).fold<double>(0,(v,p)=>v+((p['amount_confirmed'] as num?)?.toDouble()??0));
+          return Card(color:DughryColors.royalNavySurface,child:ListTile(
+            title:Text('${d['name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),
+            subtitle:Text('${d['phone']??''} • ${d['governorate_ar']??''}\nرحلات: ${driverRows.length} • عمولة: ${earned.toStringAsFixed(2)} • مسدّد: ${driverPaid.toStringAsFixed(2)} • متبقّي: ${(earned-driverPaid).clamp(0,double.infinity).toStringAsFixed(2)} ج.م',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),
+            trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('إرسال اقتراح نسبة للسائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])
+          ));
+        }),
         const Text('سجل نسب العمولة والاتفاقات',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...rates.map((r)=>ListTile(dense:true,title:Text('السائق ${r['driver_provider_id']} • ${r['rate_percent']}%',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),subtitle:Text(r['agreed_at']==null?'اقتراح بانتظار موافقة السائق':'موافق عليه • ${r['agreed_at']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))),
         const Text('طلبات التحويل',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
