@@ -5031,6 +5031,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
                       _adminNavigationTile(Icons.percent_rounded, 'نسب دوجري', 'commission'),
                       _adminNavigationTile(Icons.notifications_active_rounded, 'المتابعة والتنبيهات', 'monitoring'),
+                      _adminNavigationTile(Icons.local_taxi_rounded, 'إدارة النقل والمواصلات', 'transport'),
                     ],
                   ),
                   if (_selectedAdminSection != 'home')
@@ -5271,9 +5272,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'monitoring') _buildMonitoringPanel(),
+                  if (_selectedAdminSection == 'transport') const TransportAdminManagementPanel(),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
                   if (_selectedAdminSection == 'commission')
