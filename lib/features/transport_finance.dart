@@ -8,7 +8,7 @@ class TransportDriverStatementPanel extends StatefulWidget {
 class _TransportDriverStatementPanelState extends State<TransportDriverStatementPanel> {
   bool loading=true, restricted=false;
   String? error, providerId;
-  List<Map<String,dynamic>> rows=[], payments=[];
+  List<Map<String,dynamic>> rows=[], payments=[], rates=[];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
     setState(()=>loading=true);
@@ -24,13 +24,17 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
         .eq('driver_provider_id',id).order('completed_at',ascending:false).limit(500);
       final b=await dughrySupabase.from('transport_payment_submissions').select()
         .eq('driver_provider_id',id).order('submitted_at',ascending:false).limit(100);
-      final lock=await dughrySupabase.from('transport_driver_restrictions').select('is_restricted')
+      final rateRows=await dughrySupabase.from('transport_commission_rate_history').select().eq('driver_provider_id',id).order('created_at',ascending:false).limit(30);\n      final lock=await dughrySupabase.from('transport_driver_restrictions').select('is_restricted')
         .eq('driver_provider_id',id).maybeSingle();
       if(!mounted)return;
       setState((){providerId=id;rows=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
         payments=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
         restricted=lock?['is_restricted']==true;error=null;loading=false;});
     } catch(e){if(mounted)setState(() { error=e.toString(); loading=false; });}
+  }
+  Future<void> confirmRate(String id) async {
+    try { await dughrySupabase.rpc('confirm_transport_commission_rate',params:{'p_rate_id':id}); await load(); }
+    catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تأكيد النسبة: $e')));}
   }
   double sum(Iterable<Map<String,dynamic>> list,String key)=>list.fold<double>(0,(v,e)=>v+((e[key] as num?)?.toDouble()??0));
   Future<void> submitPayment() async {
@@ -85,7 +89,7 @@ class TransportAdminManagementPanel extends StatefulWidget {
   @override State<TransportAdminManagementPanel> createState()=>_TransportAdminManagementPanelState();
 }
 class _TransportAdminManagementPanelState extends State<TransportAdminManagementPanel>{
-  bool loading=true;String? error;List<Map<String,dynamic>> drivers=[],rides=[],payments=[];
+  bool loading=true;String? error;List<Map<String,dynamic>> drivers=[],rides=[],payments=[],rates=[];
   @override void initState(){super.initState();load();}
   Future<void> load() async{
     setState(()=>loading=true);
@@ -93,8 +97,8 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
       final c=dughryAdminSupabase;
       final a=await c.from('registration_requests').select('id,user_id,name,phone,governorate_ar,status').eq('provider_type','transportProvider').order('created_at',ascending:false).limit(200);
       final b=await c.from('transport_ride_accounting').select().order('completed_at',ascending:false).limit(1000);
-      final d=await c.from('transport_payment_submissions').select().order('submitted_at',ascending:false).limit(300);
-      if(!mounted)return;setState(() { drivers=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rides=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); payments=(d as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); error=null; loading=false; });
+      final rateRows=await c.from('transport_commission_rate_history').select().order('created_at',ascending:false).limit(500);\n      final d=await c.from('transport_payment_submissions').select().order('submitted_at',ascending:false).limit(300);
+      if(!mounted)return;setState(() { drivers=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rides=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); payments=(d as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); rates=(rateRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(); error=null; loading=false; });
     }catch(e){if(mounted)setState(() { error=e.toString(); loading=false; });}
   }
   Future<void> closePeriod(String type) async {
@@ -122,10 +126,10 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(backgroundColor:DughryColors.royalNavyCard,title:const Text('نسبة متفق عليها',style:TextStyle(color:DughryColors.goldBright)),content:Column(mainAxisSize:MainAxisSize.min,children:[
       TextField(controller:c,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'النسبة %')),
       TextField(controller:n,decoration:const InputDecoration(labelText:'تفاصيل موافقة السائق')),
-      const Text('تسري على الرحلات الجديدة فقط، ولا تُفعّل دون اتفاق السائق.',style:TextStyle(color:DughryColors.textSecondary,fontSize:11))
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('حفظ'))]));
+      const Text('سيصل الاقتراح إلى كشف السائق، ولن يبدأ تطبيقه إلا بعد موافقته بنفسه.',style:TextStyle(color:DughryColors.textSecondary,fontSize:11))
+    ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('إرسال اقتراح للسائق'))]));
     final v=double.tryParse(c.text.trim());final memo=n.text.trim();c.dispose();n.dispose();if(ok!=true||v==null||v<0||v>100)return;
-    try{await dughryAdminSupabase.rpc('admin_set_transport_driver_rate',params:{'p_driver_provider_id':d['id'],'p_rate':v,'p_agreed':true,'p_note':memo});await load();}
+    try{await dughryAdminSupabase.rpc('admin_set_transport_driver_rate',params:{'p_driver_provider_id':d['id'],'p_rate':v,'p_agreed':false,'p_note':memo});await load();}
     catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ النسبة: $e')));}
   }
   Future<void> restriction(Map<String,dynamic> d,bool locked) async{
@@ -159,6 +163,8 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
         ]),
         const Text('السائقون ونسب الاتفاق',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...drivers.map((d)=>Card(color:DughryColors.royalNavySurface,child:ListTile(title:Text('${d['name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('${d['phone']??''} • ${d['governorate_ar']??''}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('تحديد نسبة باتفاق السائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])))),
+        const Text('سجل نسب العمولة والاتفاقات',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
+        ...rates.map((r)=>ListTile(dense:true,title:Text('السائق @@{r['driver_provider_id']} • @@{r['rate_percent']}%',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),subtitle:Text(r['agreed_at']==null?'اقتراح بانتظار موافقة السائق':'موافق عليه • @@{r['agreed_at']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))),
         const Text('طلبات التحويل',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...payments.map((p)=>Card(color:DughryColors.royalNavySurface,child:ListTile(title:Text('${p['amount_submitted']} ج.م • ${p['payment_channel']}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('${p['status']} • السائق ${p['driver_provider_id']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),trailing:p['status']=='pending'?IconButton(onPressed:()=>review(p),icon:const Icon(Icons.fact_check,color:DughryColors.goldBright)):null))),
         const Text('كشف الرحلات والعمولات',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
