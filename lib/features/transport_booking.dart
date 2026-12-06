@@ -14,7 +14,8 @@ class TransportBookingTabView extends StatefulWidget {
   State<TransportBookingTabView> createState() => _TransportBookingTabViewState();
 }
 
-class _TransportBookingTabViewState extends State<TransportBookingTabView> {
+class _TransportBookingTabViewState extends State<TransportBookingTabView>
+    with WidgetsBindingObserver {
   final _pickupLabel = TextEditingController();
   final _destinationLabel = TextEditingController();
   final _fare = TextEditingController();
@@ -40,6 +41,7 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final lat = DughryLocationStore.currentLatitude;
     final lng = DughryLocationStore.currentLongitude;
     final gov = DughryLocationStore.currentGovernorate;
@@ -51,7 +53,21 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_syncLocationTracking(_rides));
+    } else {
+      _passengerLocationTimer?.cancel();
+      _passengerLocationTimer = null;
+      _driverRideCheckTimer?.cancel();
+      _driverRideCheckTimer = null;
+      unawaited(_stopDriverLocationTracking());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pickupLabel.dispose();
     _destinationLabel.dispose();
     _fare.dispose();
