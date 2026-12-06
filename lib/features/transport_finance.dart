@@ -29,6 +29,7 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
       if(!mounted)return;
       setState((){providerId=id;rows=(a as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
         payments=(b as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
+        rates=(rateRows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
         restricted=lock?['is_restricted']==true;error=null;loading=false;});
     } catch(e){if(mounted)setState(() { error=e.toString(); loading=false; });}
   }
@@ -164,7 +165,7 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
         const Text('السائقون ونسب الاتفاق',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...drivers.map((d)=>Card(color:DughryColors.royalNavySurface,child:ListTile(title:Text('${d['name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('${d['phone']??''} • ${d['governorate_ar']??''}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('تحديد نسبة باتفاق السائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])))),
         const Text('سجل نسب العمولة والاتفاقات',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
-        ...rates.map((r)=>ListTile(dense:true,title:Text('السائق @@{r['driver_provider_id']} • @@{r['rate_percent']}%',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),subtitle:Text(r['agreed_at']==null?'اقتراح بانتظار موافقة السائق':'موافق عليه • @@{r['agreed_at']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))),
+        ...rates.map((r)=>ListTile(dense:true,title:Text('السائق ${r['driver_provider_id']} • ${r['rate_percent']}%',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),subtitle:Text(r['agreed_at']==null?'اقتراح بانتظار موافقة السائق':'موافق عليه • ${r['agreed_at']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)))),
         const Text('طلبات التحويل',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...payments.map((p)=>Card(color:DughryColors.royalNavySurface,child:ListTile(title:Text('${p['amount_submitted']} ج.م • ${p['payment_channel']}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('${p['status']} • السائق ${p['driver_provider_id']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),trailing:p['status']=='pending'?IconButton(onPressed:()=>review(p),icon:const Icon(Icons.fact_check,color:DughryColors.goldBright)):null))),
         const Text('كشف الرحلات والعمولات',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
