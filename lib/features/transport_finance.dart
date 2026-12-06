@@ -97,7 +97,7 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
     setState(()=>loading=true);
     try{
       final c=dughryAdminSupabase;
-      final a=await c.from('registration_requests').select('id,user_id,name,phone,governorate_ar,status').eq('provider_type','transportProvider').order('created_at',ascending:false).limit(200);
+      final a=await c.from('registration_requests').select('id,user_id,full_name,phone,governorate_ar,status').eq('provider_type','transportProvider').order('created_at',ascending:false).limit(200);
       final b=await c.from('transport_ride_accounting').select().order('completed_at',ascending:false).limit(1000);
       final detailRows=await c.from('transport_rides').select('id,passenger_name,passenger_phone,pickup_label,destination_label,agreed_fare,proposed_fare,status,assigned_driver_provider_id,created_at,completed_at').order('created_at',ascending:false).limit(500);
       final closeRows=await c.from('transport_period_closes').select().order('closed_at',ascending:false).limit(100);
@@ -173,7 +173,7 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
           final earned=driverRows.fold<double>(0,(v,r)=>v+((r['commission_amount'] as num?)?.toDouble()??0));
           final driverPaid=payments.where((p)=>p['driver_provider_id']==d['id']&&(p['status']=='confirmed'||p['status']=='partially_confirmed')).fold<double>(0,(v,p)=>v+((p['amount_confirmed'] as num?)?.toDouble()??0));
           return Card(color:DughryColors.royalNavySurface,child:ListTile(
-            title:Text('${d['name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),
+            title:Text('${d['full_name']??'سائق'}',style:const TextStyle(color:DughryColors.textLight)),
             subtitle:Text('${d['phone']??''} • ${d['governorate_ar']??''}\nرحلات: ${driverRows.length} • عمولة: ${earned.toStringAsFixed(2)} • مسدّد: ${driverPaid.toStringAsFixed(2)} • متبقّي: ${(earned-driverPaid).clamp(0,double.infinity).toStringAsFixed(2)} ج.م',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),
             trailing:PopupMenuButton<String>(onSelected:(v){if(v=='rate')rate(d);if(v=='lock')restriction(d,true);if(v=='unlock')restriction(d,false);},itemBuilder:(ctx)=>const [PopupMenuItem(value:'rate',child:Text('إرسال اقتراح نسبة للسائق')),PopupMenuItem(value:'lock',child:Text('إيقاف صلاحيات السواقة')),PopupMenuItem(value:'unlock',child:Text('إعادة تفعيل السواقة'))])
           ));
