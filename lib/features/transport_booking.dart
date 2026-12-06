@@ -161,6 +161,10 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
         _showLocationNotice('اسمح لدوجري باستخدام الموقع أثناء استعمال التطبيق لتحديث موقعك للعميل.');
         return;
       }
+      if (!mounted ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
 
       // Location sharing runs only while this active-ride screen is open.
       // No background tracking is started.
