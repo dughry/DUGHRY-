@@ -1110,7 +1110,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
     return Scaffold(
       backgroundColor: DughryColors.skyBackground,
       appBar: AppBar(
-        backgroundColor: DughryColors.royalNavyDeep,
+        backgroundColor: DughryColors.skyBackground,
         foregroundColor: DughryColors.goldBright,
         elevation: 5,
         shadowColor: Colors.black26,
@@ -1153,7 +1153,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                             color: DughryColors.goldBright, size: 34),
                         const SizedBox(height: 10),
                         Text(_error!, textAlign: TextAlign.center,
-                            style: const TextStyle(color: DughryColors.textLight)),
+                            style: const TextStyle(color: DughryColors.inkText)),
                         const SizedBox(height: 10),
                         TextButton.icon(
                           onPressed: _loadMenu,
@@ -1173,7 +1173,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                     child: Text(
                       'لا توجد منتجات أو خدمات منشورة لهذا النشاط في هذا القسم حتى الآن.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: DughryColors.textLight, height: 1.6),
+                      style: TextStyle(color: DughryColors.inkText, height: 1.6),
                     ),
                   ),
                 ),
@@ -1210,7 +1210,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                               height: 76,
                               child: product.imageUrl == null || product.imageUrl!.isEmpty
                                   ? const ColoredBox(
-                                      color: DughryColors.royalNavySurface,
+                                      color: DughryColors.beigeRaised,
                                       child: Icon(Icons.shopping_bag_rounded, color: DughryColors.goldBright, size: 32),
                                     )
                                   : Image.network(
@@ -1221,7 +1221,7 @@ class _ProviderCatalogPageState extends State<_ProviderCatalogPage> {
                                       cacheWidth: 240,
                                       cacheHeight: 240,
                                       errorBuilder: (_, __, ___) => const ColoredBox(
-                                        color: DughryColors.royalNavySurface,
+                                        color: DughryColors.beigeRaised,
                                         child: Icon(Icons.broken_image_outlined, color: DughryColors.goldBright),
                                       ),
                                     ),
@@ -1388,7 +1388,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       ]),
       DropdownButtonFormField<String>(
         value: _governorateId ?? DughryLocationStore.selectedGovernorateId,
-        dropdownColor: DughryColors.royalNavyCard,
+        dropdownColor: DughryColors.beigeSurface,
         decoration: const InputDecoration(labelText: 'المحافظة', border: OutlineInputBorder()),
         items: DughryLocationStore.governorates.map((g) => DropdownMenuItem(value: g.id, child: Text(g.nameAr))).toList(),
         onChanged: (v) {
@@ -1402,27 +1402,27 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(
         value: availableCenters.contains(center) ? center : null,
-        dropdownColor: DughryColors.royalNavyCard,
+        dropdownColor: DughryColors.beigeSurface,
         decoration: const InputDecoration(labelText: 'المركز / المنطقة', border: OutlineInputBorder()),
         items: availableCenters.map((area) => DropdownMenuItem(value: area, child: Text(area))).toList(),
         onChanged: (v) => setState(() => _center = v),
       ),
       const SizedBox(height: 12),
-      Text('النتائج في ${gov.nameAr} — $center', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
+      Text('النتائج في ${gov.nameAr} — $center', style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
       const SizedBox(height: 12),
       if (!_loadingProviders && providers.isEmpty) Container(
         padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(color: DughryColors.royalNavyCard, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
+        decoration: BoxDecoration(color: DughryColors.beigeSurface, borderRadius: BorderRadius.circular(18), border: Border.all(color: DughryColors.goldMuted)),
         child: const Column(children: [
           Icon(Icons.search_off_rounded, color: DughryColors.goldBright, size: 36),
           SizedBox(height: 10),
-          Text('لا توجد نتائج مسجلة في هذه المنطقة حالياً', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+          Text('لا توجد نتائج مسجلة في هذه المنطقة حالياً', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
           SizedBox(height: 5),
-          Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          Text('يمكنك تغيير المحافظة أو الرجوع لاختيار قسم آخر.', textAlign: TextAlign.center, style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
         ]),
       ),
       if (_loadingProviders) const Padding(padding: EdgeInsets.all(28), child: Center(child: CircularProgressIndicator())),
-      if (_providerLoadError != null && !_loadingProviders) Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل مقدمي الخدمة. حاول مرة أخرى.', style: const TextStyle(color: DughryColors.textSecondary))),
+      if (_providerLoadError != null && !_loadingProviders) Padding(padding: const EdgeInsets.all(16), child: Text('تعذر تحميل مقدمي الخدمة. حاول مرة أخرى.', style: const TextStyle(color: DughryColors.inkText))),
       if (providers.isNotEmpty) ...[
         const Padding(padding: EdgeInsets.only(bottom: 9), child: Text('مقدمو الخدمات المعتمدون', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         GridView.builder(
@@ -1441,7 +1441,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                             ? Icons.restaurant_rounded
                             : Icons.storefront_rounded;
             return Material(
-              color: DughryColors.royalNavyCard,
+              color: DughryColors.beigeSurface,
               borderRadius: BorderRadius.circular(19),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -1451,7 +1451,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                     if (mounted) setState(() {});
                   } else {
                     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-                      backgroundColor: DughryColors.royalNavyCard,
+                      backgroundColor: DughryColors.beigeSurface,
                       title: Text(provider.fullName),
                       content: Text('${provider.role.labelAr}\n${provider.primaryDetail}\n${provider.governorateAr} • ${provider.addressOrCenter}'),
                       actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
@@ -1477,12 +1477,12 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                         : Center(child: Icon(providerIcon, size: 62, color: DughryColors.goldBright)),
                   )),
                   Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(9, 2, 9, 9), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w900, fontSize: 12)),
+                    Text(provider.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900, fontSize: 12)),
                     const SizedBox(height: 4),
-                    Text(provider.primaryDetail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    Text(provider.primaryDetail, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                     const Spacer(),
                     Text('${provider.role.labelAr} • ${provider.governorateAr}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.bold)),
-                    Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+                    Text(provider.addressOrCenter, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
                     if (provider.role.isProvider) ...[
                       const SizedBox(height: 6),
                       SizedBox(
@@ -1581,7 +1581,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(p.badge, style: const TextStyle(
-                              color: DughryColors.silverBright, fontSize: 8, fontWeight: FontWeight.w700)),
+                              color: DughryColors.inkText, fontSize: 8, fontWeight: FontWeight.w700)),
                           ),
                         ),
                         Center(
@@ -1606,7 +1606,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: DughryColors.textLight,
+                            color: DughryColors.inkText,
                             fontWeight: FontWeight.w900,
                             fontSize: 12,
                           ),
@@ -1616,7 +1616,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                           '${p.categoryTitleAr} • ${p.governorateAr}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 9),
                         ),
                         const Spacer(),
                         Row(
@@ -1641,7 +1641,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                                 child: const Padding(
                                   padding: EdgeInsets.all(8),
                                   child: Icon(Icons.add_shopping_cart_rounded,
-                                      color: DughryColors.royalNavyDeep, size: 18),
+                                      color: DughryColors.inkText, size: 18),
                                 ),
                               ),
                             ),
@@ -1649,7 +1649,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                         ),
                         const SizedBox(height: 2),
                         Text(p.unitLabel, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
                       ],
                     ),
                   ),
@@ -2062,7 +2062,7 @@ class _CategoriesTabView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: DughryColors.beigeRaised,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white24),
+                    border: Border.all(color: DughryColors.beigeRaised),
                   ),
                   child: Icon(cat.icon, size: 14, color: DughryColors.royalNavyMid),
                 ),
@@ -2095,15 +2095,15 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      backgroundColor: DughryColors.royalNavyCard,
+      backgroundColor: DughryColors.beigeSurface,
       title: const Text('بيانات التوصيل',
-          style: TextStyle(color: DughryColors.silverBright)),
+          style: TextStyle(color: DughryColors.inkText)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
             'مرة واحدة فقط: اكتب اسمك ورقم هاتف للتواصل. لا نطلب بريدًا إلكترونيًا أو كلمة مرور.',
-            style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+            style: TextStyle(color: DughryColors.inkText, fontSize: 12),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -2213,7 +2213,7 @@ class _CartTabView extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.shopping_bag_outlined,
-                  color: DughryColors.silverBright,
+                  color: DughryColors.inkText,
                   size: 45,
                 ),
               ),
@@ -2221,7 +2221,7 @@ class _CartTabView extends StatelessWidget {
               const Text(
                 'سلتك لسه فاضية',
                 style: TextStyle(
-                  color: DughryColors.silverBright,
+                  color: DughryColors.inkText,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
@@ -2231,7 +2231,7 @@ class _CartTabView extends StatelessWidget {
                 'اختار المنتجات والخدمات اللي محتاجها من أقسام دوجري، وهتلاقيها هنا.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: DughryColors.textSecondary,
+                  color: DughryColors.inkText,
                   fontSize: 12,
                   height: 1.6,
                 ),
@@ -2289,7 +2289,7 @@ class _CartTabView extends StatelessWidget {
                       ),
                       child: const Icon(
                         Icons.shopping_bag_rounded,
-                        color: DughryColors.silverBright,
+                        color: DughryColors.inkText,
                         size: 27,
                       ),
                     ),
@@ -2303,7 +2303,7 @@ class _CartTabView extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: DughryColors.textLight,
+                              color: DughryColors.inkText,
                               fontWeight: FontWeight.w900,
                               fontSize: 14,
                             ),
@@ -2312,7 +2312,7 @@ class _CartTabView extends StatelessWidget {
                           Text(
                             '${entry.lineTotal.toStringAsFixed(0)} ج.م',
                             style: const TextStyle(
-                              color: DughryColors.silverBright,
+                              color: DughryColors.inkText,
                               fontWeight: FontWeight.w900,
                               fontSize: 13,
                             ),
@@ -2321,7 +2321,7 @@ class _CartTabView extends StatelessWidget {
                           Text(
                             'الكمية: ${entry.quantity}',
                             style: const TextStyle(
-                              color: DughryColors.textSecondary,
+                              color: DughryColors.inkText,
                               fontSize: 11,
                             ),
                           ),
@@ -2384,7 +2384,7 @@ class _CartTabView extends StatelessWidget {
                   const Text(
                     'إجمالي السلة',
                     style: TextStyle(
-                      color: DughryColors.textSecondary,
+                      color: DughryColors.inkText,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -2392,7 +2392,7 @@ class _CartTabView extends StatelessWidget {
                   Text(
                     '${DughryAppStateStore.cartSubtotal.toStringAsFixed(0)} ج.م',
                     style: const TextStyle(
-                      color: DughryColors.silverBright,
+                      color: DughryColors.inkText,
                       fontSize: 19,
                       fontWeight: FontWeight.w900,
                     ),
@@ -2418,7 +2418,7 @@ class _CartTabView extends StatelessWidget {
                     onOrderPlaced();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        backgroundColor: DughryColors.royalNavySurface,
+                        backgroundColor: DughryColors.beigeRaised,
                         content: Text('تم إرسال ${created.length} طلب/طلبات إلى التجار المعنيين بنجاح.'),
                       ),
                     );
@@ -2556,7 +2556,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: DughryColors.royalNavyCard,
+          backgroundColor: DughryColors.beigeSurface,
           title: const Text('قيّم تجربتك مع التاجر', style: TextStyle(color: DughryColors.goldBright)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<int>(
@@ -2609,7 +2609,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
         padding: const EdgeInsets.all(20),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(_error!, textAlign: TextAlign.center,
-            style: const TextStyle(color: DughryColors.textLight)),
+            style: const TextStyle(color: DughryColors.inkText)),
           TextButton.icon(onPressed: _refresh,
             icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
         ]),
@@ -2620,7 +2620,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
         padding: EdgeInsets.all(24),
         child: Text('استخدم دوجري كضيف من حسابي أو أكمل اسمك ورقم هاتفك عند أول طلب علشان تحفظ طلباتك على جهازك.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: DughryColors.textLight)),
+          style: TextStyle(color: DughryColors.inkText)),
       ));
     }
     if (orders.isEmpty) {
@@ -2642,7 +2642,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                 ),
                 child: const Icon(
                   Icons.receipt_long_outlined,
-                  color: DughryColors.silverBright,
+                  color: DughryColors.inkText,
                   size: 43,
                 ),
               ),
@@ -2650,7 +2650,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
               const Text(
                 'لسه مفيش طلبات',
                 style: TextStyle(
-                  color: DughryColors.silverBright,
+                  color: DughryColors.inkText,
                   fontSize: 17,
                   fontWeight: FontWeight.w900,
                 ),
@@ -2660,7 +2660,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                 'لما تعمل أول طلب من دوجري، هتقدر تتابع تفاصيله وحالته من هنا.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: DughryColors.textSecondary,
+                  color: DughryColors.inkText,
                   fontSize: 12,
                   height: 1.6,
                 ),
@@ -2710,7 +2710,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                 children: [
                   const Icon(
                     Icons.receipt_long_rounded,
-                    color: DughryColors.silverBright,
+                    color: DughryColors.inkText,
                     size: 21,
                   ),
                   const SizedBox(width: 8),
@@ -2718,7 +2718,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                     child: Text(
                       'طلب #${o.orderId}',
                       style: const TextStyle(
-                        color: DughryColors.textLight,
+                        color: DughryColors.inkText,
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                       ),
@@ -2739,7 +2739,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                     child: Text(
                       o.statusText,
                       style: const TextStyle(
-                        color: DughryColors.silverBright,
+                        color: DughryColors.inkText,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
                       ),
@@ -2751,7 +2751,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
               Text(
                 o.itemsSummary.isEmpty ? o.summaryText : o.itemsSummary,
                 style: const TextStyle(
-                  color: DughryColors.textLight,
+                  color: DughryColors.inkText,
                   fontSize: 12,
                   height: 1.5,
                 ),
@@ -2774,7 +2774,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                     child: Text(
                       o.governorateAr,
                       style: const TextStyle(
-                        color: DughryColors.textSecondary,
+                        color: DughryColors.inkText,
                         fontSize: 11,
                       ),
                     ),
@@ -2782,7 +2782,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   Text(
                     '${o.totalAmount.toStringAsFixed(0)} ج.م',
                     style: const TextStyle(
-                      color: DughryColors.silverBright,
+                      color: DughryColors.inkText,
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
                     ),
@@ -2818,7 +2818,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                           : o.merchantPaidAt != null && o.customerPaidAt == null
                               ? 'الدفع: التاجر أكد التحصيل — بانتظار تأكيدك'
                               : 'الدفع: لم يتم تأكيده من الطرفين بعد',
-                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                 if (o.paymentMethod == 'cash_on_delivery' &&
                     o.paymentStatus != 'confirmed' &&
                     o.customerPaidAt == null) ...[
@@ -2986,7 +2986,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
-            color: DughryColors.royalNavyCard,
+            color: DughryColors.beigeSurface,
             child: Padding(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -2999,7 +2999,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                     'جلسة الإدارة مفتوحة حاليًا',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: DughryColors.silverBright,
+                      color: DughryColors.inkText,
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
                     ),
@@ -3009,13 +3009,13 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                     'لا يمكن استخدام حساب الإدارة كحساب عميل أو مقدم خدمة. '
                     'للانتقال إلى حسابك الشخصي، اضغط تبديل الحساب ثم أنشئ حسابك أو سجّل الدخول.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: DughryColors.textSecondary, height: 1.5),
+                    style: TextStyle(color: DughryColors.inkText, height: 1.5),
                   ),
                   const SizedBox(height: 8),
                   const Text(
                     'تبديل الحساب لا يحذف السلة المحلية أو الطلبات المحفوظة على الجهاز.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                    style: TextStyle(color: DughryColors.inkText, fontSize: 11),
                   ),
                   const SizedBox(height: 14),
                   FilledButton.icon(
@@ -3082,7 +3082,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                     ),
                     child: const Icon(
                       Icons.manage_accounts_rounded,
-                      color: DughryColors.silverBright,
+                      color: DughryColors.inkText,
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -3093,7 +3093,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                         Text(
                           'حسابك في دوجري',
                           style: TextStyle(
-                            color: DughryColors.silverBright,
+                            color: DughryColors.inkText,
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
                           ),
@@ -3102,7 +3102,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                         Text(
                           'اختار نوع الحساب المناسب ليك',
                           style: TextStyle(
-                            color: DughryColors.textSecondary,
+                            color: DughryColors.inkText,
                             fontSize: 11,
                           ),
                         ),
@@ -3138,23 +3138,23 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: DughryColors.royalNavyCard,
+              color: DughryColors.beigeSurface,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: DughryColors.borderSubtle),
             ),
             child: const Text(
               'لوحة الإدارة محجوبة في هذه النسخة التجريبية. سيتم تفعيلها بعد ربط تسجيل دخول آمن وخادم لحفظ طلبات التجار والفنيين والأطباء.',
-              style: TextStyle(color: DughryColors.textSecondary),
+              style: TextStyle(color: DughryColors.inkText),
             ),
           ),
         ] else ...[
           DropdownButtonFormField<UserRoleType>(
             initialValue: _formRole,
-            dropdownColor: DughryColors.royalNavyCard,
+            dropdownColor: DughryColors.beigeSurface,
             decoration: const InputDecoration(
               labelText: 'نوع الحساب المطلوب تسجيله',
               filled: true,
-              fillColor: DughryColors.royalNavyCard,
+              fillColor: DughryColors.beigeSurface,
             ),
             items: UserRoleType.registrationOptions
                 .map((r) => DropdownMenuItem(value: r, child: Text(r.labelAr)))
@@ -3417,13 +3417,13 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
           padding: EdgeInsets.all(14),
           child: Text(
             'طلبات نشاطك ستظهر هنا بعد اعتماد حساب مقدم الخدمة من الإدارة.',
-            style: TextStyle(color: DughryColors.textLight),
+            style: TextStyle(color: DughryColors.inkText),
           ),
         ),
       );
     }
     return Card(
-      color: DughryColors.royalNavyCard,
+      color: DughryColors.beigeSurface,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -3447,14 +3447,14 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 14),
                 child: Text('لا توجد طلبات جديدة حتى الآن.',
-                  style: TextStyle(color: DughryColors.textSecondary)),
+                  style: TextStyle(color: DughryColors.inkText)),
               )
             else
               ..._orders.map((order) => Container(
                 margin: const EdgeInsets.only(top: 10),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: DughryColors.royalNavyDeep,
+                  color: DughryColors.inkText,
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(color: DughryColors.borderSubtle),
                 ),
@@ -3462,16 +3462,16 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('طلب ${order.orderId}',
-                      style: const TextStyle(color: DughryColors.silverBright,
+                      style: const TextStyle(color: DughryColors.inkText,
                         fontWeight: FontWeight.w900)),
                     const SizedBox(height: 6),
                     Text(order.itemsSummary.isEmpty ? order.summaryText : order.itemsSummary,
-                      style: const TextStyle(color: DughryColors.textLight, height: 1.5)),
+                      style: const TextStyle(color: DughryColors.inkText, height: 1.5)),
                     const SizedBox(height: 5),
                     Text('العميل: ${order.customerFullName} • ${order.customerPhone}',
-                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                     Text('العنوان: ${order.governorateAr} - ${order.addressText}',
-                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                     Text(
                       order.paymentStatus == 'confirmed'
                           ? 'الدفع: تم تأكيده من العميل والتاجر'
@@ -3480,7 +3480,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                               : order.merchantPaidAt != null && order.customerPaidAt == null
                                   ? 'الدفع: أكدت التحصيل — بانتظار تأكيد العميل'
                                   : 'الدفع: بانتظار تأكيد الطرفين',
-                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                     const SizedBox(height: 7),
                     Row(
                       children: [
@@ -3488,7 +3488,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                           style: const TextStyle(color: DughryColors.goldBright,
                             fontWeight: FontWeight.w800))),
                         Text('${order.totalAmount.toStringAsFixed(2)} ج.م',
-                          style: const TextStyle(color: DughryColors.silverBright,
+                          style: const TextStyle(color: DughryColors.inkText,
                             fontWeight: FontWeight.w900)),
                       ],
                     ),
@@ -3698,7 +3698,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: Text('إضافة ${widget.role.catalogItemLabel} جديد', style: const TextStyle(color: DughryColors.goldBright)),
         content: SingleChildScrollView(child: StatefulBuilder(
           builder: (dialogContext, setDialogState) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -3779,7 +3779,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('تعديل المنتج أو الخدمة', style: TextStyle(color: DughryColors.goldBright)),
         content: StatefulBuilder(builder: (dialogContext, setDialogState) => SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -3929,13 +3929,13 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
         ),
       );
     }
-    return Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    return Card(color: DughryColors.beigeSurface, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text('إدارة المنتجات والخدمات — ${widget.role.labelAr}', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 15))),
         IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
         IconButton(onPressed: _addItem, icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright), tooltip: 'إضافة صنف'),
       ]),
-      if (_items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول ${widget.role.catalogItemLabel} وسعره حتى يظهر للعملاء في القسم.', style: const TextStyle(color: DughryColors.textSecondary)))
+      if (_items.isEmpty) Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text('أضف أول ${widget.role.catalogItemLabel} وسعره حتى يظهر للعملاء في القسم.', style: const TextStyle(color: DughryColors.inkText)))
       else ..._items.map((item) => ListTile(
         contentPadding: EdgeInsets.zero,
         leading: item['image_url'] == null || (item['image_url'] as String).isEmpty
@@ -3945,8 +3945,8 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
                 child: Image.network(item['image_url'] as String, width: 52, height: 52, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const CircleAvatar(child: Icon(Icons.broken_image_outlined))),
               ),
-        title: Text(item['name'] as String? ?? 'صنف', style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
-        subtitle: Text('${(item['price'] as num).toStringAsFixed(2)} ج.م • ${item['unit_label'] ?? 'لكل قطعة'} • ${item['status']}', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+        title: Text(item['name'] as String? ?? 'صنف', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+        subtitle: Text('${(item['price'] as num).toStringAsFixed(2)} ج.م • ${item['unit_label'] ?? 'لكل قطعة'} • ${item['status']}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
         trailing: Wrap(spacing: 2, children: [
           IconButton(onPressed: () => _editItem(item), icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright), tooltip: 'تعديل السعر والبيانات والحالة'),
           IconButton(onPressed: () => _deleteItem(item['id'] as String), icon: const Icon(Icons.delete_outline_rounded, color: DughryColors.crimsonRed), tooltip: 'حذف'),
@@ -4106,12 +4106,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('تسجيل تحصيل عمولة دوجري',
-          style: TextStyle(color: DughryColors.silverBright)),
+          style: TextStyle(color: DughryColors.inkText)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('الطلب: ${order['order_id']}\nالمتبقي لدوجري: ${remaining.toStringAsFixed(2)} ج.م',
-            style: const TextStyle(color: DughryColors.textLight)),
+            style: const TextStyle(color: DughryColors.inkText)),
           const SizedBox(height: 10),
           TextField(
             controller: amountController,
@@ -4125,7 +4125,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           ),
           const SizedBox(height: 8),
           const Text('سجّل المبلغ بعد استلامه فعليًا فقط. يمكن تسجيل دفعات جزئية.',
-            style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+            style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
@@ -4194,7 +4194,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: Text('آخر تحديث: ${DateTime.now().toLocal().toString().substring(0, 16)}',
-          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10))),
+          style: const TextStyle(color: DughryColors.inkText, fontSize: 10))),
         TextButton.icon(
           onPressed: _loadingMonitoring ? null : _loadMonitoringData,
           icon: const Icon(Icons.refresh_rounded),
@@ -4223,7 +4223,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       _adminSectionTitle('تنبيهات ومراجعة الطلبات'),
       if (orders.isEmpty && !_loadingMonitoring)
         const Text('لا توجد طلبات على الخادم أو لم يتم تحميلها.',
-          style: TextStyle(color: DughryColors.textSecondary)),
+          style: TextStyle(color: DughryColors.inkText)),
       ...orders.map((row) {
         final id = row['order_id']?.toString() ?? '—';
         final providerId = row['assigned_provider_id']?.toString() ?? '';
@@ -4238,22 +4238,22 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         final needsMerchant = row['admin_approval_status'] == 'approved' &&
             !merchantPaid && (customerPaid || receivedOrder);
         return Card(
-          color: DughryColors.royalNavyCard,
+          color: DughryColors.beigeSurface,
           child: Padding(
             padding: const EdgeInsets.all(11),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text('طلب $id',
-                  style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
                 Text('${value(row, 'total_amount').toStringAsFixed(2)} ج.م',
                   style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
               ]),
               const SizedBox(height: 5),
               Text('العميل: ${row['customer_full_name'] ?? 'غير مسجل'} • ${row['customer_phone'] ?? ''}\nمقدم الخدمة: $providerName\nالحالة: ${row['delivery_status'] ?? '—'} • الدفع: ${row['payment_status'] ?? '—'}\nتأكيد العميل: ${customerPaid ? 'مؤكد' : 'لم يؤكد'} • تأكيد التاجر: ${merchantPaid ? 'مؤكد' : 'لم يؤكد'} • استلام العميل: ${receivedOrder ? 'مؤكد' : 'لم يؤكد'}',
-                style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.5)),
               const Divider(color: DughryColors.borderSubtle),
               Text('نسبة دوجري وقت الطلب: ${value(row, 'commission_rate').toStringAsFixed(2)}% • العمولة: ${expected.toStringAsFixed(2)} ج.م • المحصل لدوجري: ${received.toStringAsFixed(2)} ج.م • المتبقي: ${due.toStringAsFixed(2)} ج.م',
-                style: const TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5)),
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.5)),
               if (needsMerchant)
                 const Text('تنبيه: العميل أكد الدفع/الاستلام والتاجر لم يؤكد التحصيل بعد.',
                   style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
@@ -4269,7 +4269,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               if (row['dughry_commission_receipt_note'] != null &&
                   row['dughry_commission_receipt_note'].toString().isNotEmpty)
                 Text('ملاحظة التحصيل: ${row['dughry_commission_receipt_note']}',
-                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ]),
           ),
         );
@@ -4280,7 +4280,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Widget _monitoringMetric(String label, String value, IconData icon) => Container(
     padding: const EdgeInsets.all(9),
     decoration: BoxDecoration(
-      color: DughryColors.royalNavyCard,
+      color: DughryColors.beigeSurface,
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: DughryColors.borderSubtle),
     ),
@@ -4292,7 +4292,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
           Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+            style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
         ])),
     ]),
   );
@@ -4322,14 +4322,14 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: Text(suspended ? 'إعادة تفعيل العميل؟' : 'إيقاف العميل مؤقتًا؟',
-          style: const TextStyle(color: DughryColors.silverBright)),
+          style: const TextStyle(color: DughryColors.inkText)),
         content: Text(
           suspended
               ? 'سيتمكن العميل من استخدام حسابه مرة أخرى، مع الاحتفاظ ببياناته وطلباته.'
               : 'سيُمنع العميل من استخدام حسابه مؤقتًا، دون حذف الحساب أو الطلبات أو السجل.',
-          style: const TextStyle(color: DughryColors.textLight)),
+          style: const TextStyle(color: DughryColors.inkText)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('إلغاء')),
@@ -4375,17 +4375,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final result = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: Text(category == null ? 'إضافة قسم جديد' : 'تعديل القسم',
-          style: const TextStyle(color: DughryColors.silverBright)),
+          style: const TextStyle(color: DughryColors.inkText)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(controller: titleController, autofocus: true,
-              style: const TextStyle(color: DughryColors.textLight),
+              style: const TextStyle(color: DughryColors.inkText),
               decoration: const InputDecoration(labelText: 'اسم القسم')),
             TextField(controller: groupController,
-              style: const TextStyle(color: DughryColors.textLight),
+              style: const TextStyle(color: DughryColors.inkText),
               decoration: const InputDecoration(labelText: 'نوع الخدمة / المجموعة')),
           ],
         ),
@@ -4414,10 +4414,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
-        title: const Text('حذف القسم؟', style: TextStyle(color: DughryColors.silverBright)),
+        backgroundColor: DughryColors.beigeSurface,
+        title: const Text('حذف القسم؟', style: TextStyle(color: DughryColors.inkText)),
         content: Text('سيتم حذف قسم "${category.titleAr}" من قائمة الأقسام.',
-          style: const TextStyle(color: DughryColors.textLight)),
+          style: const TextStyle(color: DughryColors.inkText)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('إلغاء')),
@@ -4435,11 +4435,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('حذف الحساب نهائياً؟',
-          style: TextStyle(color: DughryColors.silverBright)),
+          style: TextStyle(color: DughryColors.inkText)),
         content: Text('سيتم حذف سجل ${record.fullName} من خادم دوجري وهذا الجهاز.',
-          style: const TextStyle(color: DughryColors.textLight)),
+          style: const TextStyle(color: DughryColors.inkText)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('إلغاء')),
@@ -4483,12 +4483,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
             }
             if (snapshot.hasError || !snapshot.hasData) {
-              return const Text('تعذر فتح المستند', style: TextStyle(color: DughryColors.textSecondary));
+              return const Text('تعذر فتح المستند', style: TextStyle(color: DughryColors.inkText));
             }
             return ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Image.network(snapshot.data!, height: 150, width: double.infinity, fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Text('تعذر عرض الملف المرفق', style: TextStyle(color: DughryColors.textSecondary)),
+                errorBuilder: (_, __, ___) => const Text('تعذر عرض الملف المرفق', style: TextStyle(color: DughryColors.inkText)),
               ),
             );
           },
@@ -4507,8 +4507,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final decision = await showDialog<RegistrationStatus>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
-        title: Text(record.fullName, style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900)),
+        backgroundColor: DughryColors.beigeSurface,
+        title: Text(record.fullName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4523,7 +4523,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         : Image.network(
                             dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath!),
                             width: 112, height: 112, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.person, color: DughryColors.textSecondary, size: 42),
+                            errorBuilder: (_, __, ___) => const Icon(Icons.person, color: DughryColors.inkText, size: 42),
                           ),
                   ),
                 ),
@@ -4566,7 +4566,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 _applicantInfo('تاريخ الموافقة', record.acceptedAt?.toString() ?? 'غير مسجل'),
               ],
               if (!hasImage && imagePath != null)
-                const Text('تعذر عرض الصورة المرفوعة من هذا الجهاز.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                const Text('تعذر عرض الصورة المرفوعة من هذا الجهاز.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
             ],
           ),
         ),
@@ -4586,7 +4586,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               padding: EdgeInsets.only(left: 8, right: 8, bottom: 8),
               child: Text(
                 'المعاينة للعرض فقط؛ يلزم تسجيل دخول إداري موثّق لاتخاذ قرار.',
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11),
               ),
             ),
         ],
@@ -4628,27 +4628,27 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('إعلانات السوق المعلقة',
-            style: TextStyle(color: DughryColors.silverBright)),
+            style: TextStyle(color: DughryColors.inkText)),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView.separated(
             shrinkWrap: true,
             itemCount: pending.length,
-            separatorBuilder: (_, __) => const Divider(color: Colors.white24),
+            separatorBuilder: (_, __) => const Divider(color: DughryColors.beigeRaised),
             itemBuilder: (context, index) {
               final item = pending[index];
               return ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(item.title,
-                    style: const TextStyle(color: DughryColors.textLight)),
+                    style: const TextStyle(color: DughryColors.inkText)),
                 subtitle: Text(
                   '${item.sellerName} • ${item.governorateAr} • ${item.price.toStringAsFixed(0)} ج.م',
-                  style: const TextStyle(color: DughryColors.textSecondary),
+                  style: const TextStyle(color: DughryColors.inkText),
                 ),
                 trailing: const Icon(Icons.chevron_left,
-                    color: DughryColors.silverBright),
+                    color: DughryColors.inkText),
                 onTap: () {
                   Navigator.of(dialogContext).pop();
                   _showListingReviewDialog(item);
@@ -4671,9 +4671,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: Text(item.title,
-            style: const TextStyle(color: DughryColors.silverBright)),
+            style: const TextStyle(color: DughryColors.inkText)),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4685,7 +4685,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               _applicantInfo('السعر', '${item.price.toStringAsFixed(0)} ج.م'),
               const Text(
                 'رقم هاتف البائع غير متاح في شاشة المراجعة الحالية.',
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11),
               ),
             ],
           ),
@@ -4739,9 +4739,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final decision = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('مراجعة تعديل بيانات مقدم الخدمة',
-          style: TextStyle(color: DughryColors.silverBright)),
+          style: TextStyle(color: DughryColors.inkText)),
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
@@ -4759,7 +4759,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
                   dughrySupabase.storage.from('provider-profiles').getPublicUrl(changes['profile_image_path'] as String),
                   height: 110, width: double.infinity, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل الصورة الشخصية', style: TextStyle(color: DughryColors.textSecondary)),
+                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل الصورة الشخصية', style: TextStyle(color: DughryColors.inkText)),
                 )),
               ],
               if ((changes['business_image_path'] as String?)?.isNotEmpty ?? false) ...[
@@ -4767,7 +4767,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
                   dughrySupabase.storage.from('provider-profiles').getPublicUrl(changes['business_image_path'] as String),
                   height: 110, width: double.infinity, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل شعار النشاط', style: TextStyle(color: DughryColors.textSecondary)),
+                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل شعار النشاط', style: TextStyle(color: DughryColors.inkText)),
                 )),
               ],
             ]),
@@ -4826,19 +4826,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('طلبات الانضمام المعلقة',
-            style: TextStyle(color: DughryColors.silverBright)),
+            style: TextStyle(color: DughryColors.inkText)),
         content: SizedBox(
           width: double.maxFinite,
           height: 320,
           child: ListView(
             children: pending.map((record) => ListTile(
               title: Text(record.fullName,
-                  style: const TextStyle(color: DughryColors.textLight)),
+                  style: const TextStyle(color: DughryColors.inkText)),
               subtitle: Text(
                 '${record.role.labelAr} • ${record.phone}',
-                style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11),
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 11),
               ),
               trailing: const Icon(Icons.chevron_left, color: DughryColors.goldBright),
               onTap: () {
@@ -4865,7 +4865,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       children: [
         Text(label, style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
-        SelectableText(value.isEmpty ? 'غير مسجل' : value, style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+        SelectableText(value.isEmpty ? 'غير مسجل' : value, style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
       ],
     ),
   );
@@ -4874,11 +4874,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('حذف الطلب؟',
-          style: TextStyle(color: DughryColors.silverBright)),
+          style: TextStyle(color: DughryColors.inkText)),
         content: Text('سيتم حذف الطلب ${order.orderId} وتفاصيل المنتجات التابعة له نهائيًا.',
-          style: const TextStyle(color: DughryColors.textLight)),
+          style: const TextStyle(color: DughryColors.inkText)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('إلغاء')),
@@ -4953,54 +4953,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     // Keep the complete administration workspace on the approved navy-and-gold
     // palette. This is presentation-only: no admin actions or data flow change.
     return Theme(
-      data: Theme.of(context).copyWith(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: DughryColors.royalNavyDeep,
-        colorScheme: const ColorScheme.dark(
-          primary: DughryColors.goldBright,
-          onPrimary: DughryColors.royalNavyDeep,
-          secondary: DughryColors.goldPrimary,
-          onSecondary: DughryColors.royalNavyDeep,
-          error: DughryColors.crimsonRed,
-          onError: Colors.white,
-          surface: DughryColors.royalNavyCard,
-          onSurface: DughryColors.textLight,
-        ),
-        textTheme: Theme.of(context).textTheme.apply(
-          bodyColor: DughryColors.textLight,
-          displayColor: DughryColors.silverBright,
-        ),
-        inputDecorationTheme: const InputDecorationTheme(
-          filled: true,
-          fillColor: DughryColors.royalNavySurface,
-          labelStyle: TextStyle(color: DughryColors.textSecondary),
-          floatingLabelStyle: TextStyle(color: DughryColors.goldBright),
-          hintStyle: TextStyle(color: DughryColors.textSecondary),
-          prefixIconColor: DughryColors.goldBright,
-          suffixIconColor: DughryColors.goldBright,
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: DughryColors.borderSubtle),
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: DughryColors.goldBright, width: 1.5),
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-          ),
-          border: OutlineInputBorder(
-            borderSide: BorderSide(color: DughryColors.borderSubtle),
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-          ),
-        ),
-        dividerTheme: const DividerThemeData(color: DughryColors.borderSubtle),
-      ),
+      data: DughryColors.unifiedPageTheme,
       child: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              DughryColors.royalNavyMid,
-              DughryColors.royalNavyDeep,
+              DughryColors.skyBackgroundSoft,
+              DughryColors.skyBackground,
             ],
           ),
         ),
@@ -5018,14 +4979,14 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text('لوحة إدارة دوجري',
-                      style: TextStyle(color: DughryColors.silverBright,
+                      style: TextStyle(color: DughryColors.inkText,
                         fontSize: 18, fontWeight: FontWeight.w900)),
                   ),
                   OutlinedButton.icon(
                     onPressed: widget.onLogout,
                     icon: const Icon(Icons.logout_rounded, color: Colors.white, size: 18),
                     label: const Text('تسجيل الخروج',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
                       side: BorderSide(color: DughryColors.goldBright.withValues(alpha: .8)),
@@ -5051,7 +5012,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ),
                       child: const Text(
                         'وضع الإدارة المحلي مفعّل. الطلبات والقرارات المتاحة محليًا تُحفظ على هذا الجهاز فقط، ولا تُرسل إلى الخادم.',
-                        style: TextStyle(color: DughryColors.textLight, fontSize: 11),
+                        style: TextStyle(color: DughryColors.inkText, fontSize: 11),
                       ),
                     ),
                   if (_loadingRemoteRequests)
@@ -5070,7 +5031,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(_remoteRequestsError!, style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                          Text(_remoteRequestsError!, style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                           TextButton.icon(
                             onPressed: _loadRemoteRequests,
                             icon: const Icon(Icons.refresh),
@@ -5088,7 +5049,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                     child: const Text(
                       'طلبات مقدمي الخدمات تُحمّل من قاعدة بيانات دوجري. بعض إعدادات الأقسام والطلبات التجارية ما زالت محلية في هذه المرحلة.',
-                      style: TextStyle(color: DughryColors.textLight, fontSize: 11, height: 1.5),
+                      style: TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.5),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -5136,7 +5097,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       padding: EdgeInsets.symmetric(vertical: 22),
                       child: Text('اختر أيقونة من الأعلى لفتح أدوات القسم فقط.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: DughryColors.textSecondary)),
+                        style: TextStyle(color: DughryColors.inkText)),
                     ),
                   if (_selectedAdminSection == 'market') ...[
                   _adminSectionTitle('إدارة الأقسام والخدمات'),
@@ -5150,17 +5111,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 8),
                   ...DughryAppStateStore.categories.map((category) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: Row(children: [
                       Expanded(child: SwitchListTile(
                         dense: true,
                         activeColor: DughryColors.goldBright,
                         title: Text(category.titleAr,
-                          style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
                         subtitle: Text(
                           DughryAppStateStore.isCategoryVisible(category.id)
                               ? 'ظاهر للعملاء' : 'مخفي عن العملاء',
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                         value: DughryAppStateStore.isCategoryVisible(category.id),
                         onChanged: (visible) async {
                           await DughryAppStateStore.setCategoryVisibility(category.id, visible);
@@ -5170,7 +5131,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       IconButton(
                         tooltip: 'تعديل القسم',
                         onPressed: () => _showCategoryEditor(category),
-                        icon: const Icon(Icons.edit_outlined, color: DughryColors.silverBright)),
+                        icon: const Icon(Icons.edit_outlined, color: DughryColors.inkText)),
                       IconButton(
                         tooltip: 'حذف القسم',
                         onPressed: () => _deleteCategory(category),
@@ -5182,23 +5143,23 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (_selectedAdminSection == 'market') ...[
                   _adminSectionTitle('إعلانات سوق دوجري المفتوح'),
                   Text('الإعلانات المعلقة: ${pendingListings.length}',
-                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                   if (pendingListings.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
                       child: Text('لا توجد إعلانات جديدة للمراجعة.',
-                        style: TextStyle(color: DughryColors.textSecondary)),
+                        style: TextStyle(color: DughryColors.inkText)),
                     ),
                   ...pendingListings.map((item) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(item.title, style: const TextStyle(
-                          color: DughryColors.silverBright, fontWeight: FontWeight.w900)),
+                          color: DughryColors.inkText, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 4),
                         Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}\n${item.price.toStringAsFixed(0)} ج.م • ${item.governorateAr}',
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         Wrap(spacing: 6, children: [
                           TextButton.icon(
                             onPressed: () async {
@@ -5231,10 +5192,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const Padding(
                       padding: EdgeInsets.all(8),
                       child: Text('لا توجد إعلانات منشورة أو مخفية حاليًا.',
-                        style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
                     ),
                   ...managedListings.map((item) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(10),
                       child: Column(
@@ -5242,13 +5203,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         children: [
                           Row(children: [
                             Expanded(child: Text(item.title,
-                              style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                              style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
                             Text(item.status.labelAr,
                               style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
                           ]),
                           const SizedBox(height: 4),
                           Text('${item.sellerName} • ${item.price.toStringAsFixed(0)} ج.م • ${item.governorateAr}',
-                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                            style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                           Wrap(spacing: 4, runSpacing: 2, children: [
                             if (item.status == MarketListingStatus.approved)
                               TextButton.icon(
@@ -5302,13 +5263,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (_selectedAdminSection == 'customers') ...[
                   _adminSectionTitle('العملاء المسجلون'),
                   Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           Expanded(child: Text('عدد العملاء: ${_customers.length}',
-                            style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
                           IconButton(onPressed: _loadingCustomers ? null : _loadCustomers,
                             icon: const Icon(Icons.refresh, color: DughryColors.goldBright)),
                         ]),
@@ -5317,7 +5278,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           style: const TextStyle(color: Colors.orangeAccent)),
                         if (_customers.isEmpty && !_loadingCustomers)
                           const Text('لا توجد حسابات عملاء على الخادم حتى الآن.',
-                            style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                            style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         ..._customers.map((customer) => ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: FutureBuilder<String?>(
@@ -5333,20 +5294,20 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               }
                             }(),
                             builder: (context, snapshot) => CircleAvatar(
-                              backgroundColor: DughryColors.royalNavySurface,
+                              backgroundColor: DughryColors.beigeRaised,
                               backgroundImage: snapshot.data == null
                                   ? null
                                   : NetworkImage(snapshot.data!),
                               child: snapshot.data == null
-                                  ? const Icon(Icons.person_outline, color: DughryColors.silverBright)
+                                  ? const Icon(Icons.person_outline, color: DughryColors.inkText)
                                   : null,
                             ),
                           ),
                           title: Text('${customer['full_name'] ?? 'بدون اسم'}',
-                            style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.bold)),
+                            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                           subtitle: Text(
                             '${customer['phone'] ?? ''} • ${customer['governorate_ar'] ?? ''} - ${customer['center_ar'] ?? ''}\\nالحالة: ${customer['account_status'] == 'suspended' ? 'موقوف مؤقتًا' : 'نشط'}',
-                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                            style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                           trailing: IconButton(
                             tooltip: customer['account_status'] == 'suspended' ? 'إعادة تفعيل الحساب' : 'إيقاف الحساب مؤقتًا',
                             onPressed: _loadingCustomers ? null : () => _setCustomerStatus(customer),
@@ -5370,7 +5331,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const _DughryAdminCommissionPanel(),
                   if (_selectedAdminSection == 'orders') ...[
                   Row(children: [
-                    const Expanded(child: Text('قائمة الطلبات المحفوظة على الخادم', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))),
+                    const Expanded(child: Text('قائمة الطلبات المحفوظة على الخادم', style: TextStyle(color: DughryColors.inkText, fontSize: 11))),
                     TextButton.icon(
                       onPressed: _loadingRemoteOrders ? null : _refreshAdminOrders,
                       icon: const Icon(Icons.refresh_rounded),
@@ -5386,16 +5347,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const Padding(
                       padding: EdgeInsets.all(10),
                       child: Text('لا توجد طلبات مسجلة على خادم دوجري حتى الآن.',
-                        style: TextStyle(color: DughryColors.textSecondary)),
+                        style: TextStyle(color: DughryColors.inkText)),
                     ),
                   ...orders.map((order) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           Expanded(child: Text('طلب ${order.orderId}',
-                            style: const TextStyle(color: DughryColors.silverBright,
+                            style: const TextStyle(color: DughryColors.inkText,
                               fontWeight: FontWeight.w900))),
                           Text('${order.totalAmount.toStringAsFixed(2)} ج.م',
                             style: const TextStyle(color: DughryColors.goldBright,
@@ -5403,7 +5364,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         ]),
                         const SizedBox(height: 6),
                         Text('العميل: ${order.customerFullName.isEmpty ? 'طلب قديم' : order.customerFullName} • ${order.customerPhone}\nالعنوان: ${order.addressText}\n${order.summaryText}\nالمحافظة: ${order.governorateAr}\nموافقة الإدارة: ${order.adminApprovalStatus == 'approved' ? 'مقبول' : order.adminApprovalStatus == 'rejected' ? 'مرفوض' : 'بانتظار المراجعة'}\nالتجهيز: ${order.preparationStatus}\nالتسليم: ${order.deliveryStatus}\nالدفع: ${order.paymentStatus}\nتأكيد العميل للدفع: ${order.customerPaidAt == null ? 'لم يؤكد' : 'مؤكد'} • تأكيد التاجر للتحصيل: ${order.merchantPaidAt == null ? 'لم يؤكد' : 'مؤكد'}\nحالة استلام العميل: ${order.customerReceivedAt == null ? 'لم يؤكد' : 'مؤكد'}\nالحالة: ${order.statusText}',
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.5)),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.5)),
                         const SizedBox(height: 6),
                         Wrap(spacing: 4, runSpacing: 2, children: [
                           TextButton(
@@ -5463,9 +5424,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     dense: true,
                     activeColor: DughryColors.goldBright,
                     title: Text(gov.nameAr,
-                      style: const TextStyle(color: DughryColors.textLight, fontSize: 12)),
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
                     subtitle: Text(DughryLocationStore.governorateAvailabilityLabel(gov),
-                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                     value: DughryLocationStore.isGovernorateAvailable(gov),
                     onChanged: (value) async {
                       await DughryLocationStore.setGovernorateAvailability(gov.id, value);
@@ -5478,10 +5439,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   _adminSectionTitle('إدارة المراكز والمدن'),
                   DropdownButtonFormField<String>(
                     value: _areaGovId,
-                    dropdownColor: DughryColors.royalNavyCard,
+                    dropdownColor: DughryColors.beigeSurface,
                     decoration: const InputDecoration(
                       labelText: 'اختر المحافظة',
-                      filled: true, fillColor: DughryColors.royalNavyCard),
+                      filled: true, fillColor: DughryColors.beigeSurface),
                     items: DughryLocationStore.governorates.map((gov) =>
                       DropdownMenuItem(value: gov.id, child: Text(gov.nameAr))).toList(),
                     onChanged: (value) {
@@ -5495,32 +5456,32 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   TextField(
                     controller: _areaSearchController,
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(color: DughryColors.textLight, fontSize: 12),
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 12),
                     decoration: InputDecoration(
                       hintText: 'ابحث عن مركز أو مدينة',
                       prefixIcon: const Icon(Icons.search, size: 18),
                       suffixIcon: query.isEmpty ? null : IconButton(
                         onPressed: () { _areaSearchController.clear(); setState(() {}); },
                         icon: const Icon(Icons.close, size: 18)),
-                      filled: true, fillColor: DughryColors.royalNavyCard),
+                      filled: true, fillColor: DughryColors.beigeSurface),
                   ),
                   Text('عدد الاختيارات: ${centers.length}',
-                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                   if (filteredCenters.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
                       child: Text('لا توجد مراكز مسجلة لهذه المحافظة.',
-                        style: TextStyle(color: DughryColors.textSecondary)),
+                        style: TextStyle(color: DughryColors.inkText)),
                     ),
                   ...filteredCenters.map((center) => SwitchListTile(
                     dense: true,
                     activeColor: DughryColors.goldBright,
                     title: Text(center, style: const TextStyle(
-                      color: DughryColors.textLight, fontSize: 12)),
+                      color: DughryColors.inkText, fontSize: 12)),
                     subtitle: Text(
                       DughryLocationStore.isCenterAvailable(_areaGovId, center)
                           ? 'متاح للعملاء' : 'مغلق / قريباً',
-                      style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                     value: DughryLocationStore.isCenterAvailable(_areaGovId, center),
                     onChanged: (enabled) async {
                       await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
@@ -5535,39 +5496,39 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const Padding(
                       padding: EdgeInsets.all(8),
                       child: Text('لا توجد تعديلات بيانات معلقة حالياً.',
-                        style: TextStyle(color: DughryColors.textSecondary)),
+                        style: TextStyle(color: DughryColors.inkText)),
                     ),
                   ..._pendingProfileChanges.map((change) {
                     final data = Map<String, dynamic>.from(change['requested_changes'] as Map);
                     return Card(
-                      color: DughryColors.royalNavyCard,
+                      color: DughryColors.beigeSurface,
                       child: ListTile(
                         onTap: () => _reviewProviderProfileChange(change),
                         title: Text(data['full_name'] as String? ?? 'مقدم خدمة',
-                          style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                          style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                         subtitle: Text('${data['phone'] ?? ''} • ${data['primary_detail'] ?? ''}',
-                          style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                          style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         trailing: const Icon(Icons.rate_review_outlined, color: DughryColors.goldBright),
                       ),
                     );
                   }),
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
                   Text('مقدمو الخدمات: $providersCount • الفنيون: $technicians • الأطباء: $doctors',
-                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                   if (pending.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
                       child: Text('لا توجد طلبات انضمام معلقة حالياً.',
-                        style: TextStyle(color: DughryColors.textSecondary)),
+                        style: TextStyle(color: DughryColors.inkText)),
                     ),
                   ...pending.map((record) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: ListTile(
                       onTap: () => _reviewApplicant(record),
                       title: Text(record.fullName, style: const TextStyle(
-                        color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                        color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
-                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                       isThreeLine: true,
                       trailing: const Icon(Icons.visibility_rounded, color: DughryColors.goldBright),
                     ),
@@ -5575,12 +5536,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   _adminSectionTitle('الحسابات النشطة'),
                   ...records.where((r) => r.status == RegistrationStatus.active &&
                       r.role != UserRoleType.customer).map((record) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(
-                        color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                        color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
-                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                       isThreeLine: true,
                       trailing: Wrap(children: [
                         TextButton(
@@ -5611,12 +5572,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   )),
                   _adminSectionTitle('الحسابات الموقوفة'),
                   ...records.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
-                    color: DughryColors.royalNavyCard,
+                    color: DughryColors.beigeSurface,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(
-                        color: DughryColors.silverBright, fontWeight: FontWeight.bold)),
+                        color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
-                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                       isThreeLine: true,
                       trailing: Wrap(children: [
                         TextButton(
@@ -5667,7 +5628,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Widget _adminNavigationTile(IconData icon, String label, String section) {
     final selected = _selectedAdminSection == section;
     return Material(
-      color: DughryColors.royalNavyCard,
+      color: DughryColors.beigeSurface,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -5689,7 +5650,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             Icon(icon, color: DughryColors.goldBright, size: 23),
             const SizedBox(width: 8),
             Expanded(child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: DughryColors.textLight,
+              style: const TextStyle(color: DughryColors.inkText,
                 fontSize: 11, fontWeight: FontWeight.w800))),
           ]),
         ),
@@ -5706,7 +5667,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 3),
           decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
+            color: DughryColors.beigeSurface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: DughryColors.borderSubtle)),
           child: Column(children: [
@@ -5714,11 +5675,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             Text(title, textAlign: TextAlign.center,
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 9)),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
             if (onTap != null)
               const Padding(
                 padding: EdgeInsets.only(top: 3),
-                child: Icon(Icons.touch_app_rounded, size: 12, color: DughryColors.silverMuted),
+                child: Icon(Icons.touch_app_rounded, size: 12, color: DughryColors.inkText),
               ),
           ]),
         ),
