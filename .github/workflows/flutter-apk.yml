@@ -67,6 +67,42 @@ jobs:
           elif [ -f android/app/build.gradle ]; then
             sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 36/' android/app/build.gradle
           fi
+          # flutter_local_notifications requires Android core library desugaring.
+          python3 - <<'PY'
+          from pathlib import Path
+          kts = Path("android/app/build.gradle.kts")
+          groovy = Path("android/app/build.gradle")
+          if kts.exists():
+              path = kts
+              content = path.read_text()
+              if "isCoreLibraryDesugaringEnabled" not in content:
+                  if "compileOptions {" not in content:
+                      raise SystemExit("Could not find compileOptions in app/build.gradle.kts")
+                  content = content.replace(
+                      "compileOptions {",
+                      "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true",
+                      1,
+                  )
+              if "desugar_jdk_libs" not in content:
+                  content += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
+              path.write_text(content)
+          elif groovy.exists():
+              path = groovy
+              content = path.read_text()
+              if "coreLibraryDesugaringEnabled" not in content:
+                  if "compileOptions {" not in content:
+                      raise SystemExit("Could not find compileOptions in app/build.gradle")
+                  content = content.replace(
+                      "compileOptions {",
+                      "compileOptions {\\n        coreLibraryDesugaringEnabled true",
+                      1,
+                  )
+              if "desugar_jdk_libs" not in content:
+                  content += "\\ndependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n}\\n"
+              path.write_text(content)
+          else:
+              raise SystemExit("Could not find Android app Gradle file")
+          PY
           sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip#' android/gradle/wrapper/gradle-wrapper.properties
           # Work around an Android Lint crash in image_picker_android during release builds.
           if [ -f android/build.gradle.kts ]; then
