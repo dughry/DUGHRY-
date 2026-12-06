@@ -24,6 +24,17 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
   bool _loading = false;
   String? _error;
   List<TransportRideRecord> _rides = [];
+  StreamSubscription<Position>? _driverPositionSubscription;
+  Timer? _passengerLocationTimer;
+  final Map<String, TransportDriverLocationRecord> _driverLocations = {};
+  bool _locationNoticeShown = false;
+
+  static const Set<String> _activeRideStatuses = {
+    'driver_selected',
+    'driver_arriving',
+    'driver_arrived',
+    'in_progress',
+  };
 
   @override
   void initState() {
@@ -43,6 +54,8 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
     _pickupLabel.dispose();
     _destinationLabel.dispose();
     _fare.dispose();
+    _passengerLocationTimer?.cancel();
+    unawaited(_driverPositionSubscription?.cancel());
     super.dispose();
   }
 
@@ -56,10 +69,195 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
               ...await DughryTransportStore.loadAssignedRidesForDriver(),
             ]
           : await DughryTransportStore.loadMyRides();
-      if (mounted) setState(() { _rides = rides; _loading = false; });
+      if (mounted) {
+        setState(() { _rides = rides; _loading = false; });
+        unawaited(_syncLocationTracking(rides));
+      }
     } catch (error) {
       if (mounted) setState(() { _error = error.toString(); _loading = false; });
     }
+  }
+
+  Future<void> _syncLocationTracking(List<TransportRideRecord> rides) async {
+    final hasActiveAssignedRide = rides.any((ride) =>
+        ride.assignedDriverProviderId != null &&
+        _activeRideStatuses.contains(ride.status));
+
+    if (widget.driverMode && hasActiveAssignedRide) {
+      await _startDriverLocationTracking();
+      _passengerLocationTimer?.cancel();
+      _passengerLocationTimer = null;
+      return;
+    }
+
+    await _stopDriverLocationTracking();
+
+    if (!widget.driverMode && hasActiveAssignedRide) {
+      await _refreshPassengerLocations(rides);
+      _passengerLocationTimer ??= Timer.periodic(
+        const Duration(seconds: 12),
+        (_) => unawaited(_refreshPassengerLocations(_rides)),
+      );
+    } else {
+      _passengerLocationTimer?.cancel();
+      _passengerLocationTimer = null;
+      if (_driverLocations.isNotEmpty && mounted) {
+        setState(_driverLocations.clear);
+      }
+    }
+  }
+
+  Future<void> _startDriverLocationTracking() async {
+    if (_driverPositionSubscription != null) return;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        _showLocationNotice('فعّل خدمة الموقع على الهاتف لمشاركة موقعك أثناء المشوار.');
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        _showLocationNotice('اسمح لدوجري باستخدام الموقع أثناء استعمال التطبيق لتحديث موقعك للعميل.');
+        return;
+      }
+
+      // Location sharing runs only while this active-ride screen is open.
+      // No background tracking is started.
+      _driverPositionSubscription = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 15,
+        ),
+      ).listen(
+        (position) => unawaited(_sendDriverLocation(position)),
+        onError: (_) => _showLocationNotice('تعذر قراءة موقع الهاتف. تحقق من إعدادات الموقع.'),
+      );
+    } catch (_) {
+      _showLocationNotice('تعذر تشغيل مشاركة الموقع لهذا المشوار.');
+    }
+  }
+
+  Future<void> _sendDriverLocation(Position position) async {
+    try {
+      await DughryTransportStore.updateDriverLocation(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        heading: position.heading,
+        accuracyMeters: position.accuracy,
+      );
+    } catch (_) {
+      _showLocationNotice('تعذر إرسال موقعك الآن. سنحاول مرة أخرى عند تحديث الموقع.');
+    }
+  }
+
+  Future<void> _stopDriverLocationTracking() async {
+    final subscription = _driverPositionSubscription;
+    _driverPositionSubscription = null;
+    await subscription?.cancel();
+  }
+
+  Future<void> _refreshPassengerLocations(
+    List<TransportRideRecord> rides,
+  ) async {
+    if (widget.driverMode || !mounted) return;
+    final activeRides = rides.where((ride) =>
+        ride.assignedDriverProviderId != null &&
+        _activeRideStatuses.contains(ride.status));
+    final latest = <String, TransportDriverLocationRecord>{};
+    for (final ride in activeRides) {
+      try {
+        final location =
+            await DughryTransportStore.loadDriverLocationForRide(ride.id);
+        if (location != null) latest[ride.id] = location;
+      } catch (_) {
+        // The ride screen remains usable if live location is temporarily unavailable.
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _driverLocations
+          ..clear()
+          ..addAll(latest);
+      });
+    }
+  }
+
+  void _showLocationNotice(String message) {
+    if (!mounted || _locationNoticeShown) return;
+    _locationNoticeShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      }
+    });
+  }
+
+  Widget _buildDriverLocation(TransportRideRecord ride) {
+    final location = _driverLocations[ride.id];
+    if (location == null) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 8),
+        child: Text(
+          'جارٍ انتظار تحديث موقع السائق...',
+          style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+        ),
+      );
+    }
+    final point = LatLng(location.latitude, location.longitude);
+    final updated = location.updatedAt.toLocal();
+    final time =
+        '${updated.hour.toString().padLeft(2, '0')}:${updated.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'موقع السائق المباشر • آخر تحديث $time',
+            style: const TextStyle(
+              color: DughryColors.goldBright,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 150,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: FlutterMap(
+                key: ValueKey('driver-location-${ride.id}-${location.updatedAt.millisecondsSinceEpoch}'),
+                options: MapOptions(initialCenter: point, initialZoom: 15),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.dughry.dughry.preview',
+                  ),
+                  MarkerLayer(markers: [
+                    Marker(
+                      point: point,
+                      width: 42,
+                      height: 42,
+                      child: const Icon(
+                        Icons.local_taxi_rounded,
+                        color: Colors.amber,
+                        size: 36,
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _setMapPoint(LatLng point) async {
@@ -385,6 +583,9 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView> {
               ] else ...[
                 if (ride.agreedFare != null)
                   Text('السعر المتفق عليه: ${ride.agreedFare!.toStringAsFixed(0)} جنيه', style: const TextStyle(color: DughryColors.goldBright)),
+                if (ride.assignedDriverProviderId != null &&
+                    _activeRideStatuses.contains(ride.status))
+                  _buildDriverLocation(ride),
                 Row(
                   children: [
                     TextButton(onPressed: () => _showOffers(ride), child: const Text('عروض السائقين')),
