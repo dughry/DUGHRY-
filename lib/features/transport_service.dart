@@ -91,6 +91,33 @@ class TransportRideOfferRecord {
   }
 }
 
+class TransportDriverLocationRecord {
+  final double latitude;
+  final double longitude;
+  final double? heading;
+  final double? accuracyMeters;
+  final DateTime updatedAt;
+
+  const TransportDriverLocationRecord({
+    required this.latitude,
+    required this.longitude,
+    required this.heading,
+    required this.accuracyMeters,
+    required this.updatedAt,
+  });
+
+  factory TransportDriverLocationRecord.fromMap(Map<String, dynamic> row) {
+    return TransportDriverLocationRecord(
+      latitude: (row['latitude'] as num).toDouble(),
+      longitude: (row['longitude'] as num).toDouble(),
+      heading: (row['heading'] as num?)?.toDouble(),
+      accuracyMeters: (row['accuracy_meters'] as num?)?.toDouble(),
+      updatedAt: DateTime.tryParse(row['updated_at'] as String? ?? '') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+    );
+  }
+}
+
 class DughryTransportStore {
   static int _safeLimit(int value) => value < 1 ? 1 : (value > 100 ? 100 : value);
 
@@ -233,6 +260,36 @@ class DughryTransportStore {
         .map((row) => TransportRideRecord.fromMap(Map<String, dynamic>.from(row as Map)))
         .toList(growable: false);
   }
+  static Future<TransportDriverLocationRecord?> loadDriverLocationForRide(
+    String rideId,
+  ) async {
+    final ride = await dughrySupabase
+        .from('transport_rides')
+        .select('assigned_driver_provider_id,status')
+        .eq('id', rideId)
+        .maybeSingle();
+    if (ride == null) return null;
+    final status = ride['status'] as String? ?? '';
+    const activeStatuses = {
+      'driver_selected',
+      'driver_arriving',
+      'driver_arrived',
+      'in_progress',
+    };
+    final providerId = ride['assigned_driver_provider_id'] as String?;
+    if (providerId == null || !activeStatuses.contains(status)) return null;
+
+    final row = await dughrySupabase
+        .from('transport_driver_locations')
+        .select('latitude,longitude,heading,accuracy_meters,updated_at')
+        .eq('driver_provider_id', providerId)
+        .maybeSingle();
+    if (row == null) return null;
+    return TransportDriverLocationRecord.fromMap(
+      Map<String, dynamic>.from(row),
+    );
+  }
+
   static Future<List<TransportRideOfferRecord>> loadOffersForRide(
     String rideId,
   ) async {
