@@ -40,11 +40,57 @@ class DughryNotificationStore {
       ValueNotifier<List<DughryNotificationRecord>>([]);
   static RealtimeChannel? _channel;
   static SupabaseClient? _channelClient;
+  static final FlutterLocalNotificationsPlugin _localAlerts =
+      FlutterLocalNotificationsPlugin();
+  static Future<void>? _localAlertsInitialization;
 
   static int get unreadCount => items.value.where((item) => !item.isRead).length;
 
   static bool soundEnabled = true;
   static bool vibrationEnabled = true;
+
+  static Future<void> initializeLocalAlerts() {
+    return _localAlertsInitialization ??= _initializeLocalAlerts();
+  }
+
+  static Future<void> _initializeLocalAlerts() async {
+    await _localAlerts.initialize(
+      const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+    await _localAlerts
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
+  }
+
+  static Future<void> _showLocalAlert(DughryNotificationRecord item) async {
+    if (!soundEnabled && !vibrationEnabled) return;
+    final channelId =
+        'dughry_alert_s${soundEnabled ? 1 : 0}_v${vibrationEnabled ? 1 : 0}_v1';
+    await _localAlerts.show(
+      item.id,
+      item.title,
+      item.body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          channelId,
+          'إشعارات دوجري',
+          channelDescription: 'تنبيهات طلبات وخدمات دوجري',
+          importance: Importance.max,
+          priority: Priority.high,
+          playSound: soundEnabled,
+          enableVibration: vibrationEnabled,
+          vibrationPattern: vibrationEnabled
+              ? Int64List.fromList([0, 450, 250, 450])
+              : null,
+          onlyAlertOnce: true,
+          category: AndroidNotificationCategory.message,
+        ),
+      ),
+    );
+  }
 
   static Future<void> restorePreferences() async {
     final prefs = await SharedPreferences.getInstance();
@@ -95,6 +141,7 @@ class DughryNotificationStore {
       return;
     }
     await restorePreferences();
+    await initializeLocalAlerts();
     await stopRealtime();
     final userId = user.id;
     _channelClient = client;
@@ -104,12 +151,13 @@ class DughryNotificationStore {
           event: PostgresChangeEvent.insert,
           schema: 'public',
           table: 'in_app_notifications',
-          callback: (_) {
-            if (soundEnabled) {
-              unawaited(SystemSound.play(SystemSoundType.alert));
-            }
-            if (vibrationEnabled) {
-              unawaited(HapticFeedback.mediumImpact());
+          callback: (payload) {
+            try {
+              final row = Map<String, dynamic>.from(payload.newRecord);
+              final item = DughryNotificationRecord.fromJson(row);
+              unawaited(_showLocalAlert(item));
+            } catch (_) {
+              // A malformed realtime payload must not interrupt inbox refresh.
             }
             unawaited(refresh());
           },
