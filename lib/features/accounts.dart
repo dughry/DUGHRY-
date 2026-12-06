@@ -931,7 +931,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     child: _profileImage == null
                         ? (isTransport
                             ? Text('بدون صورة', style: TextStyle(color: headingTextColor, fontSize: 10))
-                            : const Icon(Icons.person_rounded, color: DughryColors.silverBright, size: 28))
+                            : const Icon(Icons.person_rounded, color: DughryColors.inkText, size: 28))
                         : null,
                   ),
                   const SizedBox(width: 11),

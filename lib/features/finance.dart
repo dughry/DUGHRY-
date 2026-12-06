@@ -117,10 +117,10 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: Text(
           'حساب ${account['provider_name'] ?? 'مقدم الخدمة'}',
-          style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900),
+          style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900),
         ),
         content: SizedBox(
           width: 520,
@@ -138,7 +138,7 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
               final rows = snapshot.data ?? [];
               if (rows.isEmpty) {
                 return const Center(child: Text('لا توجد حركات مالية مسجلة.',
-                    style: TextStyle(color: DughryColors.textSecondary)));
+                    style: TextStyle(color: DughryColors.inkText)));
               }
               return ListView.separated(
                 itemCount: rows.length,
@@ -158,20 +158,20 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('طلب ${row['order_id'] ?? '—'} • ${_date(row['completed_at'])}',
-                          style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+                          style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
                       Text(
                         '${row['service_summary'] ?? ''}\nالعميل: ${row['customer_full_name'] ?? '—'}'
                         '\n${row['governorate_ar'] ?? ''}'
                         '${itemsText.isEmpty ? '' : '\n$itemsText'}',
-                        style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11, height: 1.45),
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.45),
                       ),
                       const SizedBox(height: 4),
                       Wrap(spacing: 12, children: [
                         Text('قيمة الخدمة: ${_money(row['service_value'])}',
-                            style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                            style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         Text('نسبة دوجري: ${((row['dughry_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}%',
-                            style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                            style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         Text('العمولة: ${_money(row['dughry_amount'])}',
                             style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w900)),
                       ]),
@@ -210,12 +210,12 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
     final approved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('تأكيد التأفيل المالي',
-            style: TextStyle(color: DughryColors.silverBright)),
+            style: TextStyle(color: DughryColors.inkText)),
         content: Text(
           'سيتم حفظ تأفيل ${label} لكل مقدم خدمة لديه حركات مكتملة. لا يتم تنفيذ أي تحويل أو دفع أموال.',
-          style: const TextStyle(color: DughryColors.textLight),
+          style: const TextStyle(color: DughryColors.inkText),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false),
@@ -256,7 +256,7 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: DughryColors.royalNavyCard,
+        color: DughryColors.beigeSurface,
         borderRadius: BorderRadius.circular(13),
         border: Border.all(color: DughryColors.borderSubtle),
       ),
@@ -264,9 +264,9 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
         Icon(icon, color: DughryColors.goldBright, size: 21),
         const SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(value, style: const TextStyle(color: DughryColors.silverBright,
+          Text(value, style: const TextStyle(color: DughryColors.inkText,
               fontSize: 15, fontWeight: FontWeight.w900)),
-          Text(title, style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+          Text(title, style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
         ])),
       ]),
     );
@@ -275,18 +275,18 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
   Widget _reportCard(Map<String, dynamic> row, {required bool weekly}) {
     final period = weekly ? row['week_start'] : row['report_date'];
     return Card(
-      color: DughryColors.royalNavyCard,
+      color: DughryColors.beigeSurface,
       margin: const EdgeInsets.only(bottom: 7),
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${row['provider_name'] ?? 'مقدم خدمة'} • ${_date(period)}',
-              style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+              style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
           const SizedBox(height: 5),
           Text('الطلبات المكتملة: ${row['completed_services'] ?? 0} • قيمة الخدمات: ${_money(row['service_value_total'])}',
-              style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
           Text('عمولة دوجري: ${_money(row['dughry_amount_total'])} • مدفوع: ${row['confirmed_paid_orders'] ?? 0} • غير مدفوع: ${row['unpaid_orders'] ?? 0}',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
         ]),
       ),
     );
@@ -313,11 +313,11 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
+            color: DughryColors.beigeSurface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.orangeAccent),
           ),
-          child: Text(_error!, style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+          child: Text(_error!, style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
         ),
         if (!_loading && _error == null) ...[
           GridView.count(
@@ -338,26 +338,26 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
           _sectionTitle('حساب كل مقدم خدمة'),
           if (_accounts.isEmpty)
             const Text('لا توجد حسابات مالية مسجلة حتى الآن.',
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
           ..._accounts.map((account) => Card(
-            color: DughryColors.royalNavyCard,
+            color: DughryColors.beigeSurface,
             margin: const EdgeInsets.only(bottom: 8),
             child: Padding(
               padding: const EdgeInsets.all(11),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(account['provider_name']?.toString() ?? 'مقدم خدمة',
-                      style: const TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900))),
+                      style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
                   Text(_roleLabel(account['provider_role']?.toString()),
                       style: const TextStyle(color: DughryColors.goldBright, fontSize: 10)),
                 ]),
                 const SizedBox(height: 5),
                 Text('الخدمات المكتملة: ${account['completed_services'] ?? 0} • إجمالي القيمة: ${_money(account['service_value_total'])}',
-                    style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                 Text('عمولة دوجري: ${_money(account['dughry_amount_total'])}',
                     style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w900)),
                 Text('عمولة مدفوعة: ${_money(account['confirmed_paid_dughry_commission_total'])} • غير مدفوعة: ${_money(account['unpaid_dughry_commission_total'])}',
-                    style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                 Align(alignment: Alignment.centerLeft, child: TextButton.icon(
                   onPressed: () => _showProviderDetails(account),
                   icon: const Icon(Icons.receipt_long_rounded, size: 17),
@@ -385,33 +385,33 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Text('لا توجد تأفيلات محفوظة بعد. استخدم زر التأفيل بعد مراجعة الحسابات.',
-                  style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
           ..._closings.take(12).map((row) => Card(
-            color: DughryColors.royalNavyCard,
+            color: DughryColors.beigeSurface,
             margin: const EdgeInsets.only(bottom: 6),
             child: ListTile(
               dense: true,
               title: Text('${row['provider_name'] ?? 'مقدم خدمة'} • ${row['period_type'] == 'daily' ? 'يومي' : 'أسبوعي'}',
-                  style: const TextStyle(color: DughryColors.silverBright, fontSize: 11, fontWeight: FontWeight.w800)),
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 11, fontWeight: FontWeight.w800)),
               subtitle: Text('${_date(row['period_start'])} إلى ${_date(row['period_end'])} • ${row['completed_orders'] ?? 0} طلب • عمولة ${_money(row['dughry_commission_total'])}',
-                  style: const TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
           )),
           const SizedBox(height: 8),
           _sectionTitle('التقارير اليومية'),
           if (_daily.isEmpty) const Text('لا توجد تقارير يومية.',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+              style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
           ..._daily.take(20).map((row) => _reportCard(row, weekly: false)),
           const SizedBox(height: 8),
           _sectionTitle('التقارير الأسبوعية'),
           if (_weekly.isEmpty) const Text('لا توجد تقارير أسبوعية.',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+              style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
           ..._weekly.take(20).map((row) => _reportCard(row, weekly: true)),
           const Padding(
             padding: EdgeInsets.only(top: 8, bottom: 12),
             child: Text('الأرقام تعرض قيمة الطلبات والعمولات المسجلة. لا تعني أن المبالغ غير المؤكدة تم تحصيلها أو دفعها.',
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 10, height: 1.4)),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 10, height: 1.4)),
           ),
         ],
       ],

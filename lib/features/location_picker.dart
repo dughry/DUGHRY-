@@ -96,7 +96,7 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
             const Text(
              'اختيار المحافظة والمركز',
               style: TextStyle(
-                color: DughryColors.silverBright,
+                color: DughryColors.inkText,
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
@@ -122,18 +122,18 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 children: [
                   TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.dughry.dughry.preview'),
                   MarkerLayer(markers: [Marker(point: mapCenter, width: 44, height: 44, child: const Icon(Icons.location_pin, color: Colors.red, size: 42))]),
-                  Align(alignment: Alignment.bottomLeft, child: Container(margin: const EdgeInsets.all(5), padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), color: Colors.white.withValues(alpha: .85), child: const Text('© OpenStreetMap contributors', style: TextStyle(color: Colors.black, fontSize: 8)))),
+                  Align(alignment: Alignment.bottomLeft, child: Container(margin: const EdgeInsets.all(5), padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), color: DughryColors.inkText.withValues(alpha: .85), child: const Text('© OpenStreetMap contributors', style: TextStyle(color: Colors.black, fontSize: 8)))),
                 ],
               ),
             ),
             const SizedBox(height: 5),
-            const Text('المس الخريطة لتثبيت نقطة التسليم أو تعديلها.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+            const Text('المس الخريطة لتثبيت نقطة التسليم أو تعديلها.', style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
             if (DughryLocationStore.currentAddress.isNotEmpty)
-              Padding(padding: const EdgeInsets.only(top: 8), child: Text('العنوان التقريبي: ${DughryLocationStore.currentAddress}', style: const TextStyle(color: DughryColors.silverBright, fontSize: 11))),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('العنوان التقريبي: ${DughryLocationStore.currentAddress}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11))),
             const SizedBox(height: 12),
             const Text(
               'كل محافظات مصر',
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 12),
+              style: TextStyle(color: DughryColors.inkText, fontSize: 12),
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -175,11 +175,11 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 initialValue: centers.contains(_tempCenter)
                     ? _tempCenter
                     : centers.first,
-                dropdownColor: DughryColors.royalNavyCard,
+                dropdownColor: DughryColors.beigeSurface,
                 decoration: const InputDecoration(
                   labelText: 'المركز أو المنطقة',
                   filled: true,
-                  fillColor: DughryColors.royalNavyCard,
+                  fillColor: DughryColors.beigeSurface,
                 ),
                 items: centers
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
@@ -191,14 +191,14 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
             else
               Text(
                 gov.comingSoonNote,
-                style: const TextStyle(color: DughryColors.textSecondary),
+                style: const TextStyle(color: DughryColors.inkText),
               ),
             const Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
                 'مصدر التقسيم الإداري: Open Admin Data — CC BY 4.0',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: DughryColors.textSecondary, fontSize: 9),
+                style: TextStyle(color: DughryColors.inkText, fontSize: 9),
               ),
             ),
             const SizedBox(height: 16),

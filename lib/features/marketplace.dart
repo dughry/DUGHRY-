@@ -277,9 +277,9 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.royalNavyCard,
+        backgroundColor: DughryColors.beigeSurface,
         title: const Text('أضف إعلانك للسوق المفتوح',
-          style: TextStyle(color: DughryColors.silverBright)),
+          style: TextStyle(color: DughryColors.inkText)),
         content: SingleChildScrollView(
           child: Form(
             key: formKey,
@@ -357,7 +357,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
       controller: controller,
       maxLines: maxLines,
       keyboardType: numeric ? TextInputType.number : TextInputType.text,
-      style: const TextStyle(color: DughryColors.textLight),
+      style: const TextStyle(color: DughryColors.inkText),
       decoration: InputDecoration(labelText: label),
       validator: requiredField
           ? (value) {
@@ -382,7 +382,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
+            color: DughryColors.beigeSurface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: DughryColors.goldPrimary),
           ),
@@ -390,12 +390,12 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
             const Icon(Icons.storefront_rounded, color: DughryColors.goldBright, size: 42),
             const SizedBox(height: 8),
             const Text('سوق دوجري المفتوح',
-              style: TextStyle(color: DughryColors.silverBright,
+              style: TextStyle(color: DughryColors.inkText,
                 fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
             const Text('اعرض سلعتك مجاناً. الإعلان يمر على مراجعة الإدارة قبل ظهوره.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: DughryColors.textSecondary, fontSize: 12)),
+              style: TextStyle(color: DughryColors.inkText, fontSize: 12)),
             const SizedBox(height: 12),
             SizedBox(width: double.infinity, child: FilledButton.icon(
               onPressed: _showListingForm,
@@ -406,7 +406,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
         ),
         const SizedBox(height: 14),
         const Text('الإعلانات المعتمدة في منطقتك',
-          style: TextStyle(color: DughryColors.silverBright,
+          style: TextStyle(color: DughryColors.inkText,
             fontWeight: FontWeight.w900, fontSize: 15)),
         const SizedBox(height: 8),
         if (visible.isEmpty)
@@ -414,17 +414,17 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
             padding: EdgeInsets.all(18),
             child: Text('لا توجد إعلانات معتمدة في منطقتك حالياً.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: DughryColors.textSecondary)),
+              style: TextStyle(color: DughryColors.inkText)),
           ),
         ...visible.map((item) => Card(
-          color: DughryColors.royalNavyCard,
+          color: DughryColors.beigeSurface,
           child: ListTile(
             leading: item.imageUrl == null || item.imageUrl!.isEmpty
                 ? const CircleAvatar(child: Icon(Icons.sell_outlined))
                 : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl!, width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const CircleAvatar(child: Icon(Icons.sell_outlined))),),
-            title: Text(item.title, style: const TextStyle(color: DughryColors.textLight)),
+            title: Text(item.title, style: const TextStyle(color: DughryColors.inkText)),
             subtitle: Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}',
-              style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
             isThreeLine: true,
             onTap: () async {
               await DughryAppStateStore.addToCart(DughryCatalogProduct(

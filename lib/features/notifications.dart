@@ -248,7 +248,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('إشعارات دوجري'),
-        backgroundColor: DughryColors.royalNavyDeep,
+        backgroundColor: DughryColors.skyBackground,
         actions: [
           PopupMenuButton<String>(
             tooltip: 'إعدادات الإشعارات',
@@ -291,7 +291,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
                 child: Text(
                   'سجّل الدخول بحسابك لعرض إشعاراتك المحفوظة على الخادم.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: DughryColors.textLight, height: 1.7),
+                  style: TextStyle(color: DughryColors.inkText, height: 1.7),
                 ),
               ),
             )
@@ -306,7 +306,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
                           return const Center(
                             child: Text(
                               'لا توجد إشعارات حتى الآن',
-                              style: TextStyle(color: DughryColors.textSecondary),
+                              style: TextStyle(color: DughryColors.inkText),
                             ),
                           );
                         }
@@ -319,7 +319,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
                             itemBuilder: (context, index) {
                               final item = notifications[index];
                               return Card(
-                                color: DughryColors.royalNavyCard,
+                                color: DughryColors.beigeSurface,
                                 child: ListTile(
                                   leading: Icon(
                                     item.isRead
@@ -332,7 +332,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
                                   title: Text(
                                     item.title,
                                     style: TextStyle(
-                                      color: DughryColors.silverBright,
+                                      color: DughryColors.inkText,
                                       fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w900,
                                     ),
                                   ),
@@ -346,7 +346,7 @@ class _DughryNotificationsScreenState extends State<DughryNotificationsScreen> {
                                         Text(
                                           _dateLabel(item.createdAt),
                                           style: const TextStyle(
-                                            color: DughryColors.textSecondary,
+                                            color: DughryColors.inkText,
                                             fontSize: 11,
                                           ),
                                         ),

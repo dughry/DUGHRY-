@@ -59,8 +59,8 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
   Future<double?> _askRate(String title, double current) async {
     final c = TextEditingController(text: current.toStringAsFixed(2));
     final result = await showDialog<double>(context: context, builder: (d) => AlertDialog(
-      backgroundColor: DughryColors.royalNavyCard,
-      title: Text(title, style: const TextStyle(color: DughryColors.silverBright)),
+      backgroundColor: DughryColors.beigeSurface,
+      title: Text(title, style: const TextStyle(color: DughryColors.inkText)),
       content: TextField(controller: c, autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: const InputDecoration(labelText: 'النسبة المتفق عليها', suffixText: '%', helperText: 'من 0 إلى 100')),
@@ -130,34 +130,34 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()));
-    if (_error != null) return Card(color: DughryColors.royalNavyCard, child: Padding(
+    if (_error != null) return Card(color: DughryColors.beigeSurface, child: Padding(
       padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_error!, style: const TextStyle(color: DughryColors.textLight)),
+        Text(_error!, style: const TextStyle(color: DughryColors.inkText)),
         OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
       ])));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Card(color: DughryColors.royalNavyCard, child: Padding(padding: const EdgeInsets.all(16), child: Column(
+      Card(color: DughryColors.beigeSurface, child: Padding(padding: const EdgeInsets.all(16), child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('النسبة الافتراضية لدوجري', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900, fontSize: 16)),
+          const Text('النسبة الافتراضية لدوجري', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900, fontSize: 16)),
           const SizedBox(height: 6),
           Text(_defaultRate.toStringAsFixed(2) + '%', style: const TextStyle(color: DughryColors.goldBright, fontSize: 28, fontWeight: FontWeight.w900)),
-          const Text('تبدأ من 0% وتُطبق على الطلبات الجديدة التي ليس لها اتفاق خاص.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+          const Text('تبدأ من 0% وتُطبق على الطلبات الجديدة التي ليس لها اتفاق خاص.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
           const SizedBox(height: 10),
           FilledButton.icon(onPressed: _saving ? null : _editDefault, icon: const Icon(Icons.percent_rounded), label: const Text('تعديل النسبة الافتراضية')),
         ]))),
       const SizedBox(height: 12),
-      const Text('النسب الخاصة بمقدمي الخدمة', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w900, fontSize: 15)),
-      const Padding(padding: EdgeInsets.only(top: 4, bottom: 8), child: Text('حدد نسبة مختلفة حسب الاتفاق مع كل تاجر أو طبيب أو فني. يمكنك إرجاعه للنسبة الافتراضية.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 11))),
-      Card(color: DughryColors.royalNavyCard, child: Padding(
+      const Text('النسب الخاصة بمقدمي الخدمة', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900, fontSize: 15)),
+      const Padding(padding: EdgeInsets.only(top: 4, bottom: 8), child: Text('حدد نسبة مختلفة حسب الاتفاق مع كل تاجر أو طبيب أو فني. يمكنك إرجاعه للنسبة الافتراضية.', style: TextStyle(color: DughryColors.inkText, fontSize: 11))),
+      Card(color: DughryColors.beigeSurface, child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('ابحث عن التاجر أو مقدم الخدمة', style: TextStyle(color: DughryColors.silverBright, fontWeight: FontWeight.w800)),
+          const Text('ابحث عن التاجر أو مقدم الخدمة', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           TextField(
             controller: _searchController,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _load(),
-            style: const TextStyle(color: DughryColors.textLight),
+            style: const TextStyle(color: DughryColors.inkText),
             decoration: const InputDecoration(
               hintText: 'اكتب اسم التاجر أو المطعم مثل Ahmed',
               prefixIcon: Icon(Icons.search),
@@ -180,7 +180,7 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
             ),
           ]),
           const SizedBox(height: 4),
-          const Text('يتم البحث في سجلات الخادم مباشرة. عند ترك البحث فارغًا تظهر أول 100 نتيجة.', style: TextStyle(color: DughryColors.textSecondary, fontSize: 10)),
+          const Text('يتم البحث في سجلات الخادم مباشرة. عند ترك البحث فارغًا تظهر أول 100 نتيجة.', style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
         ]),
       )),
       const SizedBox(height: 8),
@@ -188,14 +188,14 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
         _searchController.text.trim().isEmpty
             ? 'لا يوجد مقدمو خدمة نشطون في أول النتائج.'
             : 'لا توجد نتيجة مطابقة. جرّب كتابة الاسم كما هو مسجل.',
-        style: const TextStyle(color: DughryColors.textSecondary),
+        style: const TextStyle(color: DughryColors.inkText),
       ),
       ..._providers.map((p) {
         final id = p['id'].toString(), custom = _overrides.containsKey(id);
         final rate = _overrides[id] ?? _defaultRate;
-        return Card(color: DughryColors.royalNavyCard, child: ListTile(
-          title: Text(p['full_name']?.toString() ?? 'مقدم خدمة', style: const TextStyle(color: DughryColors.textLight, fontWeight: FontWeight.w800)),
-          subtitle: Text(_role(p) + ' • ' + (custom ? 'نسبة خاصة: ' : 'النسبة الافتراضية: ') + rate.toStringAsFixed(2) + '%', style: const TextStyle(color: DughryColors.textSecondary, fontSize: 11)),
+        return Card(color: DughryColors.beigeSurface, child: ListTile(
+          title: Text(p['full_name']?.toString() ?? 'مقدم خدمة', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+          subtitle: Text(_role(p) + ' • ' + (custom ? 'نسبة خاصة: ' : 'النسبة الافتراضية: ') + rate.toStringAsFixed(2) + '%', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
           trailing: PopupMenuButton<String>(enabled: !_saving, onSelected: (v) {
             if (v == 'edit') _editProvider(p);
             if (v == 'default') _resetProvider(p);
