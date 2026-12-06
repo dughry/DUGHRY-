@@ -487,18 +487,85 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
       _ => null,
     };
     if (next == null) return;
+
+    double? collectedFare;
+    if (next == 'completed') {
+      final controller = TextEditingController(
+        text: (ride.agreedFare ?? ride.proposedFare).toStringAsFixed(2),
+      );
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: DughryColors.royalNavyCard,
+          title: const Text(
+            'إنهاء المشوار وتسجيل الأجرة',
+            style: TextStyle(color: DughryColors.goldBright),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'اكتب المبلغ الذي استلمته فعليًا من العميل. ستُحسب عمولة دوجري على هذا المبلغ فقط.',
+                style: TextStyle(color: DughryColors.textLight),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'الأجرة المحصّلة فعليًا بالجنيه',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('رجوع'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('تأكيد إنهاء المشوار'),
+            ),
+          ],
+        ),
+      );
+      final entered = controller.text.trim();
+      controller.dispose();
+      if (confirmed != true) return;
+      collectedFare = double.tryParse(entered);
+      if (collectedFare == null || collectedFare! <= 0) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('أدخل أجرة محصّلة صحيحة أكبر من صفر.')),
+          );
+        }
+        return;
+      }
+    }
+
     setState(() => _loading = true);
     try {
-      await DughryTransportStore.updateRideStatus(ride.id, next);
+      if (next == 'completed') {
+        await DughryTransportStore.completeRide(
+          ride.id,
+          fareCollected: collectedFare!,
+        );
+      } else {
+        await DughryTransportStore.updateRideStatus(ride.id, next);
+      }
       if (next == 'completed') {
         _driverRideCheckTimer?.cancel();
         _driverRideCheckTimer = null;
         await _stopDriverLocationTracking();
       }
       await _refresh();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تم تحديث حالة المشوار: ${_statusLabel(next)}')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم تحديث حالة المشوار: ${_statusLabel(next)}')),
+        );
+      }
     } catch (error) {
       if (mounted) setState(() { _loading = false; _error = error.toString(); });
     }
