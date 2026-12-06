@@ -40,7 +40,10 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
   }
   double sum(Iterable<Map<String,dynamic>> list,String key)=>list.fold<double>(0,(v,e)=>v+((e[key] as num?)?.toDouble()??0));
   Future<void> submitPayment() async {
-    final amount=TextEditingController(text:sum(rows,'commission_amount').toStringAsFixed(2));
+    final paid=sum(payments.where((p)=>p['status']=='confirmed'||p['status']=='partially_confirmed').toList(),'amount_confirmed');
+    final outstanding=(sum(rows,'commission_amount')-paid).clamp(0,double.infinity).toDouble();
+    if(outstanding<=0)return;
+    final amount=TextEditingController(text:outstanding.toStringAsFixed(2));
     final reference=TextEditingController(); final note=TextEditingController(); String channel='instapay';
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,sd)=>AlertDialog(
       backgroundColor:DughryColors.royalNavyCard,title:const Text('إرسال إثبات التحويل',style:TextStyle(color:DughryColors.goldBright)),
@@ -65,7 +68,7 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
     final total=sum(rows,'commission_amount');
     final paid=sum(payments.where((p)=>p['status']=='confirmed'||p['status']=='partially_confirmed').toList(),'amount_confirmed');
     final today=DateTime.now();final daily=rows.where((r){final d=DateTime.tryParse(r['completed_at']?.toString()??'')?.toLocal();return d!=null&&d.year==today.year&&d.month==today.month&&d.day==today.day;}).toList();
-    final weekStart=DateTime(today.year,today.month,today.day).subtract(Duration(days:(today.weekday+1)%7));final weekEnd=weekStart.add(const Duration(days:7));final weekly=rows.where((r){final d=DateTime.tryParse(r['completed_at']?.toString()??'')?.toLocal();return d!=null&&!d.isBefore(weekStart)&&d.isBefore(weekEnd);}).toList();
+    final weekStart=today.subtract(const Duration(days:7));final weekEnd=today;final weekly=rows.where((r){final d=DateTime.tryParse(r['completed_at']?.toString()??'')?.toLocal();return d!=null&&!d.isBefore(weekStart)&&d.isBefore(weekEnd);}).toList();
     return Directionality(textDirection:TextDirection.rtl,child:Container(padding:const EdgeInsets.all(14),
       decoration:BoxDecoration(color:DughryColors.royalNavyCard,borderRadius:BorderRadius.circular(18)),
       child:loading?const Center(child:CircularProgressIndicator()):error!=null?Column(children:[Text(error!,style:const TextStyle(color:Colors.orangeAccent)),TextButton(onPressed:load,child:const Text('إعادة المحاولة'))]):
@@ -79,6 +82,13 @@ class _TransportDriverStatementPanelState extends State<TransportDriverStatement
           title:Text('مشوار ${rows.indexOf(r)+1} • ${r['passenger_name']??'عميل'}',style:const TextStyle(color:DughryColors.textLight,fontSize:11)),
           subtitle:Text('الأجرة ${r['fare_collected']} ج.م • النسبة ${r['commission_rate']}% • العمولة ${r['commission_amount']} ج.م',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10))))),
         FilledButton.icon(onPressed:(total-paid)>0?submitPayment:null,icon:const Icon(Icons.payments),label:const Text('تم التحويل — إرسال إثبات الدفع')),
+        const Text('اتفاق نسبة العمولة',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
+        if(rates.isEmpty)const Text('لا توجد نسبة مقترحة حاليًا.',style:TextStyle(color:DughryColors.textSecondary)),
+        ...rates.map((r)=>Card(color:DughryColors.royalNavySurface,child:ListTile(
+          title:Text('النسبة المقترحة: ${r['rate_percent']}%',style:const TextStyle(color:DughryColors.textLight)),
+          subtitle:Text(r['agreed_at']==null?'بانتظار موافقتك':'تمت الموافقة • ${r['agreed_at']}',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10)),
+          trailing:r['agreed_at']==null?FilledButton(onPressed:()=>confirmRate(r['id'].toString()),child:const Text('أوافق')):const Icon(Icons.verified,color:DughryColors.goldBright),
+        ))),
         const Text('طلبات الدفع',style:TextStyle(color:DughryColors.goldBright,fontWeight:FontWeight.bold)),
         ...payments.map((p)=>ListTile(dense:true,title:Text('${p['amount_submitted']} ج.م • ${p['payment_channel']}',style:const TextStyle(color:DughryColors.textLight)),subtitle:Text('الحالة: ${p['status']} • المؤكد: ${p['amount_confirmed']} ج.م',style:const TextStyle(color:DughryColors.textSecondary,fontSize:10))))
       ])));
@@ -97,7 +107,7 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
     setState(()=>loading=true);
     try{
       final c=dughryAdminSupabase;
-      final a=await c.from('registration_requests').select('id,user_id,full_name,phone,governorate_ar,status').eq('provider_type','transportProvider').order('created_at',ascending:false).limit(200);
+      final a=await c.from('registration_requests').select('id,user_id,full_name,phone,governorate_ar,status').eq('provider_type','transportProvider').eq('status','active').order('created_at',ascending:false).limit(200);
       final b=await c.from('transport_ride_accounting').select().order('completed_at',ascending:false).limit(1000);
       final detailRows=await c.from('transport_rides').select('id,passenger_name,passenger_phone,pickup_label,destination_label,agreed_fare,proposed_fare,status,assigned_driver_provider_id,created_at,completed_at').order('created_at',ascending:false).limit(500);
       final closeRows=await c.from('transport_period_closes').select().order('closed_at',ascending:false).limit(100);
@@ -110,12 +120,12 @@ class _TransportAdminManagementPanelState extends State<TransportAdminManagement
   Future<void> closePeriod(String type) async {
     final now=DateTime.now();
     late DateTime start,end;
+    end=now;
     if(type=='daily'){
-      start=DateTime(now.year,now.month,now.day);end=start.add(const Duration(days:1));
+      start=DateTime(now.year,now.month,now.day);
     }else{
       final daysSinceSaturday=(now.weekday+1)%7;
       start=DateTime(now.year,now.month,now.day).subtract(Duration(days:daysSinceSaturday));
-      end=start.add(const Duration(days:7));
     }
     try{
       await dughryAdminSupabase.rpc('admin_close_transport_period',params:{
