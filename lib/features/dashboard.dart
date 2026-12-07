@@ -4841,6 +4841,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 _applicantInfo('العقد', record.acceptedContract ? 'موافق عليه' : 'غير مكتمل'),
                 _applicantInfo('إصدار العقد', record.contractVersion ?? 'غير محدد'),
                 _applicantInfo('تاريخ الموافقة', record.acceptedAt?.toString() ?? 'غير مسجل'),
+                _applicantInfo('نص الاتفاقية حسب الإصدار المسجل', DughryProviderContract.textForVersion(record.contractVersion) ?? 'لا توجد نسخة معروفة لهذا الإصدار في سجل الاتفاقيات الحالي.'),
                 const Divider(color: DughryColors.borderSubtle, height: 24),
                 const Text('الخدمات / المنتجات والأسعار المسجلة',
                   style: TextStyle(
@@ -4962,6 +4963,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       final acceptedAt = initialRow['accepted_at'];
       final canApprove = initialRow['accepted_contract'] == true &&
           contractVersion.isNotEmpty && acceptedAt != null;
+      final acceptedContractText =
+          DughryProviderContract.textForVersion(contractVersion);
       final imagePath = applicant.profileImagePath;
       final hasLocalImage = imagePath != null && File(imagePath).existsSync();
       final hasImage = imagePath != null && imagePath.isNotEmpty;
@@ -5027,6 +5030,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                 _applicantInfo('إصدار العقد', applicant.contractVersion ?? 'غير محدد'),
                 _applicantInfo('فترة السماح', '${applicant.gracePeriodDays} يوم'),
                 _applicantInfo('تاريخ الموافقة', applicant.acceptedAt?.toString() ?? 'غير مسجل'),
+                _applicantInfo('نص الاتفاقية حسب الإصدار المسجل', acceptedContractText ?? 'لا توجد نسخة معروفة لهذا الإصدار في سجل الاتفاقيات الحالي.'),
                 if (!hasImage && imagePath != null)
                   const Text('تعذر عرض الصورة المرفوعة من هذا الجهاز.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
               ],
