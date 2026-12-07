@@ -75,6 +75,16 @@ Customer administration work is source/documentation only so far, including impr
 - No policy or data was changed. Do not apply a broad fix: the same catalog table contains transport rows and the user forbids touching Transport & Mobility. First map all affected tables/policies and propose a transport-safe correction.
 - Live catalog snapshot: 2,241 active rows, only 3 with images; most non-transport rows use provider IDs not joined to live registration rows and appear to be seeded/demo entries. Do not count them as real provider-supplied catalog adoption. Details in `docs/provider-management-audit.md`.
 
+### Governorates, cities, centers, and coverage — audit checkpoint (2026-12-07)
+
+- Added `docs/location-management-audit.md`.
+- All 27 governorates and static `majorCities` are present in `lib/core/location.dart`. A richer `officialDistricts` map exists but is not used by `areasForGovernorate()`.
+- Admin governorate/center switches write only to device-local SharedPreferences, not Supabase; this is not a platform-wide coverage control.
+- Customer selector lists centers without filtering closed centers; checkout checks local `isCurrentAreaAvailable`. Cross-device enforcement is therefore not reliable.
+- Read-only backend inspection found no general geography/coverage table or RPC. Only transport-specific location table/function appeared and must remain untouched.
+- All 2,793 registration rows inspected had text governorate and address/center values, not normalized geography foreign keys.
+- No code or live schema changes were made for this audit. Proposed backend design and safe migration sequence are in `docs/location-management-audit.md`.
+
 ## 6. Current validation status — do not overstate
 
 - No Flutter format/analyze/test command has been run for this work increment.
