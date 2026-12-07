@@ -152,6 +152,26 @@ begin
     raise exception 'profile field values must be non-empty strings';
   end if;
 
+  -- Image paths must belong to this provider and point to existing objects.
+  if (v_changes ? 'profile_image_path' and (
+        split_part(v_changes ->> 'profile_image_path', '/', 1) <> v_provider.user_id::text
+        or not exists (
+          select 1 from storage.objects o
+           where o.bucket_id = 'provider-profiles'
+             and o.name = v_changes ->> 'profile_image_path'
+        )
+      ))
+     or (v_changes ? 'business_image_path' and (
+        split_part(v_changes ->> 'business_image_path', '/', 1) <> v_provider.user_id::text
+        or not exists (
+          select 1 from storage.objects o
+           where o.bucket_id = 'provider-profiles'
+             and o.name = v_changes ->> 'business_image_path'
+        )
+      )) then
+    raise exception 'profile image path is invalid or does not belong to this provider';
+  end if;
+
   update public.registration_requests
      set full_name = case when v_changes ? 'full_name' then v_changes ->> 'full_name' else full_name end,
          phone = case when v_changes ? 'phone' then v_changes ->> 'phone' else phone end,
@@ -198,7 +218,7 @@ grant execute on function public.admin_review_provider_profile_change(uuid, text
 1. Confirm the live table column types and constraints match the row types and proposed assignments.
 2. Confirm the admin RLS policies on both tables allow SELECT/UPDATE under `SECURITY INVOKER`; the live read-only inspection found admin policies using `app_metadata.role='admin'`.
 3. Review whether the current accepted request payloads contain any extra keys or explicit nulls before enforcing the strict JSON allowlist. If so, normalize the request submission contract first; do not silently drop fields.
-4. Live column types were verified: profile-change `id` and `provider_user_id` are UUID; `provider_request_id` is text; `requested_changes` is JSONB; `reviewed_by` is UUID. Registration `id` is text, `user_id` is UUID, and the editable profile fields are text. The existing request's linked provider identity matches and is an active `merchant` with `provider_type='merchant'`.
+4. Live column types were verified: profile-change `id` and `provider_user_id` are UUID; `provider_request_id` is text; `requested_changes` is JSONB; `reviewed_by` is UUID. Registration `id` is text, `user_id` is UUID, and the editable profile fields are text. The live `provider-profiles` bucket is public; the existing request's two image paths were confirmed to be under that provider's UID folder and both objects exist. The proposed RPC now checks both ownership prefix and object existence before accepting image paths. The existing request's linked provider identity matches and is an active `merchant` with `provider_type='merchant'`.
 5. The existing request payload includes an `email` key. The provider form submits it as account metadata; it is not editable. The proposed function accepts email as a view-only string or JSON null and never writes it back. The existing approved row's values were not displayed or changed.
 6. Review grants and public-schema RPC exposure. Do not grant execution to `anon` or `public`.
 6. Add the reviewed SQL as a timestamped Supabase migration using the Supabase CLI migration workflow; do not apply this design directly from this document.
