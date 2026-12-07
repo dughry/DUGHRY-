@@ -310,3 +310,18 @@ The provider directory improvement has now been added to the general non-transpo
 ### Validation boundary
 
 This is a source-only implementation commit. Flutter formatting, analyzer, automated tests, emulator/device tests, and APK build have not yet run. A GitHub Actions run must be checked separately; absence of a run is not evidence of a passing build. The approved baseline branch remains unchanged.
+
+
+## Provider directory consolidation follow-up (2026-12-07)
+
+A source review after adding search and filters found that the provider section contained a malformed fragment in the profile-change empty state and remnants of the previous active/suspended account lists after the new filtered directory. The section has now been consolidated into one coherent provider-management block:
+
+- Restored the profile-change empty state and its request cards.
+- Restored the separate pending provider-application queue, scoped to `pendingProviders` (non-transport providers only).
+- Kept one provider directory with name/phone search and role/status filters; added the rejected status so records in the unfiltered result set are not silently omitted.
+- Removed the leftover legacy account lists and their older status callbacks. All active/suspended status actions now route through the guarded confirmation handler.
+- Status actions remain disabled unless a live authenticated admin session is present; local admin preview cannot mutate provider status.
+- The directory refresh reloads registration records from the authenticated admin backend. A successful status update uses a conditional status match and then reloads those records from the backend before the UI is refreshed.
+- Provider records remain scoped by `role.isProvider && role != transportProvider`; no transport files, records, schema, RLS, triggers, or workflows were changed.
+
+Validation remains source-only: no Dart/Flutter SDK is available in this execution environment, so formatting, analyzer, automated tests, device tests, and APK build have not run. The approved baseline remains unchanged.
