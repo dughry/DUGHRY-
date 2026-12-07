@@ -4767,9 +4767,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
-    final isManagedProvider = record.role == UserRoleType.merchant ||
-        record.role == UserRoleType.doctor ||
-        record.role == UserRoleType.technician;
+    final isManagedProvider = record.role.isProvider &&
+        record.role != UserRoleType.transportProvider;
     if (!isManagedProvider) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -5110,9 +5109,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final pending = DughryPortalStore.records
         .where((record) =>
             record.status == RegistrationStatus.pendingAdmin &&
-            (record.role == UserRoleType.merchant ||
-                record.role == UserRoleType.doctor ||
-                record.role == UserRoleType.technician))
+            record.role.isProvider &&
+            record.role != UserRoleType.transportProvider)
         .toList();
     if (pending.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -5228,9 +5226,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     // technician accounts. Transport providers belong to the separate,
     // completed Transport & Mobility administration and must not appear here.
     final managedProviders = records.where((record) =>
-        record.role == UserRoleType.merchant ||
-        record.role == UserRoleType.doctor ||
-        record.role == UserRoleType.technician).toList();
+        record.role.isProvider &&
+        record.role != UserRoleType.transportProvider).toList();
     final pendingProviders = managedProviders
         .where((record) => record.status == RegistrationStatus.pendingAdmin)
         .toList();
