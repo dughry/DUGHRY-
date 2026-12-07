@@ -5449,7 +5449,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               FilledButton(
                 onPressed: null,
                 child: const Text('الاعتماد بعد تأمين الحفظ')),
-              ),
             ],
           ),
         ),
