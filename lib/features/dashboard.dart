@@ -4736,42 +4736,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       if (mounted) setState(() {});
     }
   }
-  Future<void> _deleteProvider(RegistrationRequestRecord record) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.beigeSurface,
-        title: const Text('حذف الحساب نهائياً؟',
-          style: TextStyle(color: DughryColors.inkText)),
-        content: Text('سيتم حذف سجل ${record.fullName} من خادم دوجري وهذا الجهاز.',
-          style: const TextStyle(color: DughryColors.inkText)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('حذف')),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      try {
-        await DughryPortalStore.deleteRemoteRecord(record.id);
-        if (mounted) {
-          setState(() {});
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('تم حذف الحساب من خادم دوجري.')),
-          );
-        }
-      } catch (error) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر حذف الحساب من الخادم: $error')),
-          );
-        }
-      }
-    }
-  }
-
   Widget _transportDocumentPreview(String title, String? path, {bool privateDocument = true}) {
     if (path == null || path.isEmpty) return const SizedBox.shrink();
     final Future<String> urlFuture = privateDocument
@@ -4803,6 +4767,20 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
+    final isManagedProvider = record.role == UserRoleType.merchant ||
+        record.role == UserRoleType.doctor ||
+        record.role == UserRoleType.technician;
+    if (!isManagedProvider) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('هذا الحساب خارج إدارة مقدمي الخدمات العامة.')),
+        );
+      }
+      return;
+    }
+    final canApprove = record.acceptedContract &&
+        (record.contractVersion?.trim().isNotEmpty ?? false) &&
+        record.acceptedAt != null;
     final imagePath = record.profileImagePath;
     final hasLocalImage = imagePath != null && File(imagePath).existsSync();
     final hasImage = imagePath != null && imagePath.isNotEmpty;
@@ -4883,9 +4861,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               child: const Text('رفض', style: TextStyle(color: Colors.redAccent)),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.active),
+              onPressed: canApprove
+                  ? () => Navigator.pop(dialogContext, RegistrationStatus.active)
+                  : null,
               child: const Text('اعتماد'),
             ),
+            if (!canApprove)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'لا يمكن الاعتماد قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.',
+                  style: TextStyle(color: DughryColors.inkText, fontSize: 11),
+                ),
+              ),
           ] else
             const Padding(
               padding: EdgeInsets.only(left: 8, right: 8, bottom: 8),
@@ -6097,10 +6085,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             }
                           },
                           child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent))),
-                        IconButton(
-                          tooltip: 'حذف الحساب',
-                          onPressed: () => _deleteProvider(record),
-                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
                       ]),
                     ),
                   )),
