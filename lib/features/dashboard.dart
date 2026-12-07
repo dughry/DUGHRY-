@@ -3977,6 +3977,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String _customerStatusFilter = 'all';
   bool _hasMoreCustomers = false;
   bool _loadingMoreCustomers = false;
+  int _customerLoadRequestId = 0;
   static const int _customerPageSize = 20;
   List<Map<String, dynamic>> _pendingProfileChanges = [];
   bool _loadingRemoteOrders = false;
@@ -4306,6 +4307,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Future<void> _loadCustomers({bool loadMore = false}) async {
     if (!DughryPortalStore.isAdminAuthenticated ||
         DughryPortalStore.isAdminPreviewSession) return;
+    if (loadMore && (_loadingCustomers || _loadingMoreCustomers || !_hasMoreCustomers)) return;
+    final requestId = ++_customerLoadRequestId;
     final nextOffset = loadMore ? _customers.length : 0;
     final searchTerm = _customerSearchTerm.trim();
     if (mounted) {
@@ -4341,7 +4344,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .map((row) => Map<String, dynamic>.from(row as Map)).toList();
       final hasMore = pageRows.length > _customerPageSize;
       final visibleRows = pageRows.take(_customerPageSize).toList();
-      if (!mounted) return;
+      if (!mounted || requestId != _customerLoadRequestId) return;
       setState(() {
         _customers = loadMore ? [..._customers, ...visibleRows] : visibleRows;
         _hasMoreCustomers = hasMore;
@@ -4349,7 +4352,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         _loadingMoreCustomers = false;
       });
     } catch (error) {
-      if (mounted) setState(() {
+      if (mounted && requestId == _customerLoadRequestId) setState(() {
         _customersError = 'تعذر تحميل قائمة العملاء. تحقق من الاتصال وصلاحية الإدارة.';
         _loadingCustomers = false;
         _loadingMoreCustomers = false;
@@ -5797,7 +5800,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             SizedBox(
                               width: double.infinity,
                               child: OutlinedButton.icon(
-                                onPressed: _loadingMoreCustomers
+                                onPressed: _loadingMoreCustomers || _loadingCustomers
                                     ? null : () => _loadCustomers(loadMore: true),
                                 icon: _loadingMoreCustomers
                                     ? const SizedBox(
