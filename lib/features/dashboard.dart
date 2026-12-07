@@ -6233,13 +6233,68 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   _adminSectionTitle('طلبات تعديل بيانات مقدمي الخدمات'),
                   if (_pendingProfileChanges.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.a                  _adminSectionTitle('دليل مقدمي الخدمات والحسابات'),
+                      padding: EdgeInsets.all(8),
+                      child: Text('لا توجد تعديلات بيانات معلقة حالياً.',
+                        style: TextStyle(color: DughryColors.inkText)),
+                    ),
+                  ..._pendingProfileChanges.map((change) {
+                    final data = Map<String, dynamic>.from(
+                      change['requested_changes'] as Map);
+                    return Card(
+                      color: DughryColors.beigeSurface,
+                      child: ListTile(
+                        onTap: () => _reviewProviderProfileChange(change),
+                        title: Text(data['full_name'] as String? ?? 'مقدم خدمة',
+                          style: const TextStyle(color: DughryColors.inkText,
+                            fontWeight: FontWeight.bold)),
+                        subtitle: Text(
+                          '\${data['phone'] ?? ''} • \${data['primary_detail'] ?? ''}',
+                          style: const TextStyle(color: DughryColors.inkText,
+                            fontSize: 11)),
+                        trailing: const Icon(Icons.rate_review_outlined,
+                          color: DughryColors.goldBright),
+                      ),
+                    );
+                  }),
+                  _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
+                  Text('طلبات معلقة: \${pendingProviders.length}',
+                    style: const TextStyle(color: DughryColors.inkText,
+                      fontSize: 11)),
+                  if (pendingProviders.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Text('لا توجد طلبات انضمام معلقة حالياً.',
+                        style: TextStyle(color: DughryColors.inkText)),
+                    ),
+                  ...pendingProviders.map((record) => Card(
+                    color: DughryColors.beigeSurface,
+                    child: ListTile(
+                      onTap: () => _reviewApplicant(record),
+                      title: Text(record.fullName, style: const TextStyle(
+                        color: DughryColors.inkText,
+                        fontWeight: FontWeight.bold)),
+                      subtitle: Text(
+                        '\${record.role.labelAr} • \${record.phone}\n'
+                        '\${record.governorateAr} • \${record.addressOrCenter}',
+                        style: const TextStyle(color: DughryColors.inkText,
+                          fontSize: 11)),
+                      isThreeLine: true,
+                      trailing: const Icon(Icons.visibility_rounded,
+                        color: DughryColors.goldBright),
+                    ),
+                  )),
+                  _adminSectionTitle('دليل مقدمي الخدمات والحسابات'),
                   Row(children: [
-                    Expanded(child: Text('الإجمالي: $providersCount • التجار: $merchants • الأطباء: $doctors • الفنيون: $technicians',
-                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11, fontWeight: FontWeight.w800))),
+                    Expanded(child: Text(
+                      'الإجمالي: $providersCount • التجار: $merchants • '
+                      'الأطباء: $doctors • الفنيون: $technicians',
+                      style: const TextStyle(color: DughryColors.inkText,
+                        fontSize: 11, fontWeight: FontWeight.w800))),
                     IconButton(
                       tooltip: 'تحديث الدليل من الخادم',
-                      onPressed: !DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession || _loadingRemoteRequests
+                      onPressed: !DughryPortalStore.isAdminAuthenticated ||
+                              DughryPortalStore.isAdminPreviewSession ||
+                              _loadingRemoteRequests
                           ? null
                           : () async {
                               setState(() => _loadingRemoteRequests = true);
@@ -6247,156 +6302,222 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 await DughryPortalStore.refreshRemoteRequests();
                                 if (mounted) setState(() {});
                               } catch (error) {
-                                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('تعذر تحديث الدليل: $error')));
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content:
+                                      Text('تعذر تحديث الدليل: $error')));
+                                }
                               } finally {
-                                if (mounted) setState(() => _loadingRemoteRequests = false);
+                                if (mounted) {
+                                  setState(() => _loadingRemoteRequests = false);
+                                }
                               }
                             },
-                      icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
+                      icon: const Icon(Icons.refresh_rounded,
+                        color: DughryColors.goldBright),
                     ),
                   ]),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _providerSearchController,
                     onChanged: (_) => setState(() {}),
-                    style: const TextStyle(color: DughryColors.inkText, fontSize: 13),
+                    style: const TextStyle(color: DughryColors.inkText,
+                      fontSize: 13),
                     decoration: InputDecoration(
                       hintText: 'ابحث باسم مقدم الخدمة أو رقم الهاتف',
-                      prefixIcon: const Icon(Icons.search, color: DughryColors.goldBright),
-                      suffixIcon: _providerSearchController.text.isEmpty ? null : IconButton(
-                        tooltip: 'مسح البحث',
-                        onPressed: () { _providerSearchController.clear(); setState(() {}); },
-                        icon: const Icon(Icons.close)),
-                      filled: true, fillColor: Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      prefixIcon: const Icon(Icons.search,
+                        color: DughryColors.goldBright),
+                      suffixIcon: _providerSearchController.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'مسح البحث',
+                              onPressed: () {
+                                _providerSearchController.clear();
+                                setState(() {});
+                              },
+                              icon: const Icon(Icons.close)),
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12)),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(child: DropdownButtonFormField<String>(
-                      value: _providerRoleFilter, isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'نوع مقدم الخدمة', filled: true, fillColor: Colors.white,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
+                      value: _providerRoleFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'نوع مقدم الخدمة',
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8)),
                       items: const [
-                        DropdownMenuItem(value: 'all', child: Text('كل الأنواع')),
-                        DropdownMenuItem(value: 'merchant', child: Text('التجار')),
-                        DropdownMenuItem(value: 'doctor', child: Text('الأطباء')),
-                        DropdownMenuItem(value: 'technician', child: Text('الفنيون')),
+                        DropdownMenuItem(value: 'all',
+                          child: Text('كل الأنواع')),
+                        DropdownMenuItem(value: 'merchant',
+                          child: Text('التجار')),
+                        DropdownMenuItem(value: 'doctor',
+                          child: Text('الأطباء')),
+                        DropdownMenuItem(value: 'technician',
+                          child: Text('الفنيون')),
                       ],
-                      onChanged: (value) { if (value != null) setState(() => _providerRoleFilter = value); },
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _providerRoleFilter = value);
+                        }
+                      },
                     )),
                     const SizedBox(width: 8),
                     Expanded(child: DropdownButtonFormField<String>(
-                      value: _providerStatusFilter, isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'حالة الحساب', filled: true, fillColor: Colors.white,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8)),
+                      value: _providerStatusFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'حالة الحساب',
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8)),
                       items: const [
-                        DropdownMenuItem(value: 'all', child: Text('كل الحالات')),
-                        DropdownMenuItem(value: 'active', child: Text('نشط')),
-                        DropdownMenuItem(value: 'suspended', child: Text('موقوف')),
-                        DropdownMenuItem(value: 'pending', child: Text('معلق')),
+                        DropdownMenuItem(value: 'all',
+                          child: Text('كل الحالات')),
+                        DropdownMenuItem(value: 'active',
+                          child: Text('نشط')),
+                        DropdownMenuItem(value: 'suspended',
+                          child: Text('موقوف')),
+                        DropdownMenuItem(value: 'pending',
+                          child: Text('معلق')),
                       ],
-                      onChanged: (value) { if (value != null) setState(() => _providerStatusFilter = value); },
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _providerStatusFilter = value);
+                        }
+                      },
                     )),
                   ]),
                   const SizedBox(height: 8),
                   Builder(builder: (context) {
                     String normalize(String value) => value.toLowerCase()
                         .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-                        .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
-                        .replaceAll('ى', 'ي').replaceAll('ة', 'ه');
+                        .replaceAll('أ', 'ا')
+                        .replaceAll('إ', 'ا')
+                        .replaceAll('آ', 'ا')
+                        .replaceAll('ى', 'ي')
+                        .replaceAll('ة', 'ه');
                     final term = normalize(_providerSearchController.text.trim());
                     final filtered = managedProviders.where((record) {
                       final isDoctor = record.role == UserRoleType.doctor;
-                      final isTechnician = record.role == UserRoleType.technician;
+                      final isTechnician =
+                          record.role == UserRoleType.technician;
                       final isMerchant = !isDoctor && !isTechnician;
                       final roleMatch = _providerRoleFilter == 'all' ||
                           (_providerRoleFilter == 'doctor' && isDoctor) ||
-                          (_providerRoleFilter == 'technician' && isTechnician) ||
+                          (_providerRoleFilter == 'technician' &&
+                              isTechnician) ||
                           (_providerRoleFilter == 'merchant' && isMerchant);
                       final statusMatch = _providerStatusFilter == 'all' ||
-                          (_providerStatusFilter == 'pending' && record.status == RegistrationStatus.pendingAdmin) ||
-                          (_providerStatusFilter == 'active' && record.status == RegistrationStatus.active) ||
-                          (_providerStatusFilter == 'suspended' && record.status == RegistrationStatus.suspended);
-                      final textMatch = term.isEmpty || normalize(record.fullName).contains(term) || normalize(record.phone).contains(term);
+                          (_providerStatusFilter == 'pending' &&
+                              record.status ==
+                                  RegistrationStatus.pendingAdmin) ||
+                          (_providerStatusFilter == 'active' &&
+                              record.status == RegistrationStatus.active) ||
+                          (_providerStatusFilter == 'suspended' &&
+                              record.status == RegistrationStatus.suspended);
+                      final textMatch = term.isEmpty ||
+                          normalize(record.fullName).contains(term) ||
+                          normalize(record.phone).contains(term);
                       return roleMatch && statusMatch && textMatch;
                     }).toList();
-                    final active = filtered.where((r) => r.status == RegistrationStatus.active).toList();
-                    final suspended = filtered.where((r) => r.status == RegistrationStatus.suspended).toList();
-                    final pending = filtered.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
+                    final active = filtered.where((r) =>
+                        r.status == RegistrationStatus.active).toList();
+                    final suspended = filtered.where((r) =>
+                        r.status == RegistrationStatus.suspended).toList();
+                    final pending = filtered.where((r) =>
+                        r.status == RegistrationStatus.pendingAdmin).toList();
+
                     Widget providerCard(RegistrationRequestRecord record) {
-                      final busy = _providerStatusUpdatingIds.contains(record.id);
-                      return Card(color: DughryColors.beigeSurface, child: ListTile(
-                        onTap: () => _showProviderDetails(record),
-                        title: Text(record.fullName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
-                        subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
-                          style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-                        isThreeLine: true,
-                        trailing: record.status == RegistrationStatus.active
-                            ? TextButton(onPressed: busy ? null : () => _updateProviderAccountStatus(record, RegistrationStatus.suspended),
-                                child: busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                    : const Text('إيقاف', style: TextStyle(color: Colors.redAccent)))
-                            : record.status == RegistrationStatus.suspended
-                                ? TextButton(onPressed: busy ? null : () => _updateProviderAccountStatus(record, RegistrationStatus.active),
-                                    child: busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                                        : const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8))))
-                                : const Icon(Icons.hourglass_top_rounded, color: DughryColors.goldBright),
-                      ));
+                      final busy =
+                          _providerStatusUpdatingIds.contains(record.id);
+                      return Card(
+                        color: DughryColors.beigeSurface,
+                        child: ListTile(
+                          onTap: () => _showProviderDetails(record),
+                          title: Text(record.fullName,
+                            style: const TextStyle(
+                              color: DughryColors.inkText,
+                              fontWeight: FontWeight.bold)),
+                          subtitle: Text(
+                            '\${record.role.labelAr} • \${record.phone}\n'
+                            '\${record.governorateAr} • \${record.addressOrCenter}',
+                            style: const TextStyle(
+                              color: DughryColors.inkText, fontSize: 11)),
+                          isThreeLine: true,
+                          trailing: record.status == RegistrationStatus.active
+                              ? TextButton(
+                                  onPressed: busy ||
+                                          !DughryPortalStore.isAdminAuthenticated ||
+                                          DughryPortalStore.isAdminPreviewSession
+                                      ? null
+                                      : () => _updateProviderAccountStatus(
+                                          record, RegistrationStatus.suspended),
+                                  child: busy
+                                      ? const SizedBox(width: 16, height: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2))
+                                      : const Text('إيقاف',
+                                          style: TextStyle(
+                                            color: Colors.redAccent)))
+                              : record.status == RegistrationStatus.suspended
+                                  ? TextButton(
+                                      onPressed: busy ||
+                                              !DughryPortalStore.isAdminAuthenticated ||
+                                              DughryPortalStore.isAdminPreviewSession
+                                          ? null
+                                          : () => _updateProviderAccountStatus(
+                                              record, RegistrationStatus.active),
+                                      child: busy
+                                          ? const SizedBox(width: 16, height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2))
+                                          : const Text('إعادة تفعيل',
+                                              style: TextStyle(
+                                                color: Color(0xFF8FE0B8))))
+                                  : const Icon(Icons.hourglass_top_rounded,
+                                      color: DughryColors.goldBright),
+                        ),
+                      );
                     }
-                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('نتائج البحث والتصفية: ${filtered.length}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-                      if (filtered.isEmpty)
-                        const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد نتائج مطابقة.', style: TextStyle(color: DughryColors.inkText)))
-                      else ...[
-                        if (pending.isNotEmpty) ...[_adminSectionTitle('طلبات معلقة ضمن النتائج'), ...pending.map(providerCard)],
-                        if (active.isNotEmpty) ...[_adminSectionTitle('الحسابات النشطة'), ...active.map(providerCard)],
-                        if (suspended.isNotEmpty) ...[_adminSectionTitle('الحسابات الموقوفة'), ...suspended.map(providerCard)],
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('نتائج البحث والتصفية: \${filtered.length}',
+                          style: const TextStyle(
+                            color: DughryColors.inkText, fontSize: 11)),
+                        if (filtered.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(14),
+                            child: Text('لا توجد نتائج مطابقة.',
+                              style: TextStyle(
+                                color: DughryColors.inkText)))
+                        else ...[
+                          if (pending.isNotEmpty) ...[
+                            _adminSectionTitle('طلبات معلقة ضمن النتائج'),
+                            ...pending.map(providerCard),
+                          ],
+                          if (active.isNotEmpty) ...[
+                            _adminSectionTitle('الحسابات النشطة'),
+                            ...active.map(providerCard),
+                          ],
+                          if (suspended.isNotEmpty) ...[
+                            _adminSectionTitle('الحسابات الموقوفة'),
+                            ...suspended.map(providerCard),
+                          ],
+                        ],
                       ],
-                    ]);
+                    );
                   }),
-   if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('تعذر إيقاف الحساب على الخادم.')),
-                              );
-                            }
-                          },
-                          child: const Text('إيقاف', style: TextStyle(color: Colors.redAccent))),
-                      ]),
-                    ),
-                  )),
-                  _adminSectionTitle('الحسابات الموقوفة'),
-                  ...managedProviders.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
-                    color: DughryColors.beigeSurface,
-                    child: ListTile(
-                      onTap: () => _showProviderDetails(record),
-                      title: Text(record.fullName, style: const TextStyle(
-                        color: DughryColors.inkText, fontWeight: FontWeight.bold)),
-                      subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
-                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-                      isThreeLine: true,
-                      trailing: Wrap(children: [
-                        TextButton(
-                          onPressed: () async {
-                            try {
-                              await DughryPortalStore.updateRemoteStatus(
-                                record.id, RegistrationStatus.active);
-                              if (mounted) setState(() {});
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(
-                                  DughryPortalStore.isAdminPreviewSession
-                                      ? 'تمت إعادة التفعيل محليًا في المعاينة.'
-                                      : 'تمت إعادة التفعيل على الخادم.')),
-                              );
-                            } catch (_) {
-                              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('تعذر إعادة تفعيل الحساب على الخادم.')),
-                              );
-                            }
-                          },
-                          child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8)))),
-                      ]),
-                    ),
-                  )),
                   ],
                   const SizedBox(height: 22),
                 ],
