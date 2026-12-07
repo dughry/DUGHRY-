@@ -3974,6 +3974,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   List<Map<String, dynamic>> _customers = [];
   final TextEditingController _customerSearchController = TextEditingController();
   String _customerSearchTerm = '';
+  String _customerStatusFilter = 'all';
   bool _hasMoreCustomers = false;
   bool _loadingMoreCustomers = false;
   static const int _customerPageSize = 20;
@@ -4320,12 +4321,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     try {
       // Keep PostgREST filter syntax safe while supporting Arabic/English names and phone numbers.
       final safeTerm = searchTerm
-          .replaceAll(RegExp(r'[^a-zA-Z0-9\u0600-\u06FF +()\-]'), '')
+          .replaceAll(RegExp(r'[^a-zA-Z0-9\u0600-\u06FF +\-]'), '')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
       var request = dughryAdminSupabase
           .from('customer_profiles')
           .select('user_id,full_name,phone,country_ar,governorate_ar,center_ar,workplace_text,created_at,updated_at,account_status,profile_image_path');
+      if (_customerStatusFilter != 'all') {
+        request = request.eq('account_status', _customerStatusFilter);
+      }
       if (safeTerm.isNotEmpty) {
         final pattern = safeTerm.replaceAll(' ', '%');
         request = request.or('full_name.ilike.%$pattern%,phone.ilike.%$pattern%');
@@ -5563,7 +5567,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         children: [
                           Row(children: [
                             Expanded(child: Text(
-                              'إجمالي العملاء: ${_customers.length}',
+                              'العملاء المعروضون: ${_customers.length}',
                               style: const TextStyle(
                                 color: DughryColors.royalNavyDeep,
                                 fontSize: 16, fontWeight: FontWeight.w900),
@@ -5614,6 +5618,33 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 borderRadius: BorderRadius.circular(12),
                                 borderSide: BorderSide(color: DughryColors.borderSubtle)),
                             ),
+                          ),
+                          const SizedBox(height: 10),
+                          DropdownButtonFormField<String>(
+                            value: _customerStatusFilter,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: 'تصفية حسب حالة الحساب',
+                              labelStyle: const TextStyle(
+                                color: DughryColors.inkText, fontSize: 13),
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: DughryColors.borderSubtle)),
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: 'all', child: Text('كل العملاء')),
+                              DropdownMenuItem(value: 'active', child: Text('الحسابات النشطة')),
+                              DropdownMenuItem(value: 'suspended', child: Text('الحسابات الموقوفة')),
+                            ],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              _customerStatusFilter = value;
+                              _loadCustomers();
+                            },
                           ),
                           const SizedBox(height: 10),
                           if (_loadingCustomers) const LinearProgressIndicator(),
