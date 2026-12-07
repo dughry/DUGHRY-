@@ -365,3 +365,12 @@ Do not use `SECURITY DEFINER` as an RLS shortcut. Before adding/deploying this f
 ### Validation boundary
 
 This increment is source-only. Flutter format/analyze/tests, emulator/device tests, and APK/AAB build have not run. No pending live request was available for an end-to-end review-action test. The one existing approved row was not modified.
+
+
+### Provider-side review outcome visibility
+
+The non-transport provider profile panel now reads the newest pending change first; if none exists, it reads the newest reviewed request (`approved` or `rejected`). It shows the review result and displays the saved rejection reason so the provider knows what to correct before submitting another request. A new edit remains blocked while a request is pending, but can be submitted after a rejection or approval.
+
+The transport-provider panel retains its prior pending-only lookup and behavior; it does not query or display the new reviewed outcomes. No transport workflow was changed.
+
+A read-only inspection of the one existing approved request's JSON keys found string values for: `full_name`, `phone`, `email`, `governorate_ar`, `address_or_center`, `primary_detail`, `secondary_detail`, `profile_image_path`, and `business_image_path`. The current provider form submits `email` as account metadata, but it is not an editable field. The atomic RPC design now explicitly tolerates `email` as view-only metadata and excludes it from the SQL UPDATE allowlist.
