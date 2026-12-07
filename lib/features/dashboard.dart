@@ -5351,6 +5351,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       if (decision != 'reject' || !mounted) return;
       if (rejectionReason.isEmpty) return;
 
+      // Re-check the live admin identity at the write boundary after the dialog.
+      if (!DughryPortalStore.isAdminAuthenticated ||
+          DughryPortalStore.isAdminPreviewSession) {
+        throw StateError('انتهت جلسة المدير. سجل الدخول مرة أخرى قبل حفظ القرار.');
+      }
       // Rejection changes one row only; the pending predicate prevents stale/double review.
       final updated = await dughryAdminSupabase
           .from('provider_profile_change_requests')
