@@ -6275,7 +6275,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         DropdownMenuItem(value: 'merchant', child: Text('التجار')),
                         DropdownMenuItem(value: 'doctor', child: Text('الأطباء')),
                         DropdownMenuItem(value: 'technician', child: Text('الفنيون')),
-                        DropdownMenuItem(value: 'other', child: Text('أنواع أخرى')),
                       ],
                       onChanged: (value) { if (value != null) setState(() => _providerRoleFilter = value); },
                     )),
@@ -6296,7 +6295,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(height: 8),
                   Builder(builder: (context) {
                     String normalize(String value) => value.toLowerCase()
-                        .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670]'), '')
+                        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
                         .replaceAll('أ', 'ا').replaceAll('إ', 'ا').replaceAll('آ', 'ا')
                         .replaceAll('ى', 'ي').replaceAll('ة', 'ه');
                     final term = normalize(_providerSearchController.text.trim());
@@ -6308,7 +6307,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           (_providerRoleFilter == 'doctor' && isDoctor) ||
                           (_providerRoleFilter == 'technician' && isTechnician) ||
                           (_providerRoleFilter == 'merchant' && isMerchant) ||
-                          (_providerRoleFilter == 'other' && false);
+                          false;
                       final statusMatch = _providerStatusFilter == 'all' ||
                           (_providerStatusFilter == 'pending' && record.status == RegistrationStatus.pendingAdmin) ||
                           (_providerStatusFilter == 'active' && record.status == RegistrationStatus.active) ||
@@ -6324,7 +6323,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       return Card(color: DughryColors.beigeSurface, child: ListTile(
                         onTap: () => _showProviderDetails(record),
                         title: Text(record.fullName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
-                        subtitle: Text('\u0024{record.role.labelAr} • \u0024{record.phone}\\n\u0024{record.governorateAr} • \u0024{record.addressOrCenter}',
+                        subtitle: Text('\u0024{record.role.labelAr} • \u0024{record.phone}\n\u0024{record.governorateAr} • \u0024{record.addressOrCenter}',
                           style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         isThreeLine: true,
                         trailing: record.status == RegistrationStatus.active
