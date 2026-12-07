@@ -4351,7 +4351,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         _loadingCustomers = false;
         _loadingMoreCustomers = false;
       });
-    } catch (error) {
+    } catch (_) {
       if (mounted && requestId == _customerLoadRequestId) setState(() {
         _customersError = 'تعذر تحميل قائمة العملاء. تحقق من الاتصال وصلاحية الإدارة.';
         _loadingCustomers = false;
