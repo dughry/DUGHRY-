@@ -33,7 +33,7 @@ The function must:
 - lock the linked registration row;
 - verify `provider_user_id = registration_requests.user_id`;
 - allow only the supported non-transport provider roles (`merchant`, `doctor`, `technician`) and reject `provider_type='transportProvider'`;
-- accept only the existing profile field allowlist: `full_name`, `phone`, `governorate_ar`, `address_or_center`, `primary_detail`, `secondary_detail`, `profile_image_path`, `business_image_path`;
+- accept the existing editable profile allowlist: `full_name`, `phone`, `governorate_ar`, `address_or_center`, `primary_detail`, `secondary_detail`, `profile_image_path`, `business_image_path`; also tolerate `email` as a view-only metadata key because the current provider form submits it, but never write it back to `registration_requests` from this review RPC;
 - reject unknown keys, non-string values, and empty values rather than silently accepting malformed changes;
 - on approval, update the provider row and review row in the same function transaction;
 - on rejection, update only the review row and require a non-empty reason;
@@ -132,7 +132,7 @@ begin
    where keys.key not in (
      'full_name', 'phone', 'governorate_ar', 'address_or_center',
      'primary_detail', 'secondary_detail',
-     'profile_image_path', 'business_image_path'
+     'profile_image_path', 'business_image_path', 'email'
    )
    limit 1;
 
@@ -195,10 +195,11 @@ grant execute on function public.admin_review_provider_profile_change(uuid, text
 1. Confirm the live table column types and constraints match the row types and proposed assignments.
 2. Confirm the admin RLS policies on both tables allow SELECT/UPDATE under `SECURITY INVOKER`; the live read-only inspection found admin policies using `app_metadata.role='admin'`.
 3. Review whether the current accepted request payloads contain any extra keys or explicit nulls before enforcing the strict JSON allowlist. If so, normalize the request submission contract first; do not silently drop fields.
-4. Review grants and public-schema RPC exposure. Do not grant execution to `anon` or `public`.
-5. Add the reviewed SQL as a timestamped Supabase migration using the Supabase CLI migration workflow; do not apply this design directly from this document.
-6. Test against a disposable/development database first, including rollback on a forced failure between the two updates, stale/double review, wrong provider identity, transport exclusion, missing reason, and unauthorized caller.
-7. Only after verification, deploy the migration and change the Flutter approval button to call the RPC.
+4. The live existing request payload includes an `email` string along with the editable fields. The app's provider form submits email as account metadata, but it is not part of the editable allowlist and must remain view-only in this RPC. The one existing approved row's values were not displayed or changed.
+5. Review grants and public-schema RPC exposure. Do not grant execution to `anon` or `public`.
+6. Add the reviewed SQL as a timestamped Supabase migration using the Supabase CLI migration workflow; do not apply this design directly from this document.
+7. Test against a disposable/development database first, including rollback on a forced failure between the two updates, stale/double review, wrong provider identity, transport exclusion, missing reason, and unauthorized caller.
+8. Only after verification, deploy the migration and change the Flutter approval button to call the RPC.
 
 ## Explicit non-actions
 
