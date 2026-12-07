@@ -244,3 +244,25 @@ Still missing or incomplete:
 - [ ] Regression tests proving the existing customer status action and customer order flows remain unchanged.
 
 The first code change should be additive and confined to the customer section/detail component. Do not refactor the admin shell or transport section as part of that change.
+
+
+## Customer UI implementation increment (2026-12-07)
+
+A first additive UI increment has been committed to `lib/features/dashboard.dart` on the work branch.
+
+Implemented in source:
+- Expanded the customer profile query to include country, workplace, and update timestamp.
+- Reworked customer cards for clearer contrast, larger readable text, better spacing, and visible status labels.
+- Added name/phone quick filtering over the currently loaded customer list.
+- Added a scrollable customer detail dialog with basic profile fields, signed profile photo, saved addresses, and a read-only order history.
+- Address permission failures are shown as an explicit unavailable message; no RLS policy was broadened.
+- Existing suspend/reactivate operation remains the same targeted update to `account_status`.
+- No customer data was written or deleted; no database migration was applied.
+
+Still pending before this increment can be considered release-ready:
+- Server-side search/filter and pagination (the quick filter in this increment is local to the loaded list).
+- Flutter format, analyze, tests, emulator/device layout review, and a real admin-session check for address visibility.
+- Verify the selected order-history fields against live rows and confirm the dialog remains usable on narrow Android screens.
+- Regression test customer cart/order behavior and confirm Transport & Mobility remains untouched.
+
+This is source work on the isolated branch only. It is not an APK build and is not approved as the new baseline.
