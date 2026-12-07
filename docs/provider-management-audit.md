@@ -455,3 +455,27 @@ The separate `Admins manage provider catalog items` policy already checks the ad
 2. Before changing any shared policy, map all tables where `dughry_owner_admin_guard` is attached and determine whether transport rows or workflows are affected. No broad replacement or migration is permitted under the current transport boundary.
 3. In the UI and reporting, distinguish seeded/demo catalog rows from real provider-submitted catalog entries. Do not infer provider adoption or availability from raw row totals.
 4. Continue the agreed next administration area only after preserving this finding in the handoff. No live schema, policy, bucket, or catalog data was modified by this audit.
+
+
+## Correction — provider catalog RLS interpretation (2026-12-07)
+
+A follow-up read-only query explicitly selected `pg_policies.permissive` and disproved the earlier concern that `dughry_owner_admin_guard` was permissive. It is **RESTRICTIVE** on every table where it appears. The previous subsection describing a cross-provider catalog-write risk was incorrect and is superseded by this correction.
+
+### Verified current behavior
+
+- The restrictive guard is attached to 13 public tables: `customer_addresses`, `customer_cart_items`, `customer_order_events`, `customer_order_items`, `customer_order_reviews`, `customer_orders`, `customer_profiles`, `in_app_notifications`, `market_listings`, `provider_catalog_items`, `provider_directory`, `provider_financial_ledger`, and `registration_requests`.
+- Its predicate allows non-admin JWT roles through this additional restrictive condition, but requires the owner-admin check when the JWT role is `admin`. Because it is restrictive, it does not independently grant access; applicable permissive policies must also allow the operation.
+- For `provider_catalog_items`, the live permissive policies include:
+  - admin ALL operations for JWT role `admin`, further constrained by the restrictive owner-admin guard;
+  - provider SELECT of own rows;
+  - provider INSERT only for their own provider ID when their registration is active, role is merchant/doctor/technician, and contract acceptance is true, with new row status required to be active;
+  - provider UPDATE/DELETE only for their own rows under the same active/accepted-provider conditions;
+  - public SELECT of active catalog rows only when the matching provider directory entry is active and has a merchant/doctor/technician role.
+- Therefore the earlier claim that the guard itself creates a cross-provider write path is not supported by the actual policy composition. No cross-provider write vulnerability was established by this audit.
+- `is_dughry_owner_admin()` is an owner-identity check in addition to the JWT admin role. The exact owner identity is intentionally not repeated in project documentation.
+
+### Revised conclusion
+
+Do not change `dughry_owner_admin_guard` or the catalog RLS policies based on the earlier mistaken interpretation. The live policy configuration appears intentionally layered: provider ownership is granted by permissive owner policies, while the restrictive guard limits admin-role operations to the designated owner admin. This is a source/configuration review, not a penetration test; end-to-end role tests with separate provider accounts are still recommended before launch.
+
+No live policy, schema, bucket, or data was changed.
