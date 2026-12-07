@@ -421,3 +421,37 @@ The current provider agreement copy has now been centralized as `DughryProviderC
 This makes the current `DEMO-1.0` text reconstructible from the version recorded on the application, without adding a paid service or changing the database schema.
 
 Important limitation: this is a versioned source-code registry, not a tamper-proof server-side acceptance snapshot or cryptographic proof. It improves audit visibility for the current demo terms but does not close the production legal-evidence gap. Before launch or before replacing DEMO-1.0 with binding terms, the project still needs a reviewed immutable server-side document reference/content hash and a migration/RLS plan. No schema change was made in this increment.
+
+
+## Provider catalog — live RLS and data-quality finding (2026-12-07)
+
+A read-only inspection of the live `provider_catalog_items` schema and policies found a high-priority authorization defect. **Do not treat provider catalog security as complete until this is reviewed and corrected.**
+
+### RLS policy composition issue
+
+RLS is enabled on `provider_catalog_items`. The table has separate provider ownership policies for SELECT/INSERT/UPDATE/DELETE and an admin-management policy. However, it also has a permissive policy named `dughry_owner_admin_guard` with `FOR ALL TO authenticated`, whose predicate is:
+
+```sql
+coalesce(auth.jwt()->'app_metadata'->>'role', '') <> 'admin'
+or is_dughry_owner_admin()
+```
+
+PostgreSQL combines permissive policies using OR. Consequently, for any authenticated non-admin, the first side of this predicate is true. The policy therefore supplies a permissive path for ALL operations, including writes that the provider-ownership policies were intended to restrict. The active-public SELECT policy can also make active rows visible to authenticated users, so this combination is a material cross-provider catalog-write risk, not merely a theoretical UI issue.
+
+The separate `Admins manage provider catalog items` policy already checks the admin app_metadata role. The owner-admin guard should not be assumed to constrain that policy while it remains permissive. A future correction must be designed deliberately (for example, evaluate whether this guard should be RESTRICTIVE and whether its owner predicate is appropriate), inspect all policies on every affected table, and account for PostgreSQL policy-composition semantics. **Do not patch this policy ad hoc:** the same catalog table contains `category_key='transport'` rows, and the user explicitly prohibited any changes affecting Transport & Mobility. No RLS policy or live row was changed during this audit.
+
+### Catalog data snapshot
+
+- `provider_catalog_items` has columns `id`, `provider_id`, `name`, `description`, `category_key`, `price`, `unit_label`, `image_url`, `status`, `created_at`, and `updated_at`; it has no `role` column.
+- Live snapshot: 2,241 rows, all `active`, and 3 with a non-empty `image_url`; no row had a NULL price.
+- Category distribution includes 280 transport rows. Transport is recorded only as an audit boundary here; no transport data was edited or inspected at the individual-provider level.
+- Non-transport categories are heavily populated with rows created in a narrow test window (mostly Dec 2–3). In most categories the catalog `provider_id` values did not join to `registration_requests.id`; only one distinct linked user was found for most grouped categories, despite 279–285 catalog rows. The sample names also appear to be generated location-labelled test/demo entries. Treat these rows as seeded/demo data, not evidence that hundreds of real providers have supplied live catalog items.
+- The app's provider catalog image upload uses the existing public `market-listings` bucket with paths under the authenticated user's UID folder. The bucket is public and its upload policy requires the first folder to match `auth.uid()`; this matches the current app path shape. Do not change this bucket or its policies in the provider review work.
+- The catalog admin detail view reads `provider_catalog_items` by provider ID and shows the stored price/unit/status/description. The provider self-service editor already supports add/edit/status/delete; no duplicate price fields should be introduced.
+
+### Required next steps
+
+1. Keep provider catalog security flagged as unresolved until a separate, carefully scoped policy review is approved.
+2. Before changing any shared policy, map all tables where `dughry_owner_admin_guard` is attached and determine whether transport rows or workflows are affected. No broad replacement or migration is permitted under the current transport boundary.
+3. In the UI and reporting, distinguish seeded/demo catalog rows from real provider-submitted catalog entries. Do not infer provider adoption or availability from raw row totals.
+4. Continue the agreed next administration area only after preserving this finding in the handoff. No live schema, policy, bucket, or catalog data was modified by this audit.
