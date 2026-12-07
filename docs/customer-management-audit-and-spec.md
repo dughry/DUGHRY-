@@ -304,3 +304,12 @@ Layout review from source:
 - This is a source-level review only. No emulator/device screenshot, Flutter format/analyze/test, or APK build has been performed, so actual rendering and runtime behavior remain unverified.
 
 No database schema, RLS policy, customer record, order, or Transport & Mobility code was changed.
+
+
+## Customer directory refresh behavior (2026-12-07)
+
+- Opening the Customers section now triggers a fresh server load, rather than relying only on the initial admin workspace refresh.
+- After a successful suspend/reactivate action, the directory reloads from Supabase so the active/suspended filter and pagination reflect the server state.
+- The status action is disabled while either the first-page load or a load-more request is active, preventing a conflicting update during pagination.
+
+These are Flutter-side changes only. They do not alter customer rows except the existing `account_status` update performed by the admin action, and do not change schema, RLS, order data, or Transport & Mobility. Runtime/device tests and APK build are still pending.
