@@ -213,3 +213,34 @@ The Customer Management first increment can be read-only:
 A separate, minimal status-action increment may follow because the database already constrains `account_status` to `active/suspended`. It must be a targeted update to that one field, confirmed in UI, and verified by reading the updated row. No hard-delete operation is included.
 
 No database migration has been applied. No production data has been modified. No Transport & Mobility object has been changed.
+
+
+## Existing admin customer UI found in build 697
+
+A second pass through `lib/features/dashboard.dart` found that a basic customer section already exists inside `_AdminPreviewPanel`:
+- It loads `customer_profiles` from Supabase.
+- It displays the total loaded count, profile photo (signed URL), name, phone, governorate, center, and active/suspended status.
+- It provides a confirmation dialog to suspend or reactivate a customer by updating only `account_status`.
+- It refuses to run these operations when there is no authenticated admin session.
+
+Therefore, do not create a second customer directory or duplicate the status toggle. The next customer-management increment should extend the existing section into a proper customer profile/detail view, and then add search and pagination. Existing code currently loads the complete customer profile result without pagination and does not provide the complete profile/address/order drill-down.
+
+## Revised gap list (compared with approved target)
+
+Already present:
+- [x] Cloud-backed customer directory query.
+- [x] Basic identity/location/status display.
+- [x] Customer profile image via signed storage URL.
+- [x] Suspend/reactivate confirmation and targeted status update.
+
+Still missing or incomplete:
+- [ ] Server-side search by customer name/phone.
+- [ ] Server-side governorate/center and status filters.
+- [ ] Pagination/incremental loading rather than loading every customer.
+- [ ] Customer detail screen/dialog with all profile fields, including country and workplace.
+- [ ] Customer saved-address history (subject to owner-admin RLS).
+- [ ] Read-only customer order history filtered by `customer_user_id`.
+- [ ] A visible permission/error state if address RLS does not authorize the current admin.
+- [ ] Regression tests proving the existing customer status action and customer order flows remain unchanged.
+
+The first code change should be additive and confined to the customer section/detail component. Do not refactor the admin shell or transport section as part of that change.
