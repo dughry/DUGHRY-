@@ -287,3 +287,20 @@ Additional safeguard in the latest customer-loader increment:
 - Overlapping search/filter/page requests are sequenced so an older response cannot overwrite newer results.
 - "Load more" is disabled while another customer-list request is running.
 - The displayed count is explicitly labeled as the number of currently loaded customers, not the total database count.
+
+
+## Customer directory resilience and narrow-screen review (2026-12-07)
+
+A focused source review of the customer directory and detail dialog found and corrected an empty-state condition that accidentally referenced the separate governorate-area search field instead of the customer search/filter state.
+
+Additional corrections:
+- The empty-state message now reflects the customer name/phone search and account-status filter.
+- A failed customer query no longer falls through to a misleading “no customers” message; the error state includes a retry action.
+- Suspend/reactivate now explicitly refuses local admin-preview sessions, in addition to requiring an authenticated admin session.
+
+Layout review from source:
+- The directory is inside the existing vertically scrollable admin workspace; customer cards use a constrained row with an expanded text column and compact action icons.
+- The customer detail dialog has a maximum width of 560 logical pixels, a height cap of 88% of the screen, and an independently scrollable content area, which is appropriate for narrow phone screens in principle.
+- This is a source-level review only. No emulator/device screenshot, Flutter format/analyze/test, or APK build has been performed, so actual rendering and runtime behavior remain unverified.
+
+No database schema, RLS policy, customer record, order, or Transport & Mobility code was changed.
