@@ -3973,6 +3973,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   String? _customersError;
   List<Map<String, dynamic>> _customers = [];
   final TextEditingController _customerSearchController = TextEditingController();
+  String _customerSearchTerm = '';
+  bool _hasMoreCustomers = false;
+  bool _loadingMoreCustomers = false;
+  static const int _customerPageSize = 20;
   List<Map<String, dynamic>> _pendingProfileChanges = [];
   bool _loadingRemoteOrders = false;
   String? _remoteOrdersError;
@@ -4298,19 +4302,54 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     ]),
   );
 
-  Future<void> _loadCustomers() async {
-    if (!DughryPortalStore.isAdminAuthenticated) return;
-    if (mounted) setState(() { _loadingCustomers = true; _customersError = null; });
-    try {
-      final rows = await dughryAdminSupabase.from('customer_profiles')
-          .select('user_id,full_name,phone,country_ar,governorate_ar,center_ar,workplace_text,created_at,updated_at,account_status,profile_image_path')
-          .order('created_at', ascending: false);
-      if (mounted) setState(() {
-        _customers = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
-        _loadingCustomers = false;
+  Future<void> _loadCustomers({bool loadMore = false}) async {
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) return;
+    final nextOffset = loadMore ? _customers.length : 0;
+    final searchTerm = _customerSearchTerm.trim();
+    if (mounted) {
+      setState(() {
+        if (loadMore) {
+          _loadingMoreCustomers = true;
+        } else {
+          _loadingCustomers = true;
+          _customersError = null;
+        }
       });
-    } catch (_) {
-      if (mounted) setState(() { _customersError = 'تعذر تحميل قائمة العملاء.'; _loadingCustomers = false; });
+    }
+    try {
+      // Keep PostgREST filter syntax safe while supporting Arabic/English names and phone numbers.
+      final safeTerm = searchTerm
+          .replaceAll(RegExp(r'[^a-zA-Z0-9\\u0600-\\u06FF +()\\-]'), '')
+          .replaceAll(RegExp(r'\\s+'), ' ')
+          .trim();
+      var request = dughryAdminSupabase
+          .from('customer_profiles')
+          .select('user_id,full_name,phone,country_ar,governorate_ar,center_ar,workplace_text,created_at,updated_at,account_status,profile_image_path');
+      if (safeTerm.isNotEmpty) {
+        final pattern = safeTerm.replaceAll(' ', '%');
+        request = request.or('full_name.ilike.%$pattern%,phone.ilike.%$pattern%');
+      }
+      final rows = await request
+          .order('created_at', ascending: false)
+          .range(nextOffset, nextOffset + _customerPageSize);
+      final pageRows = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final hasMore = pageRows.length > _customerPageSize;
+      final visibleRows = pageRows.take(_customerPageSize).toList();
+      if (!mounted) return;
+      setState(() {
+        _customers = loadMore ? [..._customers, ...visibleRows] : visibleRows;
+        _hasMoreCustomers = hasMore;
+        _loadingCustomers = false;
+        _loadingMoreCustomers = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() {
+        _customersError = 'تعذر تحميل قائمة العملاء. تحقق من الاتصال وصلاحية الإدارة.';
+        _loadingCustomers = false;
+        _loadingMoreCustomers = false;
+      });
     }
   }
 
@@ -5538,21 +5577,33 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           const SizedBox(height: 8),
                           TextField(
                             controller: _customerSearchController,
-                            onChanged: (_) => setState(() {}),
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: (value) {
+                              _customerSearchTerm = value.trim();
+                              _loadCustomers();
+                            },
                             style: const TextStyle(
                               color: DughryColors.inkText, fontSize: 14),
                             decoration: InputDecoration(
-                              hintText: 'ابحث باسم العميل أو رقم الهاتف',
+                              hintText: 'اكتب اسم العميل أو رقم الهاتف ثم اضغط بحث',
                               hintStyle: const TextStyle(
-                                color: DughryColors.inkText, fontSize: 13),
+                                color: DughryColors.inkText, fontSize: 12),
                               prefixIcon: const Icon(Icons.search, color: DughryColors.goldBright),
                               suffixIcon: _customerSearchController.text.isEmpty
-                                  ? null
+                                  ? IconButton(
+                                      tooltip: 'بحث',
+                                      onPressed: () {
+                                        _customerSearchTerm = _customerSearchController.text.trim();
+                                        _loadCustomers();
+                                      },
+                                      icon: const Icon(Icons.arrow_forward_rounded,
+                                        color: DughryColors.goldBright))
                                   : IconButton(
                                       tooltip: 'مسح البحث',
                                       onPressed: () {
                                         _customerSearchController.clear();
-                                        setState(() {});
+                                        _customerSearchTerm = '';
+                                        _loadCustomers();
                                       },
                                       icon: const Icon(Icons.close)),
                               filled: true,
@@ -5574,19 +5625,14 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                   color: Colors.deepOrange, fontSize: 13, height: 1.4)),
                             ),
                           Builder(builder: (context) {
-                            final query = _customerSearchController.text.trim().toLowerCase();
-                            final visibleCustomers = _customers.where((customer) {
-                              final name = customer['full_name']?.toString().toLowerCase() ?? '';
-                              final phone = customer['phone']?.toString().toLowerCase() ?? '';
-                              return query.isEmpty || name.contains(query) || phone.contains(query);
-                            }).toList();
+                            final visibleCustomers = _customers;
                             if (visibleCustomers.isEmpty && !_loadingCustomers) {
                               return Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 18),
                                 child: Center(child: Text(
                                   query.isEmpty
                                       ? 'لا توجد حسابات عملاء مسجلة حتى الآن.'
-                                      : 'لا توجد نتائج مطابقة للبحث.',
+  : 'لا توجد نتائج مطابقة للبحث.',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     color: DughryColors.inkText, fontSize: 14, height: 1.5),
@@ -5715,6 +5761,23 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               )).toList(),
                             );
                           }),
+                          if (_hasMoreCustomers) ...[
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: _loadingMoreCustomers
+                                    ? null : () => _loadCustomers(loadMore: true),
+                                icon: _loadingMoreCustomers
+                                    ? const SizedBox(
+                                        width: 16, height: 16,
+                                        child: CircularProgressIndicator(strokeWidth: 2))
+                                    : const Icon(Icons.expand_more_rounded),
+                                label: Text(_loadingMoreCustomers
+                                    ? 'جارٍ تحميل المزيد...' : 'تحميل 20 عميلًا إضافيًا'),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
