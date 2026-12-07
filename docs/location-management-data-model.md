@@ -130,3 +130,25 @@ Do not permit client-side update/delete of audit rows.
 - No forced GPS.
 - No paid services, SMS, OTP, or external location API.
 - No schema, RLS, RPC, trigger, seed, or live-data changes as part of this design document.
+
+
+## SQL draft prepared — review only (2026-12-07)
+
+A standalone SQL draft is now stored at `docs/sql-drafts/20261207_geography_coverage_draft.sql`.
+
+What the draft contains:
+- Four new non-transport tables for the 27-governorate catalogue, service areas, coverage settings, and append-only coverage audit.
+- Governorate IDs, Arabic names, and ordering copied from `DughryLocationStore.governorates`.
+- Initial service-area rows copied from `majorCities` only. `officialDistricts` and alias normalization are intentionally excluded until a separate deduplication/mapping review.
+- Initial coverage defaults: Cairo and Giza open; all other governorates closed; Minya's El Adwa area explicitly open.
+- Public read policies, owner-admin-only write policies, and a transaction-scoped RPC that updates one rule and inserts its audit row atomically.
+- Composite foreign-key validation prevents an area override from being paired with the wrong governorate.
+
+Static review notes:
+- The live DUGHRY project was checked read-only. None of the four proposed table names or the proposed RPC names currently exists.
+- Existing admin policies were inspected through `pg_policies`: the owner guard used on existing tables is RESTRICTIVE. The draft deliberately does not blindly copy that guard; the new settings write policy uses an explicit authenticated admin-role AND owner-admin check. Public read policies remain separate.
+- The draft's bootstrap `updated_by` is nullable so initial seed rows can be inserted by a migration runner without an end-user JWT. All subsequent RPC writes set it to `auth.uid()`.
+- The draft does not reference or modify transport tables, functions, policies, driver locations, or transport coverage.
+- This was a source/schema/static review only. SQL was not executed, syntax was not validated against a disposable database, and no Flutter client has been connected to these tables.
+
+**Deployment blocker:** only the live DUGHRY Supabase project is currently available. No separate zero-cost development database was confirmed. Supabase development branches may incur charges, so none was created. Do not run this draft against the live project until a suitable free test environment and explicit user approval exist.
