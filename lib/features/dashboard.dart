@@ -6248,7 +6248,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           style: const TextStyle(color: DughryColors.inkText,
                             fontWeight: FontWeight.bold)),
                         subtitle: Text(
-                          '\${data['phone'] ?? ''} • \${data['primary_detail'] ?? ''}',
+                          '${data['phone'] ?? ''} • ${data['primary_detail'] ?? ''}',
                           style: const TextStyle(color: DughryColors.inkText,
                             fontSize: 11)),
                         trailing: const Icon(Icons.rate_review_outlined,
@@ -6257,7 +6257,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     );
                   }),
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
-                  Text('طلبات معلقة: \${pendingProviders.length}',
+                  Text('طلبات معلقة: ${pendingProviders.length}',
                     style: const TextStyle(color: DughryColors.inkText,
                       fontSize: 11)),
                   if (pendingProviders.isEmpty)
@@ -6274,8 +6274,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         color: DughryColors.inkText,
                         fontWeight: FontWeight.bold)),
                       subtitle: Text(
-                        '\${record.role.labelAr} • \${record.phone}\n'
-                        '\${record.governorateAr} • \${record.addressOrCenter}',
+                        '${record.role.labelAr} • ${record.phone}\n'
+                        '${record.governorateAr} • ${record.addressOrCenter}',
                         style: const TextStyle(color: DughryColors.inkText,
                           fontSize: 11)),
                       isThreeLine: true,
@@ -6448,8 +6448,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               color: DughryColors.inkText,
                               fontWeight: FontWeight.bold)),
                           subtitle: Text(
-                            '\${record.role.labelAr} • \${record.phone}\n'
-                            '\${record.governorateAr} • \${record.addressOrCenter}',
+                            '${record.role.labelAr} • ${record.phone}\n'
+                            '${record.governorateAr} • ${record.addressOrCenter}',
                             style: const TextStyle(
                               color: DughryColors.inkText, fontSize: 11)),
                           isThreeLine: true,
@@ -6492,7 +6492,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('نتائج البحث والتصفية: \${filtered.length}',
+                        Text('نتائج البحث والتصفية: ${filtered.length}',
                           style: const TextStyle(
                             color: DughryColors.inkText, fontSize: 11)),
                         if (filtered.isEmpty)
