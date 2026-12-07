@@ -118,3 +118,28 @@ Customer administration work is source/documentation only so far, including impr
 - Check workflow runs; an empty workflow list is not a passing build.
 - Report commit(s), files, branch, comparison, and exactly which checks were/weren't run.
 - Do not merge into the baseline, create a release APK, or call the branch approved until the user reviews and explicitly accepts it.
+
+
+## 9. Geography coverage SQL draft — review only (2026-12-07)
+
+- Added `docs/sql-drafts/20261207_geography_coverage_draft.sql` on the work branch.
+- Draft includes four non-transport tables, exact 27 governorates from `lib/core/location.dart`, current `majorCities` choices, initial coverage defaults (Cairo/Giza open; Minya closed except El Adwa open), RLS, and an atomic settings+audit RPC.
+- Draft intentionally excludes `officialDistricts` and alias consolidation pending a separate review to avoid merging distinct areas or changing user-facing choices.
+- Read-only collision check on the live DUGHRY project found no existing proposed table/RPC names. Existing owner-admin policy metadata was inspected: the established owner guard is RESTRICTIVE. The draft uses explicit admin-role AND owner-admin checks in its own write policies.
+- The SQL is **not executed and not syntax/runtime tested**. No live schema, RLS, RPC, seed, or data changed.
+- Only the live Supabase project is connected. No free disposable development database was confirmed; no paid Supabase branch was created because it may incur charges.
+- Deployment must wait until a separate zero-cost test environment is available and the user explicitly approves any live change.
+- Transport & Mobility remains untouched; the SQL draft contains no transport object references.
+
+### Current latest source/document commits
+- Geography SQL draft: `ffa408faaaed2aa570898172b8e97e4c28c77e71`
+- Data-model draft documentation: `94ee1c22e28b5de22cd84a5afed72ff4fb6af18e`
+- Location audit follow-up: `87ba7fd8341e3277362728a177ee7983e03501b9`
+- This handoff update is the next commit after the three above.
+
+### Next safe steps
+1. Perform another static pass over the SQL draft and verify its exact constraints, RLS policies, grants, RPC signature, and seed counts. Do not execute it on the live project.
+2. Find or establish a zero-cost isolated test database only if it can be done without billing or paid branch usage; otherwise keep the SQL as an unexecuted draft.
+3. After explicit approval and successful isolated testing, plan the Flutter read-only geography repository and admin RPC UI in a separate increment.
+4. Add server-side coverage revalidation for non-transport checkout only after its call path is fully traced and regression boundaries are defined. Never modify transport checkout.
+5. Continue to report that Flutter analyze/tests, device regression, APK/AAB build, and SQL runtime validation have not been performed unless they are actually run.
