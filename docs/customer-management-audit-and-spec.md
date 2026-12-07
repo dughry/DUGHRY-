@@ -281,3 +281,9 @@ Validation boundary:
 - The work branch is not included in the current `.github/workflows/flutter-checks.yml` push branch filters, and no workflow-dispatch action is available through the connected GitHub tools. Therefore no Flutter formatter, analyzer, tests, or APK build has been run for these commits.
 - Do not treat the source as release-ready until it is checked on a branch/PR that triggers CI or in a real Flutter environment.
 - The live Supabase schema and RLS have not been changed. The feature remains limited to the existing customer directory and detail view; Transport & Mobility remains outside the change set.
+
+
+Additional safeguard in the latest customer-loader increment:
+- Overlapping search/filter/page requests are sequenced so an older response cannot overwrite newer results.
+- "Load more" is disabled while another customer-list request is running.
+- The displayed count is explicitly labeled as the number of currently loaded customers, not the total database count.
