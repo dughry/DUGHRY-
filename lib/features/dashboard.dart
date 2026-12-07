@@ -6388,6 +6388,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           child: Text('موقوف')),
                         DropdownMenuItem(value: 'pending',
                           child: Text('معلق')),
+                        DropdownMenuItem(value: 'rejected',
+                          child: Text('مرفوض')),
                       ],
                       onChanged: (value) {
                         if (value != null) {
@@ -6423,7 +6425,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           (_providerStatusFilter == 'active' &&
                               record.status == RegistrationStatus.active) ||
                           (_providerStatusFilter == 'suspended' &&
-                              record.status == RegistrationStatus.suspended);
+                              record.status == RegistrationStatus.suspended) ||
+                          (_providerStatusFilter == 'rejected' &&
+                              record.status == RegistrationStatus.rejected);
                       final textMatch = term.isEmpty ||
                           normalize(record.fullName).contains(term) ||
                           normalize(record.phone).contains(term);
@@ -6435,6 +6439,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         r.status == RegistrationStatus.suspended).toList();
                     final pending = filtered.where((r) =>
                         r.status == RegistrationStatus.pendingAdmin).toList();
+                    final rejected = filtered.where((r) =>
+                        r.status == RegistrationStatus.rejected).toList();
 
                     Widget providerCard(RegistrationRequestRecord record) {
                       final busy =
@@ -6513,6 +6519,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           if (suspended.isNotEmpty) ...[
                             _adminSectionTitle('الحسابات الموقوفة'),
                             ...suspended.map(providerCard),
+                          ],
+                          if (rejected.isNotEmpty) ...[
+                            _adminSectionTitle('الطلبات المرفوضة'),
+                            ...rejected.map(providerCard),
                           ],
                         ],
                       ],
