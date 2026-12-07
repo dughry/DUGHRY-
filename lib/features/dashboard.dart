@@ -5037,10 +5037,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
 
   Future<void> _reviewProviderProfileChange(Map<String, dynamic> request) async {
     final providerRequestId = request['provider_request_id'] as String? ?? '';
-    final providerRecord = DughryPortalStore.records.cast<RegistrationRequestRecord?>().firstWhere(
-      (record) => record?.id == providerRequestId,
-      orElse: () => null,
-    );
+    final matchingProviderRecords = DughryPortalStore.records
+        .where((record) => record.id == providerRequestId)
+        .toList();
+    final providerRecord = matchingProviderRecords.isEmpty
+        ? null
+        : matchingProviderRecords.first;
     if (providerRecord == null ||
         !providerRecord.role.isProvider ||
         providerRecord.role == UserRoleType.transportProvider) {
