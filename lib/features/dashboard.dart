@@ -5120,7 +5120,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
 
   Future<void> _showPendingApplicantsDialog() async {
     final pending = DughryPortalStore.records
-        .where((record) => record.status == RegistrationStatus.pendingAdmin)
+        .where((record) =>
+            record.status == RegistrationStatus.pendingAdmin &&
+            (record.role == UserRoleType.merchant ||
+                record.role == UserRoleType.doctor ||
+                record.role == UserRoleType.technician))
         .toList();
     if (pending.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -5232,9 +5236,21 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
     final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
-    final providersCount = records.where((r) => r.role.isProvider).length;
-    final technicians = records.where((r) => r.role == UserRoleType.technician).length;
-    final doctors = records.where((r) => r.role == UserRoleType.doctor).length;
+    // This management area is deliberately limited to merchant, doctor, and
+    // technician accounts. Transport providers belong to the separate,
+    // completed Transport & Mobility administration and must not appear here.
+    final managedProviders = records.where((record) =>
+        record.role == UserRoleType.merchant ||
+        record.role == UserRoleType.doctor ||
+        record.role == UserRoleType.technician).toList();
+    final pendingProviders = managedProviders
+        .where((record) => record.status == RegistrationStatus.pendingAdmin)
+        .toList();
+    final providersCount = managedProviders.length;
+    final technicians = managedProviders
+        .where((record) => record.role == UserRoleType.technician).length;
+    final doctors = managedProviders
+        .where((record) => record.role == UserRoleType.doctor).length;
     final pendingListings = DughryMarketplaceStore.listings
         .where((item) => item.status == MarketListingStatus.pending).toList();
     final managedListings = DughryMarketplaceStore.listings
@@ -6034,13 +6050,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   _adminSectionTitle('طلبات انضمام مقدمي الخدمات'),
                   Text('مقدمو الخدمات: $providersCount • الفنيون: $technicians • الأطباء: $doctors',
                     style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-                  if (pending.isEmpty)
+                  if (pendingProviders.isEmpty)
                     const Padding(
                       padding: EdgeInsets.all(10),
                       child: Text('لا توجد طلبات انضمام معلقة حالياً.',
                         style: TextStyle(color: DughryColors.inkText)),
                     ),
-                  ...pending.map((record) => Card(
+                  ...pendingProviders.map((record) => Card(
                     color: DughryColors.beigeSurface,
                     child: ListTile(
                       onTap: () => _reviewApplicant(record),
@@ -6053,8 +6069,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   _adminSectionTitle('الحسابات النشطة'),
-                  ...records.where((r) => r.status == RegistrationStatus.active &&
-                      r.role != UserRoleType.customer).map((record) => Card(
+                  ...managedProviders.where((r) => r.status == RegistrationStatus.active).map((record) => Card(
                     color: DughryColors.beigeSurface,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(
@@ -6090,7 +6105,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   )),
                   _adminSectionTitle('الحسابات الموقوفة'),
-                  ...records.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
+                  ...managedProviders.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
                     color: DughryColors.beigeSurface,
                     child: ListTile(
                       title: Text(record.fullName, style: const TextStyle(
