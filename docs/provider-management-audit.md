@@ -174,13 +174,36 @@ This does not prove that doctors or technicians have no service/pricing data any
 
 ## Doctor/technician price fields — schema gap
 
-A read-only scan of public-schema column names for price, rate, consultation, daily, visit, fee, and specialty found:
+A read-only scan of public-schema column names found no separate doctor consultation-price or technician visit/day-rate columns on `registration_requests` or `provider_directory`. However, the existing generic `provider_catalog_items` table already stores `name`, `description`, `price`, and `unit_label`, so it can represent a doctor's consultation or a technician's service/rate without immediately adding separate columns.
 
-- `provider_catalog_items.price` for catalog entries.
-- `provider_commission_rates.rate` and financial-report commission-rate fields.
-- No dedicated consultation-price field on `registration_requests` or `provider_directory`.
-- No dedicated technician visit/day-rate field on `registration_requests` or `provider_directory`.
+The provider-facing `_ProviderCatalogPanel` in `lib/features/dashboard.dart` is already shared across provider roles and supports adding, editing, publishing, suspending, and deleting catalog entries. The current RLS policy set explicitly allows active, contract-accepted merchants, doctors, and technicians to manage their own catalog rows. Public reads require an active directory entry and active catalog row.
 
-Together with the catalog coverage snapshot above, the current public schema does not yet expose a dedicated persisted consultation price for doctors or a visit/daily rate for technicians. Commission-rate fields are DUGHRY's share, not the provider's customer-facing service price; do not confuse them.
+The live coverage snapshot shows 279 active doctors and 279 active technicians but zero catalog rows for both groups. Thus the current gap is primarily operational and administrative: the feature exists in the provider UI and policy layer, but no doctor/technician services or prices have yet been entered in the live catalog snapshot. There is also no corresponding admin-side catalog review/inspection screen in the current `dashboard.dart`; the generic admin provider list does not show catalog items or prices.
 
-This is a real modeling gap to design before building doctor/technician management cards. It must be addressed in a separate, reviewed non-transport schema change only after locating all current UI references and confirming the intended pricing units. No schema or data was changed.
+Commission-rate fields are DUGHRY's share, not the provider's customer-facing service price; do not confuse them.
+
+**Conclusion:** do not add duplicate pricing columns or a new pricing table yet. First design the admin provider detail screen to read the existing `provider_catalog_items` rows for each merchant/doctor/technician and show their service name, price, unit, availability, and description. Only revisit schema changes if later requirements cannot be represented by the existing generic catalog model. No schema or data was changed.
+
+
+## Existing provider-side catalog workflow and admin gap
+
+The source audit confirms the provider workspace already presents a common catalog manager for all roles, including doctors and technicians. It uses `provider_catalog_items` and the provider's own authenticated user/application identity. The current generic form asks for item/service name, price in EGP, price unit, optional description, and optional image; edit supports changing name, price, unit, description, and availability state. This is sufficient for a first pass at consultation/service pricing if the provider chooses a clear unit such as `لكل كشف`, `لكل زيارة`, or `لليوم`.
+
+The admin console currently has no equivalent read-only catalog summary under the provider detail/review screen. Add that as a planned admin capability, not a second data-entry system:
+- Merchant: product/service rows, price, unit, item availability, description, image.
+- Doctor: consultation/service rows, price, unit (e.g. per consultation), specialty and clinic details from the application.
+- Technician: service rows, price, unit (e.g. per visit/day), craft and experience details from the application.
+- For all: show catalog status and last update, and distinguish provider-entered customer price from DUGHRY commission.
+
+Do not silently invent a price from the provider's registration form. If no catalog row exists, show `لم يحدد سعرًا بعد` and keep the provider record visible.
+
+## Proposed provider admin screen map (design only)
+
+1. **Applications queue** — applicant identity, provider type, location, submitted details, contract acceptance metadata, decision history. Approve only after required contract evidence; reject with a reason. No hard delete.
+2. **Provider directory** — active/suspended/rejected status, category, governorate/center, public visibility, last update.
+3. **Provider detail** — profile and business images, contact and service-area data, application and approval metadata, contract version/evidence, linked catalog summary, profile-change requests, and a read-only order/financial summary only where already supported and permitted.
+4. **Catalog review** — list the provider's current rows, price/unit/status/image/description; future moderation actions require explicit policy and audit trail. Do not reuse the provider's self-service edit/delete actions as admin moderation.
+5. **Profile-change queue** — current value versus requested value, submitter/time, approve/reject with reason, and ensure the directory projection updates via the existing trigger.
+6. **Account actions** — reversible suspend/reactivate only, with reason and actor/time audit. Hard deletion stays out of scope.
+
+This is a proposed screen map; none of these admin screens beyond the existing application/status/profile-change functions has been implemented in this increment.
