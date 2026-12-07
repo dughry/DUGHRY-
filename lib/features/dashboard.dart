@@ -6153,6 +6153,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           setState(() => _selectedAdminSection = section);
+          if (section == 'customers') unawaited(_loadCustomers());
           if (section == 'orders') unawaited(_refreshAdminOrders());
           if (section == 'monitoring') unawaited(_loadMonitoringData());
         },
