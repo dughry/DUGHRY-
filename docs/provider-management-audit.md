@@ -229,3 +229,14 @@ The admin provider-detail screen should read those rows and display the price/un
 ## Contract text and registration consent
 
 The provider registration UI currently displays a single generic demo agreement with the free-registration / 0% current-commission wording. The acceptance timestamp and `DEMO-1.0` are written to the application record. The current admin review dialog displays those metadata values, not a separately versioned immutable copy of the agreement. Keep the prior contract evidence gap open until an immutable versioned agreement reference or content snapshot is stored and reviewable by admins.
+
+## Read-only provider detail screen — implementation increment
+
+- Added a read-only detail dialog from the active and suspended non-transport provider lists in the general provider administration section.
+- The dialog shows the currently persisted common registration data, account status, registration date, and contract acceptance metadata. Existing doctor/technician registration details are shown only where already stored in the common primary/secondary detail fields; missing lifecycle-specific fields are intentionally deferred until the complete doctor and technician workflows are designed.
+- The dialog reads the provider's existing `provider_catalog_items` rows and displays service/product name, provider-entered price, unit, status, and description. If no rows exist, it explicitly displays that no services/prices have been specified yet.
+- The screen is read-only: no catalog edits, deletes, status changes, schema changes, RLS changes, or data mutations are introduced.
+- Access is blocked for local admin preview and requires a real authenticated admin session. The live RLS policy inspection confirmed an admin SELECT path based on `app_metadata.role='admin'`, with the existing owner-admin guard also applying; no policy was modified.
+- Transport providers are explicitly rejected by the detail handler and remain outside the general provider list. No transport workflow or code path was intentionally changed.
+- Validation boundary: source committed only. Flutter format/analyze/tests, device testing, and APK build have not yet run. The baseline branch remains unchanged.
+
