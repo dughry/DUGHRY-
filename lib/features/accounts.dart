@@ -10,6 +10,22 @@ enum RegistrationStatus {
   const RegistrationStatus(this.labelAr);
 }
 
+/// Versioned provider agreement text. Never edit an existing version; add a
+/// new version key when the wording changes so old acceptances remain readable.
+class DughryProviderContract {
+  static const String currentVersion = 'DEMO-1.0';
+  static const String currentTitle = 'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0';
+  static const String currentText =
+      'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.';
+
+  static const Map<String, String> versionedText = {
+    'DEMO-1.0': currentText,
+  };
+
+  static String? textForVersion(String? version) =>
+      version == null ? null : versionedText[version];
+}
+
 class RegistrationRequestRecord {
   final String id;
   final UserRoleType role;
@@ -738,7 +754,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           : RegistrationStatus.pendingAdmin,
       profileImagePath: _profileImage?.path,
       acceptedContract: !isCustomer && _acceptedContract,
-      contractVersion: isCustomer ? null : 'DEMO-1.0',
+      contractVersion: isCustomer ? null : DughryProviderContract.currentVersion,
       acceptedAt: isCustomer ? null : DateTime.now(),
       transportDetails: transportDetails,
     );
@@ -1111,7 +1127,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0',
+                    DughryProviderContract.currentTitle,
                     style: TextStyle(
                       color: headingTextColor,
                       fontWeight: FontWeight.w800,
@@ -1119,7 +1135,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.',
+                    DughryProviderContract.currentText,
                     style: TextStyle(
                       color: secondaryTextColor,
                       fontSize: 11,
