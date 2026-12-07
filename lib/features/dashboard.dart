@@ -4775,6 +4775,132 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     );
   }
 
+  Future<void> _showProviderDetails(RegistrationRequestRecord record) async {
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession ||
+        dughryAdminSupabase.auth.currentUser == null ||
+        !record.role.isProvider ||
+        record.role == UserRoleType.transportProvider) {
+      return;
+    }
+
+    List<Map<String, dynamic>> catalogItems = [];
+    String? catalogError;
+    var loadingCatalog = true;
+    try {
+      final rows = await dughryAdminSupabase
+          .from('provider_catalog_items')
+          .select('id,name,price,unit_label,status,description,image_url,created_at')
+          .eq('provider_id', record.id)
+          .order('created_at', ascending: false);
+      catalogItems = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+      loadingCatalog = false;
+    } catch (error) {
+      loadingCatalog = false;
+      catalogError = 'تعذر قراءة كتالوج مقدم الخدمة بصلاحيات الإدارة: $error';
+    }
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: DughryColors.beigeSurface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            maxHeight: MediaQuery.of(dialogContext).size.height * .82,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(record.fullName,
+                  style: const TextStyle(
+                    color: DughryColors.royalNavyDeep,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900)),
+                const SizedBox(height: 12),
+                _applicantInfo('نوع الحساب', record.role.labelAr),
+                _applicantInfo('رقم الهاتف', record.phone),
+                _applicantInfo('المحافظة', record.governorateAr),
+                _applicantInfo('المركز / العنوان', record.addressOrCenter),
+                _applicantInfo('النشاط / التخصص المسجل', record.primaryDetail),
+                _applicantInfo('تفاصيل إضافية مسجلة', record.secondaryDetail),
+                _applicantInfo('حالة الحساب', record.status.toString().split('.').last),
+                _applicantInfo('تاريخ التسجيل', record.createdAt.toString()),
+                _applicantInfo('العقد', record.acceptedContract ? 'موافق عليه' : 'غير مكتمل'),
+                _applicantInfo('إصدار العقد', record.contractVersion ?? 'غير محدد'),
+                _applicantInfo('تاريخ الموافقة', record.acceptedAt?.toString() ?? 'غير مسجل'),
+                const Divider(color: DughryColors.borderSubtle, height: 24),
+                const Text('الخدمات / المنتجات والأسعار المسجلة',
+                  style: TextStyle(
+                    color: DughryColors.royalNavyDeep,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900)),
+                const SizedBox(height: 8),
+                if (loadingCatalog)
+                  const Center(child: Padding(
+                    padding: EdgeInsets.all(14),
+                    child: CircularProgressIndicator())),
+                if (catalogError != null)
+                  Text(catalogError!,
+                    style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 12)),
+                if (!loadingCatalog && catalogError == null && catalogItems.isEmpty)
+                  const Text('لم يحدد مقدم الخدمة خدمات أو أسعارًا بعد.',
+                    style: TextStyle(color: DughryColors.inkText, fontSize: 12)),
+                ...catalogItems.map((item) {
+                  final price = item['price'];
+                  final priceText = price == null ? 'السعر غير محدد' : '${price} ج.م';
+                  final unit = item['unit_label']?.toString().trim() ?? '';
+                  final description = item['description']?.toString().trim() ?? '';
+                  final status = item['status']?.toString() ?? 'غير محدد';
+                  return Card(
+                    color: Colors.white,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item['name']?.toString() ?? 'خدمة بدون اسم',
+                            style: const TextStyle(
+                              color: DughryColors.royalNavyDeep,
+                              fontWeight: FontWeight.w900)),
+                          const SizedBox(height: 4),
+                          Text('$priceText${unit.isEmpty ? '' : ' • $unit'}',
+                            style: const TextStyle(
+                              color: DughryColors.inkText,
+                              fontWeight: FontWeight.w800)),
+                          Text('الحالة: $status',
+                            style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                          if (description.isNotEmpty)
+                            Text(description,
+                              style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('إغلاق الملف')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
     final isManagedProvider = record.role.isProvider &&
         record.role != UserRoleType.transportProvider;
@@ -6083,6 +6209,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ...managedProviders.where((r) => r.status == RegistrationStatus.active).map((record) => Card(
                     color: DughryColors.beigeSurface,
                     child: ListTile(
+                      onTap: () => _showProviderDetails(record),
                       title: Text(record.fullName, style: const TextStyle(
                         color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
@@ -6115,6 +6242,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ...managedProviders.where((r) => r.status == RegistrationStatus.suspended).map((record) => Card(
                     color: DughryColors.beigeSurface,
                     child: ListTile(
+                      onTap: () => _showProviderDetails(record),
                       title: Text(record.fullName, style: const TextStyle(
                         color: DughryColors.inkText, fontWeight: FontWeight.bold)),
                       subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
