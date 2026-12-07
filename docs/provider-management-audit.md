@@ -291,3 +291,22 @@ This is 2,792 active provider records in total at the time of the query. The que
 Add read-only search and filters over the already-loaded non-transport provider list (name/phone, role, and status), plus explicit counts for merchants, doctors, technicians, and the total. Keep status actions separate and confirm them with a short confirmation step. After a successful status change, refresh provider records from the server and display the resulting status. Do not add hard deletion.
 
 This improvement must remain scoped to non-transport roles and must not change transport records, transport tables, policies, or shared transport workflows. No provider status, profile, catalog, schema, or policy was changed during this audit.
+
+
+## Provider directory search, filters, and guarded status actions — implementation
+
+The provider directory improvement has now been added to the general non-transport provider administration UI:
+
+- Added live in-memory search by provider name or phone, with Arabic letter normalization and diacritic removal.
+- Added provider-type filters for merchants, doctors, and technicians.
+- Added account-status filters for all, active, suspended, and pending.
+- Added explicit directory counts for all managed providers, merchants, doctors, and technicians.
+- Added a manual refresh action that reloads registration records from the authenticated admin backend.
+- Replaced direct status button callbacks with one guarded handler. It rejects local admin preview, requires an authenticated admin session, checks that the record is a non-transport provider, prevents duplicate concurrent changes, and asks for confirmation.
+- After a successful status write, the handler reloads registration records from Supabase before refreshing the UI. The existing provider-directory synchronization trigger remains responsible for public directory visibility.
+- No hard-delete action was added. No schema, RLS, trigger, or data changes were made by this UI increment.
+- Transport providers remain excluded by the existing canonical `role.isProvider && role != transportProvider` scope and the handler repeats that exclusion before writing.
+
+### Validation boundary
+
+This is a source-only implementation commit. Flutter formatting, analyzer, automated tests, emulator/device tests, and APK build have not yet run. A GitHub Actions run must be checked separately; absence of a run is not evidence of a passing build. The approved baseline branch remains unchanged.
