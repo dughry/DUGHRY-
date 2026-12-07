@@ -386,3 +386,25 @@ A further read-only check of the live project confirmed:
 - The proposed RPC design was tightened to require image paths to stay under the linked provider's UID folder and reference existing objects in `storage.objects`.
 
 This remains design-only. No function, migration, grant, RLS policy, storage object, or live record was changed.
+
+
+## Provider application decision hardening — source-only
+
+The general provider application review handler was updated after tracing `DughryPortalStore.updateRemoteStatus()`. That shared helper intentionally supports local admin preview and can persist a local-only decision when preview mode is active. The general provider application screen must not use that path for real approvals/rejections.
+
+The handler now:
+- requires an authenticated admin session and rejects admin preview before loading a review;
+- refreshes server records and re-reads the application row before opening the decision dialog;
+- confirms the current database status is still `pendingAdmin`;
+- resolves the effective provider role from `provider_type` when present, otherwise `role`, and rejects customers and transport providers;
+- uses the refreshed application record for the displayed applicant details;
+- checks contract acceptance, version, and timestamp from the fresh server row before enabling approval;
+- re-checks the authenticated admin session after the dialog and immediately before writing;
+- re-reads the row and verifies pending status, provider role/type, and unchanged contract evidence;
+- performs a conditional compare-and-set update matching application ID, `status='pendingAdmin'`, stored role, and provider type (including an explicit NULL filter for legacy rows); approval additionally matches the accepted contract flag, version, and timestamp;
+- treats an empty RETURNING result as a stale decision, refreshes the list, and never falls back to local preview persistence;
+- refreshes the provider list from Supabase after a successful decision.
+
+This change is limited to the general provider application handler. Transport-specific administration was not changed; transport records are rejected before the general provider review UI can make a decision. The existing `updateRemoteStatus()` helper remains untouched for other call sites.
+
+No live application status was changed. Flutter format/analyze/tests, emulator/device testing, and APK/AAB build have not run.
