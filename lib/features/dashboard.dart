@@ -5167,94 +5167,214 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _reviewProviderProfileChange(Map<String, dynamic> request) async {
-    final providerRequestId = request['provider_request_id'] as String? ?? '';
-    final matchingProviderRecords = DughryPortalStore.records
-        .where((record) => record.id == providerRequestId)
-        .toList();
-    final providerRecord = matchingProviderRecords.isEmpty
-        ? null
-        : matchingProviderRecords.first;
-    if (providerRecord == null ||
-        !providerRecord.role.isProvider ||
-        providerRecord.role == UserRoleType.transportProvider) {
-      if (mounted) {
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مراجعة طلبات التعديل تحتاج جلسة مدير حقيقية متصلة بالخادم.')),
+      );
+      return;
+    }
+
+    final requestId = request['id']?.toString() ?? '';
+    final providerRequestId = request['provider_request_id']?.toString() ?? '';
+    if (requestId.isEmpty || providerRequestId.isEmpty) return;
+
+    try {
+      // Refresh the provider record and re-read the request: a card may be stale.
+      await DughryPortalStore.refreshRemoteRequests();
+      final freshRequest = await dughryAdminSupabase
+          .from('provider_profile_change_requests')
+          .select('id,provider_request_id,provider_user_id,requested_changes,status,submitted_at')
+          .eq('id', requestId)
+          .maybeSingle();
+      if (freshRequest == null || freshRequest['status'] != 'pending' ||
+          freshRequest['provider_request_id']?.toString() != providerRequestId) {
+        await _loadRemoteRequests();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تمت مراجعة هذا الطلب بالفعل أو لم يعد متاحًا. تم تحديث القائمة.')),
+        );
+        return;
+      }
+
+      final providerRows = DughryPortalStore.records
+          .where((record) => record.id == providerRequestId)
+          .toList();
+      if (providerRows.isEmpty ||
+          !providerRows.first.role.isProvider ||
+          providerRows.first.role == UserRoleType.transportProvider) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('طلب التعديل ده خارج إدارة مقدمي الخدمات العامة.')),
         );
+        return;
       }
-      return;
-    }
-    final changes = Map<String, dynamic>.from(request['requested_changes'] as Map);
-    final decision = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.beigeSurface,
-        title: const Text('مراجعة تعديل بيانات مقدم الخدمة',
-          style: TextStyle(color: DughryColors.inkText)),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              _applicantInfo('الاسم الشخصي', changes['full_name'] as String? ?? ''),
-              _applicantInfo('التصنيف / التخصص', changes['primary_detail'] as String? ?? ''),
-              _applicantInfo('اسم المحل / تفاصيل النشاط', changes['secondary_detail'] as String? ?? ''),
-              _applicantInfo('رقم الهاتف', changes['phone'] as String? ?? ''),
-              _applicantInfo('البريد الإلكتروني (للعرض فقط)', changes['email'] as String? ?? ''),
-              _applicantInfo('المحافظة', changes['governorate_ar'] as String? ?? ''),
-              _applicantInfo('العنوان', changes['address_or_center'] as String? ?? ''),
-              _applicantInfo('تفاصيل النشاط', changes['secondary_detail'] as String? ?? ''),
-              if ((changes['profile_image_path'] as String?)?.isNotEmpty ?? false) ...[
-                _applicantInfo('الصورة الشخصية', 'صورة جديدة مرفقة'),
-                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
-                  dughrySupabase.storage.from('provider-profiles').getPublicUrl(changes['profile_image_path'] as String),
-                  height: 110, width: double.infinity, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل الصورة الشخصية', style: TextStyle(color: DughryColors.inkText)),
-                )),
-              ],
-              if ((changes['business_image_path'] as String?)?.isNotEmpty ?? false) ...[
-                _applicantInfo('صورة / شعار النشاط', 'صورة جديدة مرفقة'),
-                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(
-                  dughrySupabase.storage.from('provider-profiles').getPublicUrl(changes['business_image_path'] as String),
-                  height: 110, width: double.infinity, fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Text('تعذر تحميل شعار النشاط', style: TextStyle(color: DughryColors.inkText)),
-                )),
-              ],
+      final providerRow = await dughryAdminSupabase
+          .from('registration_requests')
+          .select('id,role,provider_type,status,full_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,profile_image_path,business_image_path')
+          .eq('id', providerRequestId)
+          .maybeSingle();
+      if (providerRow == null ||
+          providerRow['provider_type']?.toString() == 'transportProvider' ||
+          providerRows.first.role == UserRoleType.transportProvider) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر التحقق من مقدم الخدمة أو أنه خارج نطاق هذه الإدارة.')),
+        );
+        return;
+      }
+
+      final changes = Map<String, dynamic>.from(
+          freshRequest['requested_changes'] as Map? ?? const {});
+      final rejectionController = TextEditingController();
+      String displayValue(dynamic value) {
+        final text = value?.toString().trim() ?? '';
+        return text.isEmpty ? 'غير محدد' : text;
+      }
+      Widget compareField(String label, String key, {bool image = false}) {
+        if (!changes.containsKey(key)) return const SizedBox.shrink();
+        final current = image
+            ? ((providerRow[key] as String?)?.isNotEmpty ?? false
+                ? 'توجد صورة محفوظة حاليًا' : 'لا توجد صورة محفوظة')
+            : displayValue(providerRow[key]);
+        final requested = image
+            ? ((changes[key] as String?)?.isNotEmpty ?? false
+                ? 'تم إرفاق صورة جديدة' : 'إزالة / عدم إرفاق صورة')
+            : displayValue(changes[key]);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: DughryColors.goldBright.withValues(alpha: 0.35)),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: const TextStyle(
+                color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              Text('الحالي: $current',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
+              Text('المطلوب: $requested',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
             ]),
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رفض التعديل')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('الموافقة على التعديل')),
-        ],
-      ),
-    );
-    if (decision == null) return;
-    try {
-      if (decision) {
-        final allowed = <String, dynamic>{
-          'full_name': changes['full_name'],
-          'phone': changes['phone'],
-          'governorate_ar': changes['governorate_ar'],
-          'address_or_center': changes['address_or_center'],
-          'primary_detail': changes['primary_detail'],
-          'secondary_detail': changes['secondary_detail'],
-          'profile_image_path': changes['profile_image_path'],
-          'business_image_path': changes['business_image_path'],
-        };
-        allowed.removeWhere((key, value) => value == null);
-        await dughryAdminSupabase.from('registration_requests')
-            .update(allowed).eq('id', request['provider_request_id'] as String);
+        );
       }
-      await dughryAdminSupabase.from('provider_profile_change_requests').update({
-        'status': decision ? 'approved' : 'rejected',
-        'rejection_reason': decision ? null : 'يرجى مراجعة الإدارة والتواصل معها.',
-        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-        'reviewed_by': dughryAdminSupabase.auth.currentUser?.id,
-      }).eq('id', request['id'] as String);
+
+      final decision = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            backgroundColor: DughryColors.beigeSurface,
+            title: const Text('مراجعة تعديل بيانات مقدم الخدمة',
+              style: TextStyle(color: DughryColors.inkText)),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, children: [
+                  Text('مقدم الخدمة: ${providerRows.first.fullName}',
+                    style: const TextStyle(color: DughryColors.inkText,
+                      fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  compareField('الاسم الشخصي', 'full_name'),
+                  compareField('رقم الهاتف', 'phone'),
+                  compareField('البريد الإلكتروني (للعرض فقط)', 'email'),
+                  compareField('المحافظة', 'governorate_ar'),
+                  compareField('العنوان / المركز', 'address_or_center'),
+                  compareField('التصنيف / التخصص', 'primary_detail'),
+                  compareField('تفاصيل النشاط', 'secondary_detail'),
+                  compareField('الصورة الشخصية', 'profile_image_path', image: true),
+                  compareField('صورة / شعار النشاط', 'business_image_path', image: true),
+                  if ((changes['profile_image_path'] as String?)?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 4),
+                    ClipRRect(borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        dughrySupabase.storage.from('provider-profiles')
+                            .getPublicUrl(changes['profile_image_path'] as String),
+                        height: 110, width: double.infinity, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Text(
+                          'تعذر تحميل الصورة الشخصية الجديدة',
+                          style: TextStyle(color: DughryColors.inkText)),
+                      )),
+                  ],
+                  if ((changes['business_image_path'] as String?)?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 8),
+                    ClipRRect(borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        dughrySupabase.storage.from('provider-profiles')
+                            .getPublicUrl(changes['business_image_path'] as String),
+                        height: 110, width: double.infinity, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Text(
+                          'تعذر تحميل شعار النشاط الجديد',
+                          style: TextStyle(color: DughryColors.inkText)),
+                      )),
+                  ],
+                  const SizedBox(height: 10),
+                  const Text(
+                    'الاعتماد متوقف مؤقتًا حتى تجهيز حفظ ذري يحدّث بيانات مقدم الخدمة وقرار الطلب معًا دون احتمال حفظ جزئي.',
+                    style: TextStyle(color: DughryColors.inkText, fontSize: 12)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: rejectionController,
+                    minLines: 2,
+                    maxLines: 4,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'سبب الرفض (مطلوب عند الرفض)',
+                      hintText: 'اكتب سببًا واضحًا لمقدم الخدمة',
+                      filled: true, fillColor: Colors.white,
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, 'cancel'),
+                child: const Text('إغلاق')),
+              TextButton(
+                onPressed: rejectionController.text.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(dialogContext, 'reject'),
+                child: const Text('رفض التعديل')),
+              FilledButton(
+                onPressed: null,
+                child: const Text('الاعتماد بعد تأمين الحفظ')),
+              ),
+            ],
+          ),
+        ),
+      );
+      final rejectionReason = rejectionController.text.trim();
+      rejectionController.dispose();
+      if (decision != 'reject' || !mounted) return;
+      if (rejectionReason.isEmpty) return;
+
+      // Rejection changes one row only; the pending predicate prevents stale/double review.
+      final updated = await dughryAdminSupabase
+          .from('provider_profile_change_requests')
+          .update({
+            'status': 'rejected',
+            'rejection_reason': rejectionReason,
+            'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+            'reviewed_by': dughryAdminSupabase.auth.currentUser?.id,
+          })
+          .eq('id', requestId)
+          .eq('provider_request_id', providerRequestId)
+          .eq('status', 'pending')
+          .select('id');
+      if ((updated as List).isEmpty) {
+        await _loadRemoteRequests();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('الطلب اتراجع أو اتغير بالفعل. تم تحديث القائمة دون تكرار القرار.')),
+        );
+        return;
+      }
       await _loadRemoteRequests();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(decision ? 'تم اعتماد البيانات الجديدة ونشرها.' : 'تم رفض تعديل البيانات.'),
-      ));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم رفض طلب التعديل وحفظ سبب الرفض.')),
+      );
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر حفظ قرار المراجعة: $error')),
