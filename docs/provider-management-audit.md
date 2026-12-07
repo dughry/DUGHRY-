@@ -262,3 +262,32 @@ Do not change the database schema, RLS, trigger, or any transport-related code a
 5. Test directory synchronization and verify transport records remain excluded.
 
 No profile-change request, provider profile, provider status, catalog item, schema object, or RLS policy was modified during this audit.
+
+## Provider directory and account-status audit (2026-12-07)
+
+A read-only live aggregate of `registration_requests` was run using the actual available columns (`role`, `provider_type`, and `status`). The first exploratory query referenced a non-existent `account_status` column and failed without changing data; the corrected query completed successfully.
+
+Point-in-time result for non-customer, non-transport provider records:
+
+| Role | Provider type | Status | Count |
+|---|---|---|---:|
+| merchant | null | active | 2,233 |
+| merchant | merchant | active | 1 |
+| doctor | null | active | 279 |
+| technician | null | active | 279 |
+
+This is 2,792 active provider records in total at the time of the query. The query returned no pending or suspended rows in this scope. This is a live snapshot only and does not imply those states are unsupported.
+
+### Current directory UI observations
+
+- The provider management screen currently presents separate lists for pending applications, active accounts, and suspended accounts, and opens the read-only provider detail from active/suspended cards.
+- The active and suspended lists are rendered directly from the in-memory portal record collection. They currently have no dedicated provider search field or role/status filter controls.
+- The header count reports all managed providers, with separate doctor and technician counts; merchant count is not separately surfaced.
+- The status action buttons are directly embedded in each card. Their handlers call the remote status updater and show success/failure feedback, but the review should confirm a refresh/read-back after each status change so the visible list is guaranteed to reflect the server result.
+- No hard deletion is offered in this screen, which remains the safe choice because provider records can be referenced by other platform data.
+
+### Recommended next directory improvement
+
+Add read-only search and filters over the already-loaded non-transport provider list (name/phone, role, and status), plus explicit counts for merchants, doctors, technicians, and the total. Keep status actions separate and confirm them with a short confirmation step. After a successful status change, refresh provider records from the server and display the resulting status. Do not add hard deletion.
+
+This improvement must remain scoped to non-transport roles and must not change transport records, transport tables, policies, or shared transport workflows. No provider status, profile, catalog, schema, or policy was changed during this audit.
