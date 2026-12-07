@@ -66,6 +66,8 @@ Customer administration work is source/documentation only so far, including impr
 - Latest provider-side outcome visibility code commit: `67e505cabb5792bfe5600aba6303106718e1213f`
 - Latest provider audit documentation commit: `1eaf89ed9778aed62fd5de24549435e2a5505919`
 - Latest atomic RPC design document commit: `dbbb0da2cd893c9af7533f26f62773b1849f8ef3`
+- Latest provider catalog security audit commit: `b9d45c6f6f90d052d032a7a520d747b43b6f46ab`
+- Latest location management audit commit: `83bd81152c61a33a1eb7cd1cc29a26fd1f647624`
 - Handoff document was initially added in commit `9e62190c28f1179a50b38127895e77f653a6d68f`; it is updated as work proceeds.
 - Latest branch comparison must be refreshed after this handoff update; merge base must remain the approved baseline commit above.
 
