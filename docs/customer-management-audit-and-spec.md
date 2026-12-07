@@ -142,3 +142,74 @@ If the connector cannot inspect the live Supabase schema/policies, use checked-i
 ## Next step
 
 Perform a schema and RLS audit for the customer tables and storage policies. Then implement the directory/profile read-only screens using the verified contract. Do not add migrations or destructive actions until the audit is complete.
+
+
+## Live Supabase schema and RLS audit (verified 2026-12-07)
+
+Project status: `ACTIVE_HEALTHY`. The following checks were performed against the connected DUGHRY project using read-only schema/policy queries.
+
+### Verified customer profile contract
+
+`public.customer_profiles` columns:
+- `user_id` UUID primary key, foreign key to `auth.users(id)` with `ON DELETE CASCADE`.
+- `full_name` text, required; check constraint requires 1–160 trimmed characters.
+- `phone`, `governorate_ar`, `center_ar`, `country_ar`, `workplace_text` required text fields.
+- `profile_image_path` nullable text.
+- `account_status` required text; database check allows exactly `active` and `suspended`.
+- `created_at` and `updated_at` timestamps.
+
+RLS policies observed:
+- Admin SELECT policy checks the JWT `app_metadata.role = 'admin'`.
+- Admin UPDATE policy checks the JWT `app_metadata.role = 'admin'`.
+- Customer own-row SELECT/UPDATE/INSERT policies are separately present and use the customer's own `auth.uid()` plus the project's Google-authentication helper.
+- An additional owner-admin guard policy exists.
+
+Implication: the existing profile status column can support suspend/reactivate without adding a new status value. However, any new UI action must be tested using the real owner/admin session and must preserve every profile field except `account_status`.
+
+### Verified address contract and important limitation
+
+`public.customer_addresses` columns include:
+- `id` UUID primary key; `user_id` required UUID referencing `auth.users(id)` with cascade delete.
+- `label`, `governorate_ar`, `center_ar`, `address_text`.
+- `latitude` and `longitude` nullable.
+- `is_default`, `created_at`, `updated_at`.
+
+RLS policies observed:
+- Customer-owned address management policy restricts rows to `auth.uid()`.
+- The additional `dughry_owner_admin_guard` is the only admin-related policy returned for this table; it permits the owner-admin according to the existing `is_dughry_owner_admin()` check.
+- No separate general admin SELECT policy for addresses was found in the policy listing.
+
+Implication: do not assume every admin identity can read customer addresses. The first implementation must either run under the verified owner-admin identity or leave address details unavailable with a clear permission state. Do not broaden address access in this phase.
+
+### Verified order history contract
+
+`public.customer_orders` has:
+- `order_id` text primary key.
+- `customer_user_id` nullable UUID referencing `auth.users(id)` with `ON DELETE SET NULL`.
+- Customer snapshot fields `customer_full_name`, `customer_phone`, `address_text`.
+- Order summary, total, timestamps, location, workflow statuses, payment statuses, and commission snapshot fields.
+- Existing admin SELECT and UPDATE policies based on the admin JWT role, alongside customer-own-order and assigned-provider read policies.
+- `customer_order_items` and `customer_order_events` have admin read policies in addition to customer/provider-scoped read policies.
+
+Implication: order history can be read using `customer_user_id`, but order mutation remains outside Customer Management. Do not alter payment, commission, order status, or event records from the customer profile screen.
+
+### Verified customer image storage access
+
+The `customer-profiles` bucket has an admin SELECT policy based on the admin JWT role and customer-owned policies for the customer's own folder. Use the existing bucket and signed URL mechanism; no bucket visibility change is needed.
+
+### Security note discovered during audit
+
+The live security advisor reports that anonymous-access policy warnings exist on multiple customer tables, including profiles, addresses, cart, orders, and order events, because the app uses anonymous Supabase identities and the relevant RLS policies. This is a broader existing launch/auth design concern, not permission to weaken or rewrite those policies in this task. Keep customer data access owner-scoped and test with actual JWT roles. The advisor also reports other warnings involving existing functions; several relate to the protected Transport & Mobility workflows and are explicitly out of scope here.
+
+## Updated implementation decision
+
+The Customer Management first increment can be read-only:
+1. Customer directory from `customer_profiles`, with server-side pagination and search/filter.
+2. Customer detail from `customer_profiles`.
+3. Order history from `customer_orders` filtered by `customer_user_id`, read-only.
+4. Addresses shown only when the current owner-admin session is authorized by the existing address RLS policy.
+5. Profile photo through the existing `customer-profiles` bucket.
+
+A separate, minimal status-action increment may follow because the database already constrains `account_status` to `active/suspended`. It must be a targeted update to that one field, confirmed in UI, and verified by reading the updated row. No hard-delete operation is included.
+
+No database migration has been applied. No production data has been modified. No Transport & Mobility object has been changed.
