@@ -408,3 +408,16 @@ The handler now:
 This change is limited to the general provider application handler. Transport-specific administration was not changed; transport records are rejected before the general provider review UI can make a decision. The existing `updateRemoteStatus()` helper remains untouched for other call sites.
 
 No live application status was changed. Flutter format/analyze/tests, emulator/device testing, and APK/AAB build have not run.
+
+
+## Versioned provider agreement text — source-level evidence
+
+The current provider agreement copy has now been centralized as `DughryProviderContract` in `lib/features/accounts.dart`:
+- `DEMO-1.0` remains the exact version currently assigned at provider registration.
+- The exact existing wording is stored under that version key and is used by the registration form.
+- Admin application review and provider details now display the agreement text resolved from the recorded version.
+- The version registry rule is: **never edit the text of an existing version; add a new version key for any future wording change.**
+
+This makes the current `DEMO-1.0` text reconstructible from the version recorded on the application, without adding a paid service or changing the database schema.
+
+Important limitation: this is a versioned source-code registry, not a tamper-proof server-side acceptance snapshot or cryptographic proof. It improves audit visibility for the current demo terms but does not close the production legal-evidence gap. Before launch or before replacing DEMO-1.0 with binding terms, the project still needs a reviewed immutable server-side document reference/content hash and a migration/RLS plan. No schema change was made in this increment.
