@@ -1,6 +1,6 @@
 # DUGHRY — Customer Management: data audit and screen specification
 
-Status: Phase 1 design/audit; not yet an application implementation
+Status: Source implementation committed on the isolated work branch; pending Flutter CI/analyzer/tests and Android device validation
 Work branch: `work/admin-console-foundation`
 Baseline: `baseline/build-697-user-approved` (build 697)
 Parent architecture: `docs/admin-console-foundation.md`
@@ -225,7 +225,7 @@ A second pass through `lib/features/dashboard.dart` found that a basic customer 
 
 Therefore, do not create a second customer directory or duplicate the status toggle. The next customer-management increment should extend the existing section into a proper customer profile/detail view, and then add search and pagination. Existing code currently loads the complete customer profile result without pagination and does not provide the complete profile/address/order drill-down.
 
-## Revised gap list (compared with approved target)
+## Initial gap list at the start of implementation (superseded by the later implementation notes below)
 
 Already present:
 - [x] Cloud-backed customer directory query.
