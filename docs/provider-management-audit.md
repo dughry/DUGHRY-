@@ -207,3 +207,25 @@ Do not silently invent a price from the provider's registration form. If no cata
 6. **Account actions** — reversible suspend/reactivate only, with reason and actor/time audit. Hard deletion stays out of scope.
 
 This is a proposed screen map; none of these admin screens beyond the existing application/status/profile-change functions has been implemented in this increment.
+
+
+## Registration and provider-facing catalog form findings
+
+The current registration form collects the following distinct fields:
+
+- Shared: full name, phone, optional profile image, governorate, center/city, optional detailed address.
+- Doctor: specialty, and a combined field labelled "رقم القيد أو بيانات العيادة".
+- Technician: craft/specialty, work area or experience notes, and experience years (1–25).
+- Provider contract: the visible demo agreement currently says registration is free and current commission is 0%, with future rates requiring a new agreement and consent.
+
+Neither doctor nor technician registration currently asks for a customer-facing price. This is not necessarily a defect because the provider workspace has a separate service catalog form where each entry has a name, EGP price, unit label, description, and optional image.
+
+The generic catalog form is already the correct first place to capture:
+- Doctor consultation: a service named for the consultation/specialty, price, and unit such as `لكل كشف`.
+- Technician work: service/craft, price, and a unit such as `لكل زيارة` or `لليوم`.
+
+The admin provider-detail screen should read those rows and display the price/unit. Avoid adding a second price field to the registration form, which would duplicate the catalog and make multiple prices per provider impossible.
+
+## Contract text and registration consent
+
+The provider registration UI currently displays a single generic demo agreement with the free-registration / 0% current-commission wording. The acceptance timestamp and `DEMO-1.0` are written to the application record. The current admin review dialog displays those metadata values, not a separately versioned immutable copy of the agreement. Keep the prior contract evidence gap open until an immutable versioned agreement reference or content snapshot is stored and reviewable by admins.
