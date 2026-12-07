@@ -4021,8 +4021,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             .select('id,provider_request_id,provider_user_id,requested_changes,submitted_at')
             .eq('status', 'pending')
             .order('submitted_at', ascending: false);
+        final generalProviderIds = DughryPortalStore.records
+            .where((record) =>
+                record.role.isProvider &&
+                record.role != UserRoleType.transportProvider)
+            .map((record) => record.id)
+            .toSet();
         _pendingProfileChanges = (changes as List)
-            .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .where((row) => generalProviderIds.contains(
+                row['provider_request_id'] as String? ?? ''))
+            .toList();
       }
       if (mounted) {
         setState(() {
@@ -5027,6 +5036,21 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _reviewProviderProfileChange(Map<String, dynamic> request) async {
+    final providerRequestId = request['provider_request_id'] as String? ?? '';
+    final providerRecord = DughryPortalStore.records.cast<RegistrationRequestRecord?>().firstWhere(
+      (record) => record?.id == providerRequestId,
+      orElse: () => null,
+    );
+    if (providerRecord == null ||
+        !providerRecord.role.isProvider ||
+        providerRecord.role == UserRoleType.transportProvider) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('طلب التعديل ده خارج إدارة مقدمي الخدمات العامة.')),
+        );
+      }
+      return;
+    }
     final changes = Map<String, dynamic>.from(request['requested_changes'] as Map);
     final decision = await showDialog<bool>(
       context: context,
