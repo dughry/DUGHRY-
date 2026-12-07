@@ -4320,8 +4320,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     try {
       // Keep PostgREST filter syntax safe while supporting Arabic/English names and phone numbers.
       final safeTerm = searchTerm
-          .replaceAll(RegExp(r'[^a-zA-Z0-9\\u0600-\\u06FF +()\\-]'), '')
-          .replaceAll(RegExp(r'\\s+'), ' ')
+          .replaceAll(RegExp(r'[^a-zA-Z0-9\u0600-\u06FF +()\-]'), '')
+          .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
       var request = dughryAdminSupabase
           .from('customer_profiles')
