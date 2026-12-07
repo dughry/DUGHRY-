@@ -152,3 +152,10 @@ Additional corrections committed:
 - The destructive hard-delete buttons and their provider-admin handler were removed from the general provider lists. Suspension/reactivation remain the reversible account controls. The underlying generic store delete method was not modified because other code may depend on it; it is no longer exposed in this general provider UI.
 
 No transport code or data was changed. No database mutation was performed.
+
+
+## Registration-form contract evidence detail
+
+The provider registration form currently assigns `contract_version: 'DEMO-1.0'` and captures `accepted_at` at form submission after the user checks the agreement box. It does not persist the rendered agreement text or an immutable document identifier/content hash. Therefore the current approval guard verifies that the existing acceptance metadata is present, but it cannot prove which exact terms the user saw and accepted.
+
+Before the provider-registration workflow is considered production-ready, replace the demo version with a real immutable contract version and store a durable reference/snapshot to the exact accepted text. This needs a deliberate data-model and legal-copy review; no such change was made in this phase.
