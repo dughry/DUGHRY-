@@ -6227,7 +6227,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const Padding(
                       padding: EdgeInsets.a                  _adminSectionTitle('دليل مقدمي الخدمات والحسابات'),
                   Row(children: [
-                    Expanded(child: Text('الإجمالي: \$providersCount • التجار: \$merchants • الأطباء: \$doctors • الفنيون: \$technicians',
+                    Expanded(child: Text('الإجمالي: $providersCount • التجار: $merchants • الأطباء: $doctors • الفنيون: $technicians',
                       style: const TextStyle(color: DughryColors.inkText, fontSize: 11, fontWeight: FontWeight.w800))),
                     IconButton(
                       tooltip: 'تحديث الدليل من الخادم',
@@ -6240,7 +6240,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                 if (mounted) setState(() {});
                               } catch (error) {
                                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('تعذر تحديث الدليل: \$error')));
+                                  SnackBar(content: Text('تعذر تحديث الدليل: $error')));
                               } finally {
                                 if (mounted) setState(() => _loadingRemoteRequests = false);
                               }
