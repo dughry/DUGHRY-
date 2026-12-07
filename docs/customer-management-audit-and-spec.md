@@ -266,3 +266,18 @@ Still pending before this increment can be considered release-ready:
 - Regression test customer cart/order behavior and confirm Transport & Mobility remains untouched.
 
 This is source work on the isolated branch only. It is not an APK build and is not approved as the new baseline.
+
+
+## Server-side directory improvements (2026-12-07)
+
+A follow-up source increment adds:
+- Server-side search by customer name or phone (Arabic and English input supported).
+- Server-side account-status filter: all, active, or suspended.
+- Paginated loading in batches of 20, with an extra-row check to determine whether more results exist.
+- A "load more" action that appends the next page without discarding the currently displayed results.
+- Search/filter changes restart from the first page; refresh preserves the current search and status filter.
+
+Validation boundary:
+- The work branch is not included in the current `.github/workflows/flutter-checks.yml` push branch filters, and no workflow-dispatch action is available through the connected GitHub tools. Therefore no Flutter formatter, analyzer, tests, or APK build has been run for these commits.
+- Do not treat the source as release-ready until it is checked on a branch/PR that triggers CI or in a real Flutter environment.
+- The live Supabase schema and RLS have not been changed. The feature remains limited to the existing customer directory and detail view; Transport & Mobility remains outside the change set.
