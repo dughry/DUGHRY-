@@ -6676,58 +6676,139 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         r.status == RegistrationStatus.rejected).toList();
 
                     Widget providerCard(RegistrationRequestRecord record) {
-                      final busy =
-                          _providerStatusUpdatingIds.contains(record.id);
+                      final busy = _providerStatusUpdatingIds.contains(record.id);
+                      final isActive = record.status == RegistrationStatus.active;
+                      final isSuspended = record.status == RegistrationStatus.suspended;
+                      final isPending = record.status == RegistrationStatus.pendingAdmin;
+                      final statusLabel = isActive ? 'نشط' : isSuspended ? 'موقوف' : isPending ? 'بانتظار المراجعة' : 'مرفوض';
+                      final statusColor = isActive ? const Color(0xFF247A50) : isSuspended ? Colors.deepOrange : isPending ? DughryColors.goldBright : Colors.redAccent;
+                      final detail = record.primaryDetail.trim().isEmpty ? 'التفاصيل غير مسجلة' : record.primaryDetail.trim();
                       return Card(
                         color: DughryColors.beigeSurface,
-                        child: ListTile(
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
                           onTap: () => _showProviderDetails(record),
-                          title: Text(record.fullName,
-                            style: const TextStyle(
-                              color: DughryColors.inkText,
-                              fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            '${record.role.labelAr} • ${record.phone}\n'
-                            '${record.governorateAr} • ${record.addressOrCenter}',
-                            style: const TextStyle(
-                              color: DughryColors.inkText, fontSize: 11)),
-                          isThreeLine: true,
-                          trailing: record.status == RegistrationStatus.active
-                              ? TextButton(
-                                  onPressed: busy ||
-                                          !DughryPortalStore.isAdminAuthenticated ||
-                                          DughryPortalStore.isAdminPreviewSession
-                                      ? null
-                                      : () => _updateProviderAccountStatus(
-                                          record, RegistrationStatus.suspended),
-                                  child: busy
-                                      ? const SizedBox(width: 16, height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2))
-                                      : const Text('إيقاف',
-                                          style: TextStyle(
-                                            color: Colors.redAccent)))
-                              : record.status == RegistrationStatus.suspended
-                                  ? TextButton(
-                                      onPressed: busy ||
-                                              !DughryPortalStore.isAdminAuthenticated ||
-                                              DughryPortalStore.isAdminPreviewSession
-                                          ? null
-                                          : () => _updateProviderAccountStatus(
-                                              record, RegistrationStatus.active),
-                                      child: busy
-                                          ? const SizedBox(width: 16, height: 16,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2))
-                                          : const Text('إعادة تفعيل',
-                                              style: TextStyle(
-                                                color: Color(0xFF8FE0B8))))
-                                  : record.status == RegistrationStatus.pendingAdmin
-                                      ? const Icon(Icons.hourglass_top_rounded,
-                                          color: DughryColors.goldBright)
-                                      : const Icon(Icons.block_rounded,
-                                          color: Colors.redAccent),
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      record.role == UserRoleType.doctor
+                                          ? Icons.medical_services_rounded
+                                          : record.role == UserRoleType.technician
+                                              ? Icons.handyman_rounded
+                                              : Icons.storefront_rounded,
+                                      color: DughryColors.goldBright,
+                                      size: 19,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(record.fullName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: DughryColors.inkText,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900)),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 7),
+                                Text(record.role.labelAr,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: DughryColors.goldBright,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 3),
+                                Text(detail,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: DughryColors.inkText,
+                                    fontSize: 10)),
+                                const SizedBox(height: 3),
+                                Text(record.phone,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: DughryColors.inkText,
+                                    fontSize: 10)),
+                                Text('${record.governorateAr} • ${record.addressOrCenter}',
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: DughryColors.inkText,
+                                    fontSize: 9)),
+                                const SizedBox(height: 7),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: statusColor.withValues(alpha: .12),
+                                    borderRadius: BorderRadius.circular(8)),
+                                  child: Text(statusLabel,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: statusColor,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900)),
+                                ),
+                                const SizedBox(height: 4),
+                                Text('اضغط لعرض الخدمات والأسعار',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: DughryColors.royalNavyDeep.withValues(alpha: .8),
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700)),
+                                if (isActive || isSuspended) ...[
+                                  const SizedBox(height: 3),
+                                  TextButton(
+                                    onPressed: busy ||
+                                            !DughryPortalStore.isAdminAuthenticated ||
+                                            DughryPortalStore.isAdminPreviewSession
+                                        ? null
+                                        : () => _updateProviderAccountStatus(
+                                            record,
+                                            isActive
+                                                ? RegistrationStatus.suspended
+                                                : RegistrationStatus.active),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(vertical: 2)),
+                                    child: busy
+                                        ? const SizedBox(width: 15, height: 15,
+                                            child: CircularProgressIndicator(strokeWidth: 2))
+                                        : Text(isActive ? 'إيقاف مؤقت' : 'إعادة تفعيل',
+                                            style: TextStyle(
+                                              color: isActive ? Colors.redAccent : const Color(0xFF247A50),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800)),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ),
+                      );
+                    }
+
+                    Widget providerGrid(List<RegistrationRequestRecord> records) {
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth = (constraints.maxWidth - 8) / 2;
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: records.map((record) => SizedBox(
+                              width: cardWidth,
+                              child: providerCard(record),
+                            )).toList(),
+                          );
+                        },
                       );
                     }
 
@@ -6746,19 +6827,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         else ...[
                           if (pending.isNotEmpty) ...[
                             _adminSectionTitle('طلبات معلقة ضمن النتائج'),
-                            ...pending.map(providerCard),
+                            providerGrid(pending),
                           ],
                           if (active.isNotEmpty) ...[
                             _adminSectionTitle('الحسابات النشطة'),
-                            ...active.map(providerCard),
+                            providerGrid(active),
                           ],
                           if (suspended.isNotEmpty) ...[
                             _adminSectionTitle('الحسابات الموقوفة'),
-                            ...suspended.map(providerCard),
+                            providerGrid(suspended),
                           ],
                           if (rejected.isNotEmpty) ...[
                             _adminSectionTitle('الطلبات المرفوضة'),
-                            ...rejected.map(providerCard),
+                            providerGrid(rejected),
                           ],
                         ],
                       ],
