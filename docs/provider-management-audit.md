@@ -30,9 +30,9 @@ The previous general provider section used broad predicates such as `role.isProv
 
 The current increment changes only the general provider-admin view:
 
-- The general provider section now includes only `merchant`, `doctor`, and `technician`.
-- Pending review in that section is restricted to those same three roles.
-- Active and suspended lists are restricted to those same three roles.
+- The general provider section now includes all provider roles except `transportProvider` (including legacy `merchant`, all merchant category types, doctors, technicians, and hotels).
+- Pending review in that section is restricted to non-transport provider roles.
+- Active and suspended lists are restricted to non-transport provider roles.
 - The pending-applicant dialog opened from the general provider section also excludes transport providers.
 - Transport-specific review logic was not edited; the generic provider section simply no longer routes transport records into it.
 
@@ -138,3 +138,17 @@ A read-only aggregate query over the non-transport provider rows (`merchant`, `d
 However, the live schema exposes only `accepted_contract` and `contract_version` on `registration_requests`; no provider contract table or accepted-contract-copy column was found in the public schema. The current admin review dialog displays the boolean, version, and timestamp, but does not display a stored snapshot of the exact contract text that was accepted.
 
 **Gap to resolve before final provider-admin approval:** preserve or reference the exact accepted contract copy (for example, an immutable versioned contract document) in addition to the boolean/version/timestamp. Do not add a schema change until the storage approach and migration are reviewed. Existing active records were not modified.
+
+
+## Follow-up UI safety corrections
+
+A source review of `UserRoleType` showed that merchant categories are stored as distinct roles (restaurant owner, clothing shop, electrical appliances, spare parts, home tools, supermarket, and hotel), not only as the legacy `merchant` role. The general provider filter therefore uses the canonical `role.isProvider && role != transportProvider` rule, so it includes all non-transport provider categories rather than accidentally hiding most merchants.
+
+Additional corrections committed:
+
+- The applicant review method refuses records outside the general provider scope, including transport providers.
+- The approval action is disabled unless `accepted_contract=true`, `contract_version` is non-empty, and `accepted_at` is present. Rejection remains available for reviewable pending applications.
+- Pending profile-change requests are filtered against known non-transport provider application IDs; the review method repeats the scope guard before writing any profile changes.
+- The destructive hard-delete buttons and their provider-admin handler were removed from the general provider lists. Suspension/reactivation remain the reversible account controls. The underlying generic store delete method was not modified because other code may depend on it; it is no longer exposed in this general provider UI.
+
+No transport code or data was changed. No database mutation was performed.
