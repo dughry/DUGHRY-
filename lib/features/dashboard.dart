@@ -4907,142 +4907,246 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _reviewApplicant(RegistrationRequestRecord record) async {
-    final isManagedProvider = record.role.isProvider &&
-        record.role != UserRoleType.transportProvider;
-    if (!isManagedProvider) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('هذا الحساب خارج إدارة مقدمي الخدمات العامة.')),
-        );
-      }
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مراجعة طلبات الانضمام تحتاج جلسة مدير حقيقية متصلة بالخادم.')),
+      );
       return;
     }
-    final canApprove = record.acceptedContract &&
-        (record.contractVersion?.trim().isNotEmpty ?? false) &&
-        record.acceptedAt != null;
-    final imagePath = record.profileImagePath;
-    final hasLocalImage = imagePath != null && File(imagePath).existsSync();
-    final hasImage = imagePath != null && imagePath.isNotEmpty;
-    final transport = record.transportDetails;
-    final documents = Map<String, dynamic>.from(transport['documents'] as Map? ?? const {});
-    final vehiclePhotos = List<String>.from(transport['vehicle_photo_paths'] as List? ?? const []);
-    final decision = await showDialog<RegistrationStatus>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.beigeSurface,
-        title: Text(record.fullName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (hasImage)
-                Center(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: hasLocalImage
-                        ? Image.file(File(imagePath!), width: 112, height: 112, fit: BoxFit.cover)
-                        : Image.network(
-                            dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath!),
-                            width: 112, height: 112, fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.person, color: DughryColors.inkText, size: 42),
-                          ),
+
+    try {
+      await DughryPortalStore.refreshRemoteRequests();
+      final initialRow = await dughryAdminSupabase
+          .from('registration_requests')
+          .select('id,role,provider_type,status,accepted_contract,contract_version,accepted_at')
+          .eq('id', record.id)
+          .maybeSingle();
+      if (initialRow == null || initialRow['status'] != 'pendingAdmin') {
+        await _loadRemoteRequests();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('طلب الانضمام لم يعد معلقًا. تم تحديث القائمة.')),
+        );
+        return;
+      }
+
+      final roleName = (initialRow['provider_type'] as String?)?.trim().isNotEmpty == true
+          ? initialRow['provider_type'] as String
+          : initialRow['role'] as String? ?? '';
+      final role = UserRoleType.values.firstWhere(
+        (value) => value.name == roleName,
+        orElse: () => UserRoleType.customer,
+      );
+      if (!role.isProvider || role == UserRoleType.transportProvider ||
+          initialRow['provider_type']?.toString() == 'transportProvider') {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('هذا الطلب خارج إدارة مقدمي الخدمات العامة.')),
+        );
+        return;
+      }
+
+      final freshRecords = DughryPortalStore.records
+          .where((item) => item.id == record.id)
+          .toList();
+      if (freshRecords.isEmpty ||
+          freshRecords.first.status != RegistrationStatus.pendingAdmin ||
+          freshRecords.first.role != role) {
+        await _loadRemoteRequests();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('بيانات الطلب تغيرت. تم تحديث القائمة قبل المراجعة.')),
+        );
+        return;
+      }
+      final applicant = freshRecords.first;
+      final contractVersion = initialRow['contract_version']?.toString().trim() ?? '';
+      final acceptedAt = initialRow['accepted_at'];
+      final canApprove = initialRow['accepted_contract'] == true &&
+          contractVersion.isNotEmpty && acceptedAt != null;
+      final imagePath = applicant.profileImagePath;
+      final hasLocalImage = imagePath != null && File(imagePath).existsSync();
+      final hasImage = imagePath != null && imagePath.isNotEmpty;
+      final transport = applicant.transportDetails;
+      final documents = Map<String, dynamic>.from(transport['documents'] as Map? ?? const {});
+      final vehiclePhotos = List<String>.from(transport['vehicle_photo_paths'] as List? ?? const []);
+      final decision = await showDialog<RegistrationStatus>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: Text(applicant.fullName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hasImage)
+                  Center(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: hasLocalImage
+                          ? Image.file(File(imagePath!), width: 112, height: 112, fit: BoxFit.cover)
+                          : Image.network(
+                              dughrySupabase.storage.from('provider-profiles').getPublicUrl(imagePath!),
+                              width: 112, height: 112, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(Icons.person, color: DughryColors.inkText, size: 42),
+                            ),
+                    ),
+                  ),
+                if (hasImage) const SizedBox(height: 12),
+                _applicantInfo('نوع الحساب', applicant.role.labelAr),
+                _applicantInfo('رقم الهاتف', applicant.phone),
+                _applicantInfo('المحافظة', applicant.governorateAr),
+                _applicantInfo('المركز / العنوان', applicant.addressOrCenter),
+                _applicantInfo('النشاط / التخصص', applicant.primaryDetail),
+                _applicantInfo('التفاصيل الإضافية', applicant.secondaryDetail),
+                if (applicant.role == UserRoleType.transportProvider) ...[
+                  const Divider(color: DughryColors.borderSubtle),
+                  _applicantInfo('نوع المركبة', transport['vehicle_type'] as String? ?? ''),
+                  _applicantInfo('الشركة والموديل', '${transport['make'] ?? ''} ${transport['model'] ?? ''}'),
+                  _applicantInfo('سنة الصنع واللون', '${transport['year'] ?? ''} - ${transport['color'] ?? ''}'),
+                  _applicantInfo('رقم اللوحة (للإدارة فقط)', transport['plate_number'] as String? ?? ''),
+                  _applicantInfo('عدد الركاب', transport['passenger_capacity'] as String? ?? ''),
+                  _applicantInfo('الحمولة', transport['cargo_capacity'] as String? ?? ''),
+                  _applicantInfo('الخدمات', (transport['services'] as List? ?? const []).join('، ')),
+                  _applicantInfo('السعر المبدئي', transport['starting_price'] as String? ?? ''),
+                  _applicantInfo('مناطق العمل', transport['service_areas'] as String? ?? ''),
+                  _applicantInfo('مواعيد التوافر', transport['availability'] as String? ?? ''),
+                  const SizedBox(height: 8),
+                  const Text('صور المركبة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                  ...vehiclePhotos.map((path) => _transportDocumentPreview('صورة المركبة', path, privateDocument: false)),
+                  const SizedBox(height: 8),
+                  const Text('مستندات الرخص - للإدارة وصاحب الحساب فقط', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                  _transportDocumentPreview('رخصة القيادة - الوجه الأمامي', documents['driver_license_front'] as String?),
+                  _transportDocumentPreview('رخصة القيادة - الوجه الخلفي', documents['driver_license_back'] as String?),
+                  _transportDocumentPreview('رخصة المركبة - الوجه الأمامي', documents['vehicle_license_front'] as String?),
+                  _transportDocumentPreview('رخصة المركبة - الوجه الخلفي', documents['vehicle_license_back'] as String?),
+                  _applicantInfo('انتهاء رخصة القيادة', documents['driver_license_expiry'] as String? ?? ''),
+                  _applicantInfo('انتهاء رخصة المركبة', documents['vehicle_license_expiry'] as String? ?? ''),
+                ],
+                _applicantInfo('تاريخ التقديم', applicant.createdAt.toString()),
+                _applicantInfo('العقد', applicant.acceptedContract ? 'موافق عليه' : 'لم تتم الموافقة'),
+                _applicantInfo('إصدار العقد', applicant.contractVersion ?? 'غير محدد'),
+                _applicantInfo('فترة السماح', '${applicant.gracePeriodDays} يوم'),
+                _applicantInfo('تاريخ الموافقة', applicant.acceptedAt?.toString() ?? 'غير مسجل'),
+                if (!hasImage && imagePath != null)
+                  const Text('تعذر عرض الصورة المرفوعة من هذا الجهاز.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
+            if (DughryPortalStore.isAdminAuthenticated &&
+                !DughryPortalStore.isAdminPreviewSession) ...[
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.rejected),
+                child: const Text('رفض', style: TextStyle(color: Colors.redAccent)),
+              ),
+              FilledButton(
+                onPressed: canApprove
+                    ? () => Navigator.pop(dialogContext, RegistrationStatus.active)
+                    : null,
+                child: const Text('اعتماد'),
+              ),
+              if (!canApprove)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'لا يمكن الاعتماد قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.',
+                    style: TextStyle(color: DughryColors.inkText, fontSize: 11),
                   ),
                 ),
-              if (hasImage) const SizedBox(height: 12),
-              _applicantInfo('نوع الحساب', record.role.labelAr),
-              _applicantInfo('رقم الهاتف', record.phone),
-              _applicantInfo('المحافظة', record.governorateAr),
-              _applicantInfo('المركز / العنوان', record.addressOrCenter),
-              _applicantInfo('النشاط / التخصص', record.primaryDetail),
-              _applicantInfo('التفاصيل الإضافية', record.secondaryDetail),
-              if (record.role == UserRoleType.transportProvider) ...[
-                const Divider(color: DughryColors.borderSubtle),
-                _applicantInfo('نوع المركبة', transport['vehicle_type'] as String? ?? ''),
-                _applicantInfo('الشركة والموديل', '${transport['make'] ?? ''} ${transport['model'] ?? ''}'),
-                _applicantInfo('سنة الصنع واللون', '${transport['year'] ?? ''} - ${transport['color'] ?? ''}'),
-                _applicantInfo('رقم اللوحة (للإدارة فقط)', transport['plate_number'] as String? ?? ''),
-                _applicantInfo('عدد الركاب', transport['passenger_capacity'] as String? ?? ''),
-                _applicantInfo('الحمولة', transport['cargo_capacity'] as String? ?? ''),
-                _applicantInfo('الخدمات', (transport['services'] as List? ?? const []).join('، ')),
-                _applicantInfo('السعر المبدئي', transport['starting_price'] as String? ?? ''),
-                _applicantInfo('مناطق العمل', transport['service_areas'] as String? ?? ''),
-                _applicantInfo('مواعيد التوافر', transport['availability'] as String? ?? ''),
-                const SizedBox(height: 8),
-                const Text('صور المركبة', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
-                ...vehiclePhotos.map((path) => _transportDocumentPreview('صورة المركبة', path, privateDocument: false)),
-                const SizedBox(height: 8),
-                const Text('مستندات الرخص - للإدارة وصاحب الحساب فقط', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
-                _transportDocumentPreview('رخصة القيادة - الوجه الأمامي', documents['driver_license_front'] as String?),
-                _transportDocumentPreview('رخصة القيادة - الوجه الخلفي', documents['driver_license_back'] as String?),
-                _transportDocumentPreview('رخصة المركبة - الوجه الأمامي', documents['vehicle_license_front'] as String?),
-                _transportDocumentPreview('رخصة المركبة - الوجه الخلفي', documents['vehicle_license_back'] as String?),
-                _applicantInfo('انتهاء رخصة القيادة', documents['driver_license_expiry'] as String? ?? ''),
-                _applicantInfo('انتهاء رخصة المركبة', documents['vehicle_license_expiry'] as String? ?? ''),
-              ],
-              _applicantInfo('تاريخ التقديم', record.createdAt.toString()),
-              if (record.role != UserRoleType.customer) ...[
-                _applicantInfo('العقد', record.acceptedContract ? 'موافق عليه' : 'لم تتم الموافقة'),
-                _applicantInfo('إصدار العقد', record.contractVersion ?? 'غير محدد'),
-                _applicantInfo('فترة السماح', '${record.gracePeriodDays} يوم'),
-                _applicantInfo('تاريخ الموافقة', record.acceptedAt?.toString() ?? 'غير مسجل'),
-              ],
-              if (!hasImage && imagePath != null)
-                const Text('تعذر عرض الصورة المرفوعة من هذا الجهاز.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق')),
-          if (DughryPortalStore.isAdminAuthenticated) ...[
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, RegistrationStatus.rejected),
-              child: const Text('رفض', style: TextStyle(color: Colors.redAccent)),
-            ),
-            FilledButton(
-              onPressed: canApprove
-                  ? () => Navigator.pop(dialogContext, RegistrationStatus.active)
-                  : null,
-              child: const Text('اعتماد'),
-            ),
-            if (!canApprove)
+            ] else
               const Padding(
-                padding: EdgeInsets.only(top: 6),
+                padding: EdgeInsets.only(left: 8, right: 8, bottom: 8),
                 child: Text(
-                  'لا يمكن الاعتماد قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.',
+                  'المعاينة للعرض فقط؛ يلزم تسجيل دخول إداري موثّق لاتخاذ قرار.',
                   style: TextStyle(color: DughryColors.inkText, fontSize: 11),
                 ),
               ),
-          ] else
-            const Padding(
-              padding: EdgeInsets.only(left: 8, right: 8, bottom: 8),
-              child: Text(
-                'المعاينة للعرض فقط؛ يلزم تسجيل دخول إداري موثّق لاتخاذ قرار.',
-                style: TextStyle(color: DughryColors.inkText, fontSize: 11),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (decision != null) {
-      try {
-        await DughryPortalStore.updateRemoteStatus(record.id, decision);
-        if (mounted) {
-          setState(() {});
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(DughryPortalStore.isAdminPreviewSession
-              ? 'تم حفظ القرار محليًا على هذا الجهاز.'
-              : 'تم حفظ قرار المراجعة على خادم دوجري.')),
-          );
-        }
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(DughryPortalStore.isAdminPreviewSession
-                ? 'تعذر حفظ القرار محليًا.'
-                : 'تعذر حفظ القرار على الخادم. لم يتم اعتماد الطلب.')),
-          );
-        }
+          ],
+        ),
+      );
+      if (decision == null || !mounted) return;
+
+      // Revalidate identity, provider scope, contract metadata, and pending status
+      // immediately before the compare-and-set write.
+      if (!DughryPortalStore.isAdminAuthenticated ||
+          DughryPortalStore.isAdminPreviewSession) {
+        throw StateError('انتهت جلسة المدير. سجل الدخول مرة أخرى قبل حفظ القرار.');
+      }
+      final currentRow = await dughryAdminSupabase
+          .from('registration_requests')
+          .select('id,role,provider_type,status,accepted_contract,contract_version,accepted_at')
+          .eq('id', applicant.id)
+          .maybeSingle();
+      if (currentRow == null || currentRow['status'] != 'pendingAdmin') {
+        await _loadRemoteRequests();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تمت مراجعة الطلب أو تغييره بالفعل. تم تحديث القائمة دون تكرار القرار.')),
+        );
+        return;
+      }
+      final currentRoleName = (currentRow['provider_type'] as String?)?.trim().isNotEmpty == true
+          ? currentRow['provider_type'] as String
+          : currentRow['role'] as String? ?? '';
+      final currentRole = UserRoleType.values.firstWhere(
+        (value) => value.name == currentRoleName,
+        orElse: () => UserRoleType.customer,
+      );
+      if (!currentRole.isProvider ||
+          currentRole == UserRoleType.transportProvider ||
+          currentRow['provider_type']?.toString() == 'transportProvider' ||
+          currentRow['role'] != initialRow['role'] ||
+          currentRow['provider_type'] != initialRow['provider_type']) {
+        throw StateError('تغير نوع الحساب أو أصبح خارج نطاق هذه الإدارة.');
+      }
+      if (decision == RegistrationStatus.active &&
+          (currentRow['accepted_contract'] != true ||
+           (currentRow['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
+           currentRow['accepted_at'] == null ||
+           currentRow['contract_version'] != initialRow['contract_version'] ||
+           currentRow['accepted_at'] != initialRow['accepted_at'])) {
+        throw StateError('بيانات موافقة العقد تغيرت. أعد فتح الطلب وتحقق منها.');
+      }
+
+      var updateQuery = dughryAdminSupabase
+          .from('registration_requests')
+          .update({'status': decision.name})
+          .eq('id', applicant.id)
+          .eq('status', 'pendingAdmin')
+          .eq('role', currentRow['role']);
+      if (currentRow['provider_type'] == null) {
+        updateQuery = updateQuery.isFilter('provider_type', null);
+      } else {
+        updateQuery = updateQuery.eq('provider_type', currentRow['provider_type']);
+      }
+      if (decision == RegistrationStatus.active) {
+        updateQuery = updateQuery
+            .eq('accepted_contract', true)
+            .eq('contract_version', currentRow['contract_version'])
+            .eq('accepted_at', currentRow['accepted_at']);
+      }
+      final changed = await updateQuery.select('id');
+      if ((changed as List).isEmpty) {
+        await _loadRemoteRequests();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('الطلب اتغير أثناء المراجعة. تم تحديث القائمة دون تكرار القرار.')),
+        );
+        return;
+      }
+      await DughryPortalStore.refreshRemoteRequests();
+      if (mounted) {
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(decision == RegistrationStatus.active
+              ? 'تم اعتماد مقدم الخدمة وتحديث القائمة من الخادم.'
+              : 'تم رفض طلب الانضمام وتحديث القائمة من الخادم.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر حفظ قرار المراجعة: $error')),
+        );
       }
     }
   }
