@@ -159,3 +159,14 @@ No transport code or data was changed. No database mutation was performed.
 The provider registration form currently assigns `contract_version: 'DEMO-1.0'` and captures `accepted_at` at form submission after the user checks the agreement box. It does not persist the rendered agreement text or an immutable document identifier/content hash. Therefore the current approval guard verifies that the existing acceptance metadata is present, but it cannot prove which exact terms the user saw and accepted.
 
 Before the provider-registration workflow is considered production-ready, replace the demo version with a real immutable contract version and store a durable reference/snapshot to the exact accepted text. This needs a deliberate data-model and legal-copy review; no such change was made in this phase.
+
+
+## Live catalog coverage snapshot (read-only)
+
+A grouped left-join against `provider_catalog_items` found the following current active non-transport records:
+
+- Legacy/merchant provider rows: 2,234 providers, 2,240 active catalog items, and no provider without at least one catalog item.
+- Doctor rows: 279 active providers, currently no linked catalog items.
+- Technician rows: 279 active providers, currently no linked catalog items.
+
+This does not prove that doctors or technicians have no service/pricing data anywhere else; their service/specialty details may be stored on the registration application or another domain-specific source. It does establish that `provider_catalog_items` is not currently the source of their price/service cards in this snapshot. Before adding doctor consultation prices or technician visit/daily rates to the admin panel, trace the actual provider-side fields and persistence path. No rows were changed.
