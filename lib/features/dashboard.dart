@@ -6138,10 +6138,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             }
                           },
                           child: const Text('إعادة تفعيل', style: TextStyle(color: Color(0xFF8FE0B8)))),
-                        IconButton(
-                          tooltip: 'حذف الحساب',
-                          onPressed: () => _deleteProvider(record),
-                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
                       ]),
                     ),
                   )),
