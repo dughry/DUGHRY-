@@ -1,0 +1,120 @@
+# Provider management audit and scope — 2026-12-07
+
+## Scope and safety boundary
+
+This audit covers only the general administration of merchants, doctors, and technicians.
+
+**Transport & Mobility is complete and explicitly excluded.** The transport-provider registration type, driver records, transport screens, transport orders, transport accounting, commissions, migrations, RPCs, notifications, and transport-specific RLS are not part of this work. No transport source file, database object, row, or policy was changed.
+
+The audit and the small UI isolation fix are on `work/admin-console-foundation`, based on the approved `baseline/build-697-user-approved` reference. No merge or baseline update has occurred.
+
+## Existing source behavior
+
+The current admin workspace already has a provider section with:
+
+- Pending provider application review.
+- Active and suspended provider account lists.
+- Suspend/reactivate actions that update `registration_requests.status`.
+- A delete action that deletes the row from `registration_requests` (it does not itself delete the Auth user).
+- A queue for provider profile-change requests.
+- Review of a requested profile change, with a limited allowlist of editable profile fields.
+- Provider catalog data already exists in `provider_catalog_items`; the existing provider-facing catalog UI reads and manages the provider's own items.
+
+The existing `DughryPortalStore.refreshRemoteRequests()` loads `registration_requests` from Supabase using the admin client, converts the remote rows to in-memory records, and persists a local cache. The admin provider UI is currently built from this in-memory list.
+
+The remote record mapper chooses `provider_type` when present, otherwise `role`. This is important because older merchant records have `role='merchant'` and a null `provider_type`, while newer records distinguish account types through `provider_type`.
+
+## Isolation correction committed
+
+The previous general provider section used broad predicates such as `role.isProvider` and `role != customer`. That could include the `transportProvider` role in the general provider counts, pending review list, active list, suspended list, and the generic delete/suspend controls.
+
+The current increment changes only the general provider-admin view:
+
+- The general provider section now includes only `merchant`, `doctor`, and `technician`.
+- Pending review in that section is restricted to those same three roles.
+- Active and suspended lists are restricted to those same three roles.
+- The pending-applicant dialog opened from the general provider section also excludes transport providers.
+- Transport-specific review logic was not edited; the generic provider section simply no longer routes transport records into it.
+
+No transport workflow or database behavior was changed.
+
+## Live Supabase schema reviewed (read-only)
+
+Project: `DUGHRY` (`spgeybmfbxoswauxlboa`).
+
+### `public.registration_requests`
+
+Relevant fields confirmed:
+
+- `id`, `user_id`, `email`
+- `role`, `provider_type`, `status`
+- `full_name`, `phone`
+- `governorate_ar`, `address_or_center`
+- `primary_detail`, `secondary_detail`
+- `profile_image_path`, `business_image_path`
+- `accepted_contract`, `contract_version`, `accepted_at`
+- `created_at`, `grace_period_days`
+- `transport_details` (transport-specific; not changed)
+
+### `public.provider_directory`
+
+Confirmed fields include:
+
+- `provider_id`, `role`, `display_name`
+- `governorate_ar`, `center_ar`, `category_key`
+- `primary_detail`, `status`
+- `profile_image_path`, `business_image_path`, `updated_at`
+
+This is the public/provider discovery projection, not a substitute for the full application record.
+
+### `public.provider_catalog_items`
+
+Confirmed fields include:
+
+- `id`, `provider_id`, `name`, `description`
+- `category_key`, `price`, `unit_label`
+- `image_url`, `status`, `created_at`, `updated_at`
+
+### `public.provider_profile_change_requests`
+
+Confirmed fields include:
+
+- `id`, `provider_request_id`, `provider_user_id`
+- `requested_changes`, `status`, `rejection_reason`
+- `submitted_at`, `reviewed_at`, `reviewed_by`
+
+## RLS observations
+
+Read-only inspection of `pg_policies` confirmed:
+
+- `registration_requests`: admin SELECT/UPDATE/DELETE policies exist, alongside provider-own read and provider-own insert policies. An additional owner-admin guard applies to admin operations.
+- `provider_directory`: active directory rows are readable publicly; admin INSERT/UPDATE/DELETE policies exist, with an owner-admin guard.
+- `provider_catalog_items`: public read is limited to active items belonging to active merchant/doctor/technician directory records; provider-own policies exist; admin management is guarded.
+- `provider_profile_change_requests`: provider-own read/insert and admin review/update policies exist.
+
+The exact effective access must still be verified with the intended live admin identity. No RLS policy or database grant was changed during this audit.
+
+## Important risks and gaps before feature work
+
+1. **Approval must verify contract acceptance.** The application record stores `accepted_contract`, `contract_version`, and `accepted_at`. The review UI displays these values, but the current approval action itself simply updates status. The database insert policy requires contract acceptance at submission, but an admin-side approval guard should be verified before relying on the UI alone.
+2. **Status update scope is broad.** The existing generic status helper updates the application row. Any future management workflow must be limited to merchant/doctor/technician IDs and must not be reused for transport records.
+3. **Delete is not account deletion.** The current delete action deletes the application row, not the Auth identity. This may leave account or directory relationships requiring review. Do not use it as a routine removal mechanism until dependencies and cleanup behavior are mapped.
+4. **Provider directory consistency needs a dedicated audit.** Confirm how approval, suspension, reactivation, and profile edits affect the matching `provider_directory` row and public visibility. Do not assume changing only `registration_requests.status` is sufficient.
+5. **Catalog ownership and pricing need a later screen-level review.** The existing catalog has price, unit, description, image, and active status. Do not duplicate this functionality in the admin panel before mapping current controls and policies.
+6. **Role normalization matters.** Legacy rows with null `provider_type` use `role`; newer rows may store the specific type in `provider_type`. All filters and joins must account for both without interpreting `transportProvider` as a merchant.
+7. **No destructive cleanup.** No provider or catalog rows were deleted, and no live provider status was changed.
+
+## Next planned audit steps
+
+1. Review the full provider application lifecycle in source: submission, contract snapshot, approval, rejection, suspension, reactivation, and profile-change review.
+2. Map how provider directory rows and catalog items are created, updated, hidden, or removed.
+3. Verify relevant live row relationships and RLS using read-only queries.
+4. Define the provider admin screens, fields, actions, and permissions before adding new features.
+5. Keep the general provider section strictly limited to merchants, doctors, and technicians.
+6. Leave Transport & Mobility unchanged and test its isolation as a regression requirement.
+
+## Validation boundary
+
+- Source change committed; no Flutter formatter, analyzer, automated tests, emulator/device test, or APK build has run.
+- Supabase inspection was read-only; no schema, RLS, Storage policy, or data mutation was performed.
+- The work branch is not approved as the new baseline.
