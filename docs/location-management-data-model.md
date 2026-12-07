@@ -139,7 +139,7 @@ A standalone SQL draft is now stored at `docs/sql-drafts/20261207_geography_cove
 What the draft contains:
 - Four new non-transport tables for the 27-governorate catalogue, service areas, coverage settings, and append-only coverage audit.
 - Governorate IDs, Arabic names, and ordering copied from `DughryLocationStore.governorates`.
-- Initial service-area rows copied from `majorCities` only. `officialDistricts` and alias normalization are intentionally excluded until a separate deduplication/mapping review.
+- Initial service-area rows copied from `majorCities` only. Because the source list does not classify every label as a city versus center, rows use a neutral `area` type. `officialDistricts` and alias normalization are intentionally excluded until a separate deduplication/mapping review.
 - Initial coverage defaults: Cairo and Giza open; all other governorates closed; Minya's El Adwa area explicitly open.
 - Public read policies, owner-admin-only write policies, and a transaction-scoped RPC that updates one rule and inserts its audit row atomically.
 - Composite foreign-key validation prevents an area override from being paired with the wrong governorate.
