@@ -170,3 +170,17 @@ A grouped left-join against `provider_catalog_items` found the following current
 - Technician rows: 279 active providers, currently no linked catalog items.
 
 This does not prove that doctors or technicians have no service/pricing data anywhere else; their service/specialty details may be stored on the registration application or another domain-specific source. It does establish that `provider_catalog_items` is not currently the source of their price/service cards in this snapshot. Before adding doctor consultation prices or technician visit/daily rates to the admin panel, trace the actual provider-side fields and persistence path. No rows were changed.
+
+
+## Doctor/technician price fields — schema gap
+
+A read-only scan of public-schema column names for price, rate, consultation, daily, visit, fee, and specialty found:
+
+- `provider_catalog_items.price` for catalog entries.
+- `provider_commission_rates.rate` and financial-report commission-rate fields.
+- No dedicated consultation-price field on `registration_requests` or `provider_directory`.
+- No dedicated technician visit/day-rate field on `registration_requests` or `provider_directory`.
+
+Together with the catalog coverage snapshot above, the current public schema does not yet expose a dedicated persisted consultation price for doctors or a visit/daily rate for technicians. Commission-rate fields are DUGHRY's share, not the provider's customer-facing service price; do not confuse them.
+
+This is a real modeling gap to design before building doctor/technician management cards. It must be addressed in a separate, reviewed non-transport schema change only after locating all current UI references and confirming the intended pricing units. No schema or data was changed.
