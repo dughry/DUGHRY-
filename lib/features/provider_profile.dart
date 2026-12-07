@@ -101,15 +101,29 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       }
       if (matches.isEmpty) { if (mounted) setState(() => _loading = false); return; }
       final application = matches.first;
+      Map<String, dynamic>? latestProfileChange;
       final pending = await dughrySupabase.from('provider_profile_change_requests')
           .select('id,status,submitted_at,rejection_reason')
           .eq('provider_request_id', application['id'] as String)
           .eq('status', 'pending').order('submitted_at', ascending: false)
           .limit(1).maybeSingle();
+      if (pending != null) {
+        latestProfileChange = Map<String, dynamic>.from(pending);
+      } else if (widget.role != UserRoleType.transportProvider) {
+        final reviewed = await dughrySupabase.from('provider_profile_change_requests')
+            .select('id,status,submitted_at,rejection_reason')
+            .eq('provider_request_id', application['id'] as String)
+            .inFilter('status', ['approved', 'rejected'])
+            .order('submitted_at', ascending: false)
+            .limit(1).maybeSingle();
+        latestProfileChange = reviewed == null
+            ? null
+            : Map<String, dynamic>.from(reviewed);
+      }
       if (!mounted) return;
       setState(() {
         _application = application;
-        _pendingChange = pending == null ? null : Map<String, dynamic>.from(pending);
+        _pendingChange = latestProfileChange;
         _name.text = application['full_name'] as String? ?? '';
         _phone.text = application['phone'] as String? ?? '';
         _governorate.text = application['governorate_ar'] as String? ?? '';
@@ -233,6 +247,10 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
     if (_error != null) return Card(color: panelColor, child: Padding(padding: const EdgeInsets.all(14), child: Text(_error!, style: TextStyle(color: panelTextColor))));
     if (_application == null) return RoleRegistrationForm(role: widget.role, onSubmitted: widget.onChanged);
     final status = _application!['status'] as String? ?? 'pendingAdmin';
+    final profileChangeStatus = _pendingChange?['status']?.toString();
+    final hasPendingProfileChange = profileChangeStatus == 'pending';
+    final rejectedProfileChange = !isTransport && profileChangeStatus == 'rejected';
+    final approvedProfileChange = !isTransport && profileChangeStatus == 'approved';
     if (status != 'active') {
       return Card(color: panelColor, child: Padding(
         padding: const EdgeInsets.all(16),
@@ -253,11 +271,13 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
           Icon(Icons.manage_accounts_rounded, color: isTransport ? const Color(0xFF17344B) : DughryColors.goldBright),
           const SizedBox(width: 8),
           Expanded(child: Text('بيانات النشاط الأساسية', style: TextStyle(color: panelHeadingColor, fontWeight: FontWeight.w900))),
-          if (_pendingChange != null) const Chip(label: Text('قيد المراجعة')),
+          if (hasPendingProfileChange) const Chip(label: Text('قيد المراجعة')),
+          if (rejectedProfileChange) const Chip(label: Text('تم رفض التعديل')),
+          if (approvedProfileChange) const Chip(label: Text('تم اعتماد التعديل')),
         ]),
         const SizedBox(height: 10),
         SizedBox(width: double.infinity, child: OutlinedButton.icon(
-          onPressed: _pendingChange != null ? null : () => setState(() => _editing = !_editing),
+          onPressed: hasPendingProfileChange ? null : () => setState(() => _editing = !_editing),
           icon: const Icon(Icons.edit_outlined), label: Text(_editing ? 'إلغاء التعديل' : 'تعديل بياناتي'),
         )),
         const SizedBox(height: 8),
@@ -281,13 +301,27 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
         _field('المحافظة', _governorate),
         _field('المركز / المدينة / العنوان التفصيلي', _address, maxLines: 2),
         _field('تفاصيل النشاط والخدمات / نطاق العمل', _secondary, maxLines: 3),
-        if (_pendingChange != null) const Padding(
+        if (hasPendingProfileChange) const Padding(
           padding: EdgeInsets.only(top: 8),
-          child: Text('تم إرسال تعديل سابق. انتظر قرار الإدارة قبل إرسال تعديل جديد.', style: TextStyle(color: DughryColors.goldBright, fontSize: 11)),
+          child: Text('تم إرسال تعديلك للإدارة. انتظر القرار قبل إرسال تعديل جديد.',
+            style: TextStyle(color: DughryColors.goldBright, fontSize: 11)),
+        ),
+        if (rejectedProfileChange &&
+            (_pendingChange?['rejection_reason'] as String?)?.trim().isNotEmpty == true)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text('سبب الرفض: ${_pendingChange!['rejection_reason']}',
+              style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 12,
+                fontWeight: FontWeight.w700)),
+          ),
+        if (approvedProfileChange) const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text('تم اعتماد آخر تعديل من الإدارة.',
+            style: TextStyle(color: DughryColors.goldBright, fontSize: 11)),
         ),
         if (_editing) ...[
           const SizedBox(height: 8),
-          FilledButton(onPressed: _saving || _pendingChange != null ? null : _submitChanges,
+          FilledButton(onPressed: _saving || hasPendingProfileChange ? null : _submitChanges,
             child: Text(_saving ? 'جارٍ إرسال الطلب...' : 'إرسال الطلب')),
         ],
       ])),
