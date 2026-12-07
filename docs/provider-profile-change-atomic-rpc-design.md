@@ -67,7 +67,7 @@ begin
     raise exception 'admin authentication required';
   end if;
 
-  if p_decision not in ('approved', 'rejected') then
+  if p_decision is null or p_decision not in ('approved', 'rejected') then
     raise exception 'unsupported review decision';
   end if;
 
@@ -90,6 +90,7 @@ begin
 
   if not found
      or v_provider.user_id is distinct from v_request.provider_user_id
+     or v_provider.role is null
      or v_provider.role not in ('merchant', 'doctor', 'technician')
      or v_provider.provider_type = 'transportProvider' then
     raise exception 'linked provider is missing or outside the general provider scope';
@@ -127,8 +128,8 @@ begin
 
   select key
     into v_unknown_key
-    from jsonb_object_keys(v_changes) as key
-   where key not in (
+    from jsonb_object_keys(v_changes) as keys(key)
+   where keys.key not in (
      'full_name', 'phone', 'governorate_ar', 'address_or_center',
      'primary_detail', 'secondary_detail',
      'profile_image_path', 'business_image_path'
