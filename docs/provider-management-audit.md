@@ -303,7 +303,7 @@ The provider directory improvement has now been added to the general non-transpo
 - Added explicit directory counts for all managed providers, merchants, doctors, and technicians.
 - Added a manual refresh action that reloads registration records from the authenticated admin backend.
 - Replaced direct status button callbacks with one guarded handler. It rejects local admin preview, requires an authenticated admin session, checks that the record is a non-transport provider, prevents duplicate concurrent changes, and asks for confirmation.
-- After a successful status write, the handler reloads registration records from Supabase before refreshing the UI. The existing provider-directory synchronization trigger remains responsible for public directory visibility.
+- The status write is conditional on the record still having the status shown in the card (compare-and-set), preventing a stale screen from overwriting a newer decision. After a successful status write, the handler reloads registration records from Supabase before refreshing the UI. The existing provider-directory synchronization trigger remains responsible for public directory visibility.
 - No hard-delete action was added. No schema, RLS, trigger, or data changes were made by this UI increment.
 - Transport providers remain excluded by the existing canonical `role.isProvider && role != transportProvider` scope and the handler repeats that exclusion before writing.
 
