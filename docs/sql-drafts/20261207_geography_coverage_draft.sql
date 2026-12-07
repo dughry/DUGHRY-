@@ -19,7 +19,7 @@ create table if not exists public.dughry_service_areas (
   id uuid primary key default gen_random_uuid(),
   governorate_id text not null references public.dughry_governorates(id) on update cascade on delete restrict,
   canonical_name_ar text not null check (length(btrim(canonical_name_ar)) > 0),
-  area_type text not null default 'center' check (area_type in ('city','center','district')),
+  area_type text not null default 'area' check (area_type in ('city','center','district','area')),
   sort_order integer not null check (sort_order > 0),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -136,7 +136,7 @@ with source(governorate_id, names) as (
   from source s cross join lateral unnest(s.names) with ordinality as u(name_ar, ordinality)
 )
 insert into public.dughry_service_areas (governorate_id, canonical_name_ar, area_type, sort_order)
-select governorate_id, name_ar, 'center', sort_order from expanded
+select governorate_id, name_ar, 'area', sort_order from expanded
 on conflict (governorate_id, canonical_name_ar) do nothing;
 
 -- Preserve the current rollout. Cairo/Giza defaults are open; Minya default
