@@ -240,3 +240,25 @@ The provider registration UI currently displays a single generic demo agreement 
 - Transport providers are explicitly rejected by the detail handler and remain outside the general provider list. No transport workflow or code path was intentionally changed.
 - Validation boundary: source committed only. Flutter format/analyze/tests, device testing, and APK build have not yet run. The baseline branch remains unchanged.
 
+## Profile-change queue — source and live audit (2026-12-07)
+
+A focused review of the current profile-change workflow found:
+
+- The admin loader selects only requests with `status = 'pending'`, newest first, then limits the visible set to application IDs already classified as non-transport providers.
+- The live read-only aggregate check returned no pending profile-change requests in any scope at the time of this audit. This is a point-in-time observation, not a guarantee that no requests will arrive later.
+- The review dialog shows the requested values and attached profile/business images, but it does not show the corresponding current values side-by-side. This makes it harder for an administrator to understand exactly what changed.
+- Approval currently performs two separate client-side writes: first update the allowed fields on `registration_requests`, then update the profile-change request's status and review metadata. If the first write succeeds and the second fails, the provider profile may change while the request remains pending. The reverse ordering would create a different partial-failure risk; this should be solved transactionally rather than by merely reordering client writes.
+- Rejection uses a fixed generic reason rather than collecting a specific reason from the administrator.
+- The review handler repeats the non-transport provider scope check, but it should also explicitly require a live authenticated admin session (and reject local preview) at the point of action, not rely solely on the screen's normal navigation path.
+- The request update should be guarded against stale/double review by requiring the request to remain pending. A robust final implementation should combine the provider update and request decision atomically, with a durable actor/time/reason audit trail, after confirming the existing schema and RLS model.
+
+### Safe next implementation boundary
+
+Do not change the database schema, RLS, trigger, or any transport-related code as part of this audit. Before implementing the improved workflow:
+1. Compare current and requested values in the review dialog.
+2. Add an explicit authenticated-admin guard to the review action.
+3. Design an atomic approval/rejection operation and audit record using the existing data model where possible; only propose a migration if the current schema cannot safely support it.
+4. Require a specific rejection reason and prevent stale/double decisions.
+5. Test directory synchronization and verify transport records remain excluded.
+
+No profile-change request, provider profile, provider status, catalog item, schema object, or RLS policy was modified during this audit.
