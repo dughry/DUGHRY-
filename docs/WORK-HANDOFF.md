@@ -53,15 +53,16 @@ Customer administration work is source/documentation only so far, including impr
 - Provider catalog uses the existing `provider_catalog_items` data; do not create duplicate price fields or treat DUGHRY commission as the customer-facing service price.
 - No hard-delete action is exposed for providers; suspension/reactivation is the safer lifecycle control.
 - Doctors/technicians with no catalog rows should show that no price has been specified, not a fabricated/default price.
-- Profile-change review gaps remain documented: current-vs-requested comparison, transactional update of profile plus review status, custom rejection reason, live-admin guard, and stale/double decision prevention. No live pending rows were seen at the time of the recorded snapshot.
+- Profile-change review now shows current-vs-requested values, requires a live admin session, rejects transport records, requires a custom rejection reason, and uses a conditional pending-only update to prevent stale/double rejection. Approval is intentionally disabled until an atomic database RPC can update the provider record and review row in one transaction. Live read-only inspection on 2026-12-07 found one already-approved request and zero pending requests.
 - Provider directory now has search by name/phone, role filters (merchant/doctor/technician), status filters (all/active/suspended/pending), role counts, manual server refresh, confirmation dialogs, authenticated-admin/non-preview guard, and conditional status write matching the previous status before updating. After success it refreshes registration records from the backend.
 - The provider directory uses existing role scoping that excludes transport providers; preserve and repeat the exclusion at write boundaries.
 
 ### Last source commits
-- Latest provider status stale-write guard code commit: `b21988ffad3910ccc337a329ccbe42a78b02adf2`
-- Latest provider audit documentation commit: `d0d720fe9ad227d7d3cfe4d12dcdc2e28f7e443d`
-- Current comparison of active branch against approved baseline: ahead 46, behind 0. Merge base remains the approved baseline commit above.
-- The current branch has four changed paths relative to the approved baseline: the three docs above and `lib/features/dashboard.dart`.
+- Latest provider directory code commit: `b21988ffad3910ccc337a329ccbe42a78b02adf2`
+- Latest provider profile-review code commit: `c84cc77232ec0d2ce411e1d15919e5b37be7d580`
+- Latest provider audit documentation commit: `680259b86b40ccd854697ad9e00a208e84ce04cb`
+- Handoff document was initially added in commit `9e62190c28f1179a50b38127895e77f653a6d68f`; it is updated as work proceeds.
+- Latest branch comparison must be refreshed after this handoff update; merge base must remain the approved baseline commit above.
 
 ## 6. Current validation status — do not overstate
 
@@ -74,13 +75,12 @@ Customer administration work is source/documentation only so far, including impr
 
 ## 7. Next work — continue in this order
 
-1. Continue provider-management review, focusing on profile-change approval/rejection correctness and atomicity. First inspect the current code and existing backend capabilities. Do not change schema/RLS unless necessary and explicitly reviewed; never implement a two-write workflow that can leave partial state.
-2. Inspect whether the app already has a safe transaction/RPC path. If not, document the gap and propose the smallest safe free solution rather than pretending sequential writes are atomic.
-3. Check live-admin authorization at the actual action boundary, stale pending status guards, and custom rejection reasons.
-4. Complete provider lifecycle review and update this checkpoint/audit document after each meaningful milestone.
-5. Then proceed to governorates/cities/centers management.
-6. Then service category administrations one at a time, excluding Transport & Mobility.
-7. General commissions/accounting comes last.
+1. Design and review the exact SQL/grants for the missing atomic profile-change approval RPC. It must be SECURITY INVOKER, enforce admin app_metadata, lock the pending request, validate the linked non-transport provider, apply the allowlist, and update both rows in one transaction. Do not deploy schema changes until the migration and security scope are reviewed.
+2. After the atomic RPC is safely added and verified, reconnect the approval button to it and run tests. Rejection is already a single-row conditional update with a custom reason.
+3. Complete provider lifecycle review and update this checkpoint/audit document after each meaningful milestone.
+4. Then proceed to governorates/cities/centers management.
+5. Then service category administrations one at a time, excluding Transport & Mobility.
+6. General commissions/accounting comes last.
 
 ## 8. Working protocol for every increment
 
