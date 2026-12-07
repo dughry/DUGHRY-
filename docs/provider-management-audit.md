@@ -129,3 +129,12 @@ The exact effective access must still be verified with the intended live admin i
 - Foreign keys to transport accounting and driver-management tables use `ON DELETE RESTRICT`; this is another reason the general provider section must never offer transport-provider deletion.
 
 These findings came from read-only inspection of PostgreSQL triggers, function definitions, and foreign-key constraints. No trigger, function, constraint, or row was changed.
+
+
+## Contract acceptance verification
+
+A read-only aggregate query over the non-transport provider rows (`merchant`, `doctor`, and `technician`) found that the currently stored active rows all have `accepted_contract=true`, a non-empty `contract_version`, and a non-null `accepted_at`. No pending non-transport provider rows were returned by this aggregate at the time of inspection.
+
+However, the live schema exposes only `accepted_contract` and `contract_version` on `registration_requests`; no provider contract table or accepted-contract-copy column was found in the public schema. The current admin review dialog displays the boolean, version, and timestamp, but does not display a stored snapshot of the exact contract text that was accepted.
+
+**Gap to resolve before final provider-admin approval:** preserve or reference the exact accepted contract copy (for example, an immutable versioned contract document) in addition to the boolean/version/timestamp. Do not add a schema change until the storage approach and migration are reviewed. Existing active records were not modified.
