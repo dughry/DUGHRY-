@@ -53,15 +53,16 @@ Customer administration work is source/documentation only so far, including impr
 - Provider catalog uses the existing `provider_catalog_items` data; do not create duplicate price fields or treat DUGHRY commission as the customer-facing service price.
 - No hard-delete action is exposed for providers; suspension/reactivation is the safer lifecycle control.
 - Doctors/technicians with no catalog rows should show that no price has been specified, not a fabricated/default price.
-- Profile-change review now shows current-vs-requested values, requires a live admin session at review and write time, rejects transport records, requires a custom rejection reason, and uses a conditional pending-only update to prevent stale/double rejection. Approval is intentionally disabled until an atomic database RPC can update the provider record and review row in one transaction. Live read-only inspection on 2026-12-07 found one already-approved request and zero pending requests. The proposed RPC is documented in `docs/provider-profile-change-atomic-rpc-design.md`; it is design-only and not deployed.
+- Profile-change review now shows current-vs-requested values, requires a live admin session at review and write time, rejects transport records, requires a custom rejection reason, and uses a conditional pending-only update to prevent stale/double rejection. Providers (non-transport only) can see their latest approval/rejection outcome and rejection reason. Approval is intentionally disabled until an atomic database RPC can update the provider record and review row in one transaction. Live read-only inspection on 2026-12-07 found one already-approved request and zero pending requests. The proposed RPC is documented in `docs/provider-profile-change-atomic-rpc-design.md`; it is design-only and not deployed. The existing submitted request payload includes `email` as view-only metadata; the proposed RPC accepts but never writes that key.
 - Provider directory now has search by name/phone, role filters (merchant/doctor/technician), status filters (all/active/suspended/pending), role counts, manual server refresh, confirmation dialogs, authenticated-admin/non-preview guard, and conditional status write matching the previous status before updating. After success it refreshes registration records from the backend.
 - The provider directory uses existing role scoping that excludes transport providers; preserve and repeat the exclusion at write boundaries.
 
 ### Last source commits
 - Latest provider directory code commit: `b21988ffad3910ccc337a329ccbe42a78b02adf2`
-- Latest provider profile-review code commit: `c84cc77232ec0d2ce411e1d15919e5b37be7d580`
-- Latest provider audit documentation commit: `680259b86b40ccd854697ad9e00a208e84ce04cb`
-- Atomic RPC design document commit: `6225dbcea2aa82f7f2a54c42be1b0e931e97a248`
+- Latest admin profile-review code commit: `c84cc77232ec0d2ce411e1d15919e5b37be7d580`
+- Latest provider-side outcome visibility code commit: `67e505cabb5792bfe5600aba6303106718e1213f`
+- Latest provider audit documentation commit: `aa36e7498d5666d116d23b5580b830ba612894b5`
+- Latest atomic RPC design document commit: `ce9b47be9cbcd7799174c916c6c70349a1da2e09`
 - Handoff document was initially added in commit `9e62190c28f1179a50b38127895e77f653a6d68f`; it is updated as work proceeds.
 - Latest branch comparison must be refreshed after this handoff update; merge base must remain the approved baseline commit above.
 
