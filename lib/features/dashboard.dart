@@ -6306,8 +6306,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       final roleMatch = _providerRoleFilter == 'all' ||
                           (_providerRoleFilter == 'doctor' && isDoctor) ||
                           (_providerRoleFilter == 'technician' && isTechnician) ||
-                          (_providerRoleFilter == 'merchant' && isMerchant) ||
-                          false;
+                          (_providerRoleFilter == 'merchant' && isMerchant);
                       final statusMatch = _providerStatusFilter == 'all' ||
                           (_providerStatusFilter == 'pending' && record.status == RegistrationStatus.pendingAdmin) ||
                           (_providerStatusFilter == 'active' && record.status == RegistrationStatus.active) ||
@@ -6323,7 +6322,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       return Card(color: DughryColors.beigeSurface, child: ListTile(
                         onTap: () => _showProviderDetails(record),
                         title: Text(record.fullName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
-                        subtitle: Text('\u0024{record.role.labelAr} • \u0024{record.phone}\n\u0024{record.governorateAr} • \u0024{record.addressOrCenter}',
+                        subtitle: Text('${record.role.labelAr} • ${record.phone}\n${record.governorateAr} • ${record.addressOrCenter}',
                           style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                         isThreeLine: true,
                         trailing: record.status == RegistrationStatus.active
@@ -6338,7 +6337,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ));
                     }
                     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('نتائج البحث والتصفية: \u0024{filtered.length}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                      Text('نتائج البحث والتصفية: ${filtered.length}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                       if (filtered.isEmpty)
                         const Padding(padding: EdgeInsets.all(14), child: Text('لا توجد نتائج مطابقة.', style: TextStyle(color: DughryColors.inkText)))
                       else ...[
