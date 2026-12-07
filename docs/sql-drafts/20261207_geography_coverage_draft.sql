@@ -25,18 +25,20 @@ create table if not exists public.dughry_service_areas (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint dughry_service_areas_name_per_governorate unique (governorate_id, canonical_name_ar),
+  constraint dughry_service_areas_id_governorate_unique unique (id, governorate_id),
   constraint dughry_service_areas_order_per_governorate unique (governorate_id, sort_order)
 );
 
 create table if not exists public.dughry_coverage_settings (
   id uuid primary key default gen_random_uuid(),
   governorate_id text not null references public.dughry_governorates(id) on update cascade on delete restrict,
-  service_area_id uuid null references public.dughry_service_areas(id) on update cascade on delete restrict,
+  service_area_id uuid null,
   is_open boolean not null,
   reason text null check (reason is null or length(reason) <= 1000),
-  updated_by uuid not null references auth.users(id) on delete restrict,
+  updated_by uuid null references auth.users(id) on delete restrict,
   updated_at timestamptz not null default now(),
-  constraint dughry_coverage_area_governorate_consistency unique (id, governorate_id)
+  constraint dughry_coverage_area_governorate_fk foreign key (service_area_id, governorate_id)
+    references public.dughry_service_areas(id, governorate_id) on update cascade on delete restrict
 );
 
 create unique index if not exists dughry_coverage_one_governorate_default
@@ -142,15 +144,14 @@ on conflict (governorate_id, canonical_name_ar) do nothing;
 insert into public.dughry_coverage_settings (governorate_id, service_area_id, is_open, reason, updated_by)
 select g.id, null, (g.id in ('cairo','giza')), 
        case when g.id in ('cairo','giza') then 'الافتتاح الأولي' else 'قريباً' end,
-       auth.uid()
+       null
 from public.dughry_governorates g
-where auth.uid() is not null
 on conflict do nothing;
 
 insert into public.dughry_coverage_settings (governorate_id, service_area_id, is_open, reason, updated_by)
-select a.governorate_id, a.id, true, 'مركز العدوة متاح حالياً', auth.uid()
+select a.governorate_id, a.id, true, 'مركز العدوة متاح حالياً', null
 from public.dughry_service_areas a
-where a.governorate_id='minya' and a.canonical_name_ar='العدوة' and auth.uid() is not null
+where a.governorate_id='minya' and a.canonical_name_ar='العدوة'
 on conflict do nothing;
 
 alter table public.dughry_governorates enable row level security;
