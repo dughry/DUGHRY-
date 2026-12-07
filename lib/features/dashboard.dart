@@ -3972,6 +3972,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   bool _loadingCustomers = false;
   String? _customersError;
   List<Map<String, dynamic>> _customers = [];
+  final TextEditingController _customerSearchController = TextEditingController();
   List<Map<String, dynamic>> _pendingProfileChanges = [];
   bool _loadingRemoteOrders = false;
   String? _remoteOrdersError;
@@ -4302,7 +4303,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (mounted) setState(() { _loadingCustomers = true; _customersError = null; });
     try {
       final rows = await dughryAdminSupabase.from('customer_profiles')
-          .select('user_id,full_name,phone,governorate_ar,center_ar,created_at,account_status,profile_image_path')
+          .select('user_id,full_name,phone,country_ar,governorate_ar,center_ar,workplace_text,created_at,updated_at,account_status,profile_image_path')
           .order('created_at', ascending: false);
       if (mounted) setState(() {
         _customers = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
@@ -4362,10 +4363,261 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     }
   }
 
+
+  Future<void> _showCustomerDetails(Map<String, dynamic> customer) async {
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) return;
+    final userId = customer['user_id']?.toString();
+    if (userId == null || userId.isEmpty) return;
+
+    List<Map<String, dynamic>> addresses = [];
+    List<Map<String, dynamic>> orders = [];
+    String? addressError;
+    String? ordersError;
+    String? photoUrl;
+    try {
+      final imagePath = customer['profile_image_path'] as String?;
+      if (imagePath != null && imagePath.isNotEmpty) {
+        photoUrl = await dughryAdminSupabase.storage
+            .from('customer-profiles')
+            .createSignedUrl(imagePath, 3600);
+      }
+    } catch (_) {
+      photoUrl = null;
+    }
+    try {
+      final rows = await dughryAdminSupabase
+          .from('customer_addresses')
+          .select('id,label,governorate_ar,center_ar,address_text,latitude,longitude,is_default,created_at')
+          .eq('user_id', userId)
+          .order('is_default', ascending: false)
+          .order('created_at', ascending: false);
+      addresses = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+    } catch (_) {
+      addressError = 'العناوين غير متاحة لهذه الجلسة الإدارية أو تعذر تحميلها.';
+    }
+    try {
+      final rows = await dughryAdminSupabase
+          .from('customer_orders')
+          .select('order_id,created_at,summary_text,total_amount,admin_approval_status,delivery_status,payment_status')
+          .eq('customer_user_id', userId)
+          .order('created_at', ascending: false)
+          .limit(30);
+      orders = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+    } catch (_) {
+      ordersError = 'تعذر تحميل سجل الطلبات لهذا العميل.';
+    }
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: DughryColors.beigeSurface,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            maxHeight: MediaQuery.of(dialogContext).size.height * 0.88,
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                decoration: const BoxDecoration(
+                  color: DughryColors.royalNavyDeep,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 27,
+                      backgroundColor: DughryColors.beigeRaised,
+                      backgroundImage: photoUrl == null ? null : NetworkImage(photoUrl),
+                      child: photoUrl == null
+                          ? const Icon(Icons.person_outline, color: DughryColors.inkText, size: 28)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        customer['full_name']?.toString().trim().isNotEmpty == true
+                            ? customer['full_name'].toString()
+                            : 'ملف العميل',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white, fontSize: 18,
+                          fontWeight: FontWeight.w900, height: 1.3,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'إغلاق',
+                      onPressed: () => Navigator.pop(dialogContext),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _customerDetailSection('البيانات الأساسية', [
+                      _customerDetailLine('رقم الهاتف', customer['phone']),
+                      _customerDetailLine('الدولة', customer['country_ar']),
+                      _customerDetailLine('المحافظة', customer['governorate_ar']),
+                      _customerDetailLine('المركز / المدينة', customer['center_ar']),
+                      _customerDetailLine('مكان العمل', customer['workplace_text']),
+                      _customerDetailLine(
+                        'حالة الحساب',
+                        customer['account_status'] == 'suspended' ? 'موقوف مؤقتًا' : 'نشط',
+                      ),
+                      _customerDetailLine('تاريخ التسجيل', customer['created_at']),
+                      _customerDetailLine('آخر تحديث', customer['updated_at']),
+                    ]),
+                    const SizedBox(height: 12),
+                    _customerDetailSection('العناوين المحفوظة', [
+                      if (addressError != null)
+                        Text(addressError, style: const TextStyle(
+                          color: DughryColors.inkText, fontSize: 13, height: 1.5)),
+                      if (addressError == null && addresses.isEmpty)
+                        const Text('لا توجد عناوين محفوظة لهذا العميل.',
+                          style: TextStyle(color: DughryColors.inkText, fontSize: 13)),
+                      ...addresses.map((address) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Expanded(child: Text(
+                                address['label']?.toString().isNotEmpty == true
+                                    ? address['label'].toString() : 'عنوان محفوظ',
+                                style: const TextStyle(
+                                  color: DughryColors.royalNavyDeep,
+                                  fontWeight: FontWeight.w900, fontSize: 14),
+                              )),
+                              if (address['is_default'] == true)
+                                const Chip(
+                                  label: Text('العنوان الافتراضي'),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                            ]),
+                            Text(
+                              '${address['address_text'] ?? ''}\n${address['governorate_ar'] ?? ''} • ${address['center_ar'] ?? ''}',
+                              style: const TextStyle(
+                                color: DughryColors.inkText, fontSize: 13, height: 1.5),
+                            ),
+                            if (address['latitude'] != null && address['longitude'] != null)
+                              Text(
+                                'الإحداثيات: ${address['latitude']}, ${address['longitude']}',
+                                style: const TextStyle(
+                                  color: DughryColors.inkText, fontSize: 11),
+                              ),
+                          ],
+                        ),
+                      )),
+                    ]),
+                    const SizedBox(height: 12),
+                    _customerDetailSection('سجل الطلبات (عرض فقط)', [
+                      if (ordersError != null)
+                        Text(ordersError, style: const TextStyle(
+                          color: DughryColors.inkText, fontSize: 13, height: 1.5)),
+                      if (ordersError == null && orders.isEmpty)
+                        const Text('لا توجد طلبات مرتبطة بهذا الحساب.',
+                          style: TextStyle(color: DughryColors.inkText, fontSize: 13)),
+                      ...orders.map((order) => Container(
+                        margin: const EdgeInsets.only(bottom: 9),
+                        padding: const EdgeInsets.all(11),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: DughryColors.borderSubtle),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('طلب ${order['order_id'] ?? ''}',
+                              style: const TextStyle(
+                                color: DughryColors.royalNavyDeep,
+                                fontWeight: FontWeight.w900, fontSize: 13)),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${order['summary_text'] ?? 'طلب عميل'}\nالقيمة: ${order['total_amount'] ?? '—'} ج.م\nالحالة: ${order['admin_approval_status'] ?? '—'} • التسليم: ${order['delivery_status'] ?? '—'} • الدفع: ${order['payment_status'] ?? '—'}\nالتاريخ: ${order['created_at'] ?? '—'}',
+                              style: const TextStyle(
+                                color: DughryColors.inkText, fontSize: 12, height: 1.5),
+                            ),
+                          ],
+                        ),
+                      )),
+                    ]),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('إغلاق الملف'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _customerDetailSection(String title, List<Widget> children) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: DughryColors.borderSubtle),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(
+          color: DughryColors.royalNavyDeep,
+          fontSize: 15, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 10),
+        ...children,
+      ],
+    ),
+  );
+
+  Widget _customerDetailLine(String label, dynamic value) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 112,
+          child: Text(label, style: const TextStyle(
+            color: DughryColors.inkText, fontSize: 12, fontWeight: FontWeight.w800)),
+        ),
+        Expanded(child: Text(
+          value == null || value.toString().trim().isEmpty ? 'غير مسجل' : value.toString(),
+          style: const TextStyle(
+            color: DughryColors.inkText, fontSize: 13, height: 1.4),
+        )),
+      ],
+    ),
+  );
+
   @override
   void dispose() {
     DughryNotificationStore.items.removeListener(_handleAdminNotificationsChanged);
     _areaSearchController.dispose();
+    _customerSearchController.dispose();
     super.dispose();
   }
 
@@ -5262,62 +5514,209 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(height: 18),
                   ] ,
                   if (_selectedAdminSection == 'customers') ...[
-                  _adminSectionTitle('العملاء المسجلون'),
+                  _adminSectionTitle('إدارة العملاء'),
                   Card(
                     color: DughryColors.beigeSurface,
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Expanded(child: Text('عدد العملاء: ${_customers.length}',
-                            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
-                          IconButton(onPressed: _loadingCustomers ? null : _loadCustomers,
-                            icon: const Icon(Icons.refresh, color: DughryColors.goldBright)),
-                        ]),
-                        if (_loadingCustomers) const LinearProgressIndicator(),
-                        if (_customersError != null) Text(_customersError!,
-                          style: const TextStyle(color: Colors.orangeAccent)),
-                        if (_customers.isEmpty && !_loadingCustomers)
-                          const Text('لا توجد حسابات عملاء على الخادم حتى الآن.',
-                            style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
-                        ..._customers.map((customer) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: FutureBuilder<String?>(
-                            future: () async {
-                              final imagePath = customer['profile_image_path'] as String?;
-                              if (imagePath == null || imagePath.isEmpty) return null;
-                              try {
-                                return await dughryAdminSupabase.storage
-                                    .from('customer-profiles')
-                                    .createSignedUrl(imagePath, 3600);
-                              } catch (_) {
-                                return null;
-                              }
-                            }(),
-                            builder: (context, snapshot) => CircleAvatar(
-                              backgroundColor: DughryColors.beigeRaised,
-                              backgroundImage: snapshot.data == null
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Expanded(child: Text(
+                              'إجمالي العملاء: ${_customers.length}',
+                              style: const TextStyle(
+                                color: DughryColors.royalNavyDeep,
+                                fontSize: 16, fontWeight: FontWeight.w900),
+                            )),
+                            IconButton(
+                              tooltip: 'تحديث القائمة',
+                              onPressed: _loadingCustomers ? null : _loadCustomers,
+                              icon: const Icon(Icons.refresh, color: DughryColors.goldBright),
+                            ),
+                          ]),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: _customerSearchController,
+                            onChanged: (_) => setState(() {}),
+                            style: const TextStyle(
+                              color: DughryColors.inkText, fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: 'ابحث باسم العميل أو رقم الهاتف',
+                              hintStyle: const TextStyle(
+                                color: DughryColors.inkText, fontSize: 13),
+                              prefixIcon: const Icon(Icons.search, color: DughryColors.goldBright),
+                              suffixIcon: _customerSearchController.text.isEmpty
                                   ? null
-                                  : NetworkImage(snapshot.data!),
-                              child: snapshot.data == null
-                                  ? const Icon(Icons.person_outline, color: DughryColors.inkText)
-                                  : null,
+                                  : IconButton(
+                                      tooltip: 'مسح البحث',
+                                      onPressed: () {
+                                        _customerSearchController.clear();
+                                        setState(() {});
+                                      },
+                                      icon: const Icon(Icons.close)),
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 14),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(color: DughryColors.borderSubtle)),
                             ),
                           ),
-                          title: Text('${customer['full_name'] ?? 'بدون اسم'}',
-                            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            '${customer['phone'] ?? ''} • ${customer['governorate_ar'] ?? ''} - ${customer['center_ar'] ?? ''}\\nالحالة: ${customer['account_status'] == 'suspended' ? 'موقوف مؤقتًا' : 'نشط'}',
-                            style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-                          trailing: IconButton(
-                            tooltip: customer['account_status'] == 'suspended' ? 'إعادة تفعيل الحساب' : 'إيقاف الحساب مؤقتًا',
-                            onPressed: _loadingCustomers ? null : () => _setCustomerStatus(customer),
-                            icon: Icon(
-                              customer['account_status'] == 'suspended' ? Icons.lock_open_rounded : Icons.block_rounded,
-                              color: customer['account_status'] == 'suspended' ? const Color(0xFF8FE0B8) : Colors.orangeAccent),
-                          ),
-                        )),
-                      ]),
+                          const SizedBox(height: 10),
+                          if (_loadingCustomers) const LinearProgressIndicator(),
+                          if (_customersError != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(_customersError!,
+                                style: const TextStyle(
+                                  color: Colors.deepOrange, fontSize: 13, height: 1.4)),
+                            ),
+                          Builder(builder: (context) {
+                            final query = _customerSearchController.text.trim().toLowerCase();
+                            final visibleCustomers = _customers.where((customer) {
+                              final name = customer['full_name']?.toString().toLowerCase() ?? '';
+                              final phone = customer['phone']?.toString().toLowerCase() ?? '';
+                              return query.isEmpty || name.contains(query) || phone.contains(query);
+                            }).toList();
+                            if (visibleCustomers.isEmpty && !_loadingCustomers) {
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 18),
+                                child: Center(child: Text(
+                                  query.isEmpty
+                                      ? 'لا توجد حسابات عملاء مسجلة حتى الآن.'
+                                      : 'لا توجد نتائج مطابقة للبحث.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: DughryColors.inkText, fontSize: 14, height: 1.5),
+                                )),
+                              );
+                            }
+                            return Column(
+                              children: visibleCustomers.map((customer) => Card(
+                                margin: const EdgeInsets.only(top: 9),
+                                color: Colors.white,
+                                elevation: 1,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(13),
+                                  side: BorderSide(color: DughryColors.borderSubtle)),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(13),
+                                  onTap: () => _showCustomerDetails(customer),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(11),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      children: [
+                                        FutureBuilder<String?>(
+                                          future: () async {
+                                            final imagePath = customer['profile_image_path'] as String?;
+                                            if (imagePath == null || imagePath.isEmpty) return null;
+                                            try {
+                                              return await dughryAdminSupabase.storage
+                                                  .from('customer-profiles')
+                                                  .createSignedUrl(imagePath, 3600);
+                                            } catch (_) {
+                                              return null;
+                                            }
+                                          }(),
+                                          builder: (context, snapshot) => CircleAvatar(
+                                            radius: 25,
+                                            backgroundColor: DughryColors.beigeRaised,
+                                            backgroundImage: snapshot.data == null
+                                                ? null : NetworkImage(snapshot.data!),
+                                            child: snapshot.data == null
+                                                ? const Icon(Icons.person_outline,
+                                                    color: DughryColors.inkText, size: 25)
+                                                : null,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 11),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                customer['full_name']?.toString().trim().isNotEmpty == true
+                                                    ? customer['full_name'].toString()
+                                                    : 'بدون اسم',
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: DughryColors.royalNavyDeep,
+                                                  fontSize: 14, fontWeight: FontWeight.w900),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(customer['phone']?.toString() ?? 'لا يوجد هاتف',
+                                                style: const TextStyle(
+                                                  color: DughryColors.inkText, fontSize: 13)),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                '${customer['governorate_ar'] ?? ''} • ${customer['center_ar'] ?? ''}',
+                                                maxLines: 2,
+                                                style: const TextStyle(
+                                                  color: DughryColors.inkText,
+                                                  fontSize: 12, height: 1.35),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 9, vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: customer['account_status'] == 'suspended'
+                                                      ? const Color(0xFFFFE8D8)
+                                                      : const Color(0xFFE2F3E9),
+                                                  borderRadius: BorderRadius.circular(20),
+                                                ),
+                                                child: Text(
+                                                  customer['account_status'] == 'suspended'
+                                                      ? 'موقوف مؤقتًا' : 'نشط',
+                                                  style: TextStyle(
+                                                    color: customer['account_status'] == 'suspended'
+                                                        ? const Color(0xFF9A3D16)
+                                                        : const Color(0xFF17643C),
+                                                    fontSize: 11, fontWeight: FontWeight.w800),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              tooltip: 'فتح ملف العميل',
+                                              visualDensity: VisualDensity.compact,
+                                              onPressed: () => _showCustomerDetails(customer),
+                                              icon: const Icon(Icons.folder_open_outlined,
+                                                color: DughryColors.goldBright),
+                                            ),
+                                            IconButton(
+                                              tooltip: customer['account_status'] == 'suspended'
+                                                  ? 'إعادة تفعيل الحساب' : 'إيقاف الحساب مؤقتًا',
+                                              visualDensity: VisualDensity.compact,
+                                              onPressed: _loadingCustomers
+                                                  ? null : () => _setCustomerStatus(customer),
+                                              icon: Icon(
+                                                customer['account_status'] == 'suspended'
+                                                    ? Icons.lock_open_rounded : Icons.block_rounded,
+                                                color: customer['account_status'] == 'suspended'
+                                                    ? const Color(0xFF238451) : Colors.deepOrange,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              )).toList(),
+                            );
+                          }),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
