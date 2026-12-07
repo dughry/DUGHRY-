@@ -4362,7 +4362,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _setCustomerStatus(Map<String, dynamic> customer) async {
-    if (!DughryPortalStore.isAdminAuthenticated) return;
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) return;
     final userId = customer['user_id']?.toString();
     if (userId == null || userId.isEmpty) return;
     final suspended = customer['account_status'] == 'suspended';
@@ -5655,19 +5656,34 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           if (_customersError != null)
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Text(_customersError!,
-                                style: const TextStyle(
-                                  color: Colors.deepOrange, fontSize: 13, height: 1.4)),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(_customersError!,
+                                    style: const TextStyle(
+                                      color: Colors.deepOrange, fontSize: 13, height: 1.4)),
+                                  TextButton.icon(
+                                    onPressed: _loadingCustomers ? null : _loadCustomers,
+                                    icon: const Icon(Icons.refresh_rounded),
+                                    label: const Text('إعادة تحميل العملاء'),
+                                  ),
+                                ],
+                              ),
                             ),
                           Builder(builder: (context) {
                             final visibleCustomers = _customers;
-                            if (visibleCustomers.isEmpty && !_loadingCustomers) {
+                            if (visibleCustomers.isEmpty &&
+                                !_loadingCustomers &&
+                                _customersError == null) {
+                              final hasCustomerFilter =
+                                  _customerSearchTerm.trim().isNotEmpty ||
+                                  _customerStatusFilter != 'all';
                               return Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 18),
                                 child: Center(child: Text(
-                                  query.isEmpty
-                                      ? 'لا توجد حسابات عملاء مسجلة حتى الآن.'
-  : 'لا توجد نتائج مطابقة للبحث.',
+                                  hasCustomerFilter
+                                      ? 'لا توجد نتائج مطابقة للبحث أو التصفية.'
+                                      : 'لا توجد حسابات عملاء مسجلة حتى الآن.',
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     color: DughryColors.inkText, fontSize: 14, height: 1.5),
