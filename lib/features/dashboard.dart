@@ -6489,8 +6489,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                           : const Text('إعادة تفعيل',
                                               style: TextStyle(
                                                 color: Color(0xFF8FE0B8))))
-                                  : const Icon(Icons.hourglass_top_rounded,
-                                      color: DughryColors.goldBright),
+                                  : record.status == RegistrationStatus.pendingAdmin
+                                      ? const Icon(Icons.hourglass_top_rounded,
+                                          color: DughryColors.goldBright)
+                                      : const Icon(Icons.block_rounded,
+                                          color: Colors.redAccent),
                         ),
                       );
                     }
