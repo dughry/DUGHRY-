@@ -98,7 +98,7 @@ The exact effective access must still be verified with the intended live admin i
 
 1. **Approval must verify contract acceptance.** The application record stores `accepted_contract`, `contract_version`, and `accepted_at`. The review UI displays these values, but the current approval action itself simply updates status. The database insert policy requires contract acceptance at submission, but an admin-side approval guard should be verified before relying on the UI alone.
 2. **Status update scope is broad.** The existing generic status helper updates the application row. Any future management workflow must be limited to merchant/doctor/technician IDs and must not be reused for transport records.
-3. **Delete is not account deletion.** The current delete action deletes the application row, not the Auth identity. This may leave account or directory relationships requiring review. Do not use it as a routine removal mechanism until dependencies and cleanup behavior are mapped.
+3. **Delete is destructive and is not account deletion.** The current delete action deletes the application row, not the Auth identity. Live foreign-key inspection shows that deleting a provider row can cascade-delete its provider directory row, catalog items, provider commission-rate row, provider profile-change requests, and provider reviews. Customer-order provider assignments are set to null. Several transport accounting/driver tables use RESTRICT and can block deletion. Do not use this as a routine removal mechanism; prefer a reviewed suspension/deactivation workflow and keep hard deletion out of scope.
 4. **Provider directory consistency needs a dedicated audit.** Confirm how approval, suspension, reactivation, and profile edits affect the matching `provider_directory` row and public visibility. Do not assume changing only `registration_requests.status` is sufficient.
 5. **Catalog ownership and pricing need a later screen-level review.** The existing catalog has price, unit, description, image, and active status. Do not duplicate this functionality in the admin panel before mapping current controls and policies.
 6. **Role normalization matters.** Legacy rows with null `provider_type` use `role`; newer rows may store the specific type in `provider_type`. All filters and joins must account for both without interpreting `transportProvider` as a merchant.
@@ -118,3 +118,14 @@ The exact effective access must still be verified with the intended live admin i
 - Source change committed; no Flutter formatter, analyzer, automated tests, emulator/device test, or APK build has run.
 - Supabase inspection was read-only; no schema, RLS, Storage policy, or data mutation was performed.
 - The work branch is not approved as the new baseline.
+
+
+## Additional live relationship and trigger findings (read-only)
+
+- The `registration_requests` table has an `AFTER INSERT OR DELETE OR UPDATE OF role, full_name, governorate_ar, address_or_center, primary_detail, status, profile_image_path, business_image_path` trigger named `trg_sync_provider_directory`.
+- Its sync function removes a directory row when the registration is not one of the supported stored roles or is not active; otherwise it inserts/updates the matching `provider_directory` projection. This means suspension/reactivation of a supported provider is intended to update public directory visibility automatically through the existing trigger.
+- The function currently recognizes `role='merchant'` plus `provider_type='transportProvider'` as a transport category when it builds the directory projection. That transport behavior is existing and was not changed.
+- The generic delete action is especially unsuitable as a routine provider-management control: besides the cascades listed above, deleting a registration is not equivalent to deleting/revoking its Auth identity or safely archiving its history.
+- Foreign keys to transport accounting and driver-management tables use `ON DELETE RESTRICT`; this is another reason the general provider section must never offer transport-provider deletion.
+
+These findings came from read-only inspection of PostgreSQL triggers, function definitions, and foreign-key constraints. No trigger, function, constraint, or row was changed.
