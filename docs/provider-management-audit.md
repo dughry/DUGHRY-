@@ -325,3 +325,43 @@ A source review after adding search and filters found that the provider section 
 - Provider records remain scoped by `role.isProvider && role != transportProvider`; no transport files, records, schema, RLS, triggers, or workflows were changed.
 
 Validation remains source-only: no Dart/Flutter SDK is available in this execution environment, so formatting, analyzer, automated tests, device tests, and APK build have not run. The approved baseline remains unchanged.
+
+
+## Profile-change review hardening — source implementation and live read-only check
+
+Read-only inspection of the live project `spgeybmfbxoswauxlboa` on 2026-12-07 confirmed:
+
+- `provider_profile_change_requests` currently has one row with status `approved`; there are no pending rows at the time of this check.
+- The table has `id`, `provider_request_id`, `provider_user_id`, `requested_changes`, `status`, `rejection_reason`, `submitted_at`, `reviewed_at`, and `reviewed_by`.
+- The admin SELECT and UPDATE policies require `auth.jwt()->'app_metadata'->>'role' = 'admin'`; the provider insert policy requires ownership, pending status, an active merchant/doctor/technician application, and accepted contract.
+- The only trigger found on this table is its admin-notification trigger. No existing database function/RPC was found that atomically updates both the provider registration and its profile-change request.
+- The registration table has its existing self-profile guard and provider-directory synchronization trigger. Neither makes the two-table admin review atomic.
+
+The review dialog source was hardened as follows:
+
+- Require a live authenticated admin session and reject local admin preview before opening the review.
+- Refresh provider registration records, re-read the request by ID, and require it to remain pending before presenting the review.
+- Re-read the associated provider row and reject missing records or transport providers (including `provider_type='transportProvider'`) at the action boundary.
+- Show current and requested values side by side for editable fields. Email is shown as view-only; it is not added to the editable allowlist.
+- Require a non-empty, manager-entered rejection reason.
+- Re-check the live admin session immediately before the write.
+- Reject through one conditional update of the profile-change request, matching its ID, provider ID, and current `status='pending'`. An empty RETURNING result is treated as a stale/already-reviewed request and the list is refreshed.
+- Refresh the admin request list after a successful rejection.
+
+### Approval is intentionally gated
+
+**Approval is currently disabled in this dialog.** The existing approval path writes `registration_requests` and `provider_profile_change_requests` separately. A failure between the two writes can leave the profile changed while the request remains pending (or otherwise inconsistent). There is no existing RPC/trigger to make these two writes one transaction. The UI now explicitly explains this and does not perform either write on approval.
+
+The safe next implementation is a narrowly scoped, authenticated-admin, `SECURITY INVOKER` database RPC (or equivalent transaction boundary) that:
+1. verifies the JWT app_metadata admin role;
+2. locks and verifies the profile-change row is still pending;
+3. verifies the associated registration belongs to a supported non-transport provider and matches the expected provider identity;
+4. applies only the approved field allowlist;
+5. changes the request status and review metadata in the same database transaction;
+6. raises on any mismatch so the entire transaction rolls back.
+
+Do not use `SECURITY DEFINER` as an RLS shortcut. Before adding/deploying this function, review the exact SQL and grants, add a migration to the repository, and verify it against the intended project. No schema, RLS, trigger, RPC, or live row was changed in this increment.
+
+### Validation boundary
+
+This increment is source-only. Flutter format/analyze/tests, emulator/device tests, and APK/AAB build have not run. No pending live request was available for an end-to-end review-action test. The one existing approved row was not modified.
