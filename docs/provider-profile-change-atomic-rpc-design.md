@@ -143,8 +143,11 @@ begin
   if exists (
     select 1
       from jsonb_each(v_changes) as item(key, value)
-     where jsonb_typeof(item.value) is distinct from 'string'
-        or nullif(btrim(item.value #>> '{}'), '') is null
+     where (item.key = 'email' and jsonb_typeof(item.value) not in ('string', 'null'))
+        or (item.key <> 'email' and (
+             jsonb_typeof(item.value) is distinct from 'string'
+             or nullif(btrim(item.value #>> '{}'), '') is null
+        ))
   ) then
     raise exception 'profile field values must be non-empty strings';
   end if;
@@ -195,8 +198,9 @@ grant execute on function public.admin_review_provider_profile_change(uuid, text
 1. Confirm the live table column types and constraints match the row types and proposed assignments.
 2. Confirm the admin RLS policies on both tables allow SELECT/UPDATE under `SECURITY INVOKER`; the live read-only inspection found admin policies using `app_metadata.role='admin'`.
 3. Review whether the current accepted request payloads contain any extra keys or explicit nulls before enforcing the strict JSON allowlist. If so, normalize the request submission contract first; do not silently drop fields.
-4. The live existing request payload includes an `email` string along with the editable fields. The app's provider form submits email as account metadata, but it is not part of the editable allowlist and must remain view-only in this RPC. The one existing approved row's values were not displayed or changed.
-5. Review grants and public-schema RPC exposure. Do not grant execution to `anon` or `public`.
+4. Live column types were verified: profile-change `id` and `provider_user_id` are UUID; `provider_request_id` is text; `requested_changes` is JSONB; `reviewed_by` is UUID. Registration `id` is text, `user_id` is UUID, and the editable profile fields are text. The existing request's linked provider identity matches and is an active `merchant` with `provider_type='merchant'`.
+5. The existing request payload includes an `email` key. The provider form submits it as account metadata; it is not editable. The proposed function accepts email as a view-only string or JSON null and never writes it back. The existing approved row's values were not displayed or changed.
+6. Review grants and public-schema RPC exposure. Do not grant execution to `anon` or `public`.
 6. Add the reviewed SQL as a timestamped Supabase migration using the Supabase CLI migration workflow; do not apply this design directly from this document.
 7. Test against a disposable/development database first, including rollback on a forced failure between the two updates, stale/double review, wrong provider identity, transport exclusion, missing reason, and unauthorized caller.
 8. Only after verification, deploy the migration and change the Flutter approval button to call the RPC.
