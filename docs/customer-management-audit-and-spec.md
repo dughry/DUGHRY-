@@ -1,0 +1,144 @@
+# DUGHRY — Customer Management: data audit and screen specification
+
+Status: Phase 1 design/audit; not yet an application implementation
+Work branch: `work/admin-console-foundation`
+Baseline: `baseline/build-697-user-approved` (build 697)
+Parent architecture: `docs/admin-console-foundation.md`
+
+## Scope and protection
+
+This work covers customer administration only.
+- The completed Transport & Mobility administration is excluded.
+- Do not edit transport screens, transport workflows, driver records, transport finance, transport migrations, or shared code in ways that alter transport behavior.
+- Do not change customer signup, login, OTP, Google linking, cart, or checkout as part of this admin-screen design.
+- No paid service, SMS, OTP, subscription, or customer fee is introduced.
+
+## Existing customer data sources found in the current Flutter code
+
+The following are directly referenced by the current source:
+
+### `public.customer_profiles`
+The customer cloud store reads and writes this table by `user_id`.
+Fields explicitly referenced by the app:
+- `user_id`
+- `full_name`
+- `phone`
+- `governorate_ar`
+- `center_ar`
+- `country_ar`
+- `workplace_text`
+- `profile_image_path`
+- `account_status`
+
+The app checks `account_status == 'suspended'` during customer session restoration/sign-in and signs the customer out when suspended. The admin suspension control should therefore use the existing status mechanism only after the actual database constraint/allowed values and RLS policy are verified.
+
+### `public.customer_addresses`
+The customer cloud store explicitly reads:
+- `id`
+- `label`
+- `governorate_ar`
+- `center_ar`
+- `address_text`
+- `latitude`
+- `longitude`
+- `is_default`
+- `created_at`
+- `user_id` (used for ownership filters)
+
+Customer addresses support create/update, default-address selection, and delete from the customer side. Admin UI should initially display addresses read-only; editing/deleting a customer's saved address is not required for the first customer-management release.
+
+### `public.customer_orders`
+The current application has cloud synchronization for customer orders and a dedicated orders screen. Orders should appear in the customer profile as a linked activity/history view, but the exact columns, relationship keys, status lifecycle, and admin read policy must be verified from the complete schema and order workflows before building that view.
+
+### Storage bucket `customer-profiles`
+Customer profile photos are uploaded to the existing `customer-profiles` bucket under a user-specific object path. Admin image display must use the existing storage policy and a safe signed-URL flow; do not make the bucket public as a shortcut.
+
+## Important findings and limitations
+
+1. `DughryCustomerAuthStore` is the source of truth in the app for the signed-in customer's profile and addresses.
+2. `DughryPortalStore.refreshRemoteRequests()` reads `registration_requests`, which is the provider application/review path. It is not a customer directory and must not be repurposed as one.
+3. `DughryPortalStore.deleteRemoteRecord()` deletes a registration request. It is not a safe customer deletion function and must not be used to delete customer accounts.
+4. The app already reacts to a suspended customer profile by signing the customer out. A customer admin action can potentially reuse that status, but only after database constraints, RLS, and the exact permitted status values are inspected.
+5. The checked-in migration files reviewed so far do not establish the complete DDL/RLS contract for `customer_profiles`, `customer_addresses`, or customer-order administration. Therefore no customer-table migration or write action is authorized by this audit.
+6. The current code's customer authentication form still has email/password arguments in its sign-up API. This is outside the present admin-management task and is not changed here.
+
+## Proposed Customer Management screens
+
+### A. Customer directory
+Purpose: find and open a customer record.
+
+Initial layout:
+- Search by customer name or phone.
+- Filters: account status and governorate/center.
+- Customer row/card: profile image, name, phone, governorate, center, account status.
+- Pagination/incremental loading; do not download the entire customer table at once.
+- Explicit loading, empty, and retryable error states.
+
+Data source: `customer_profiles` only. Do not merge provider application records into this directory.
+
+### B. Customer profile
+Read-only sections:
+- Basic information: name, photo, phone.
+- Location: country, governorate, center, workplace text.
+- Saved addresses: label, address, default marker, and map coordinates when present.
+- Account status and profile creation/update metadata only if those columns are confirmed in the schema.
+- Customer order history, after the order schema and safe read access are confirmed.
+
+### C. Customer support/activity
+- Customer orders linked to the order details screen.
+- Complaints/support notes only if a supported server-side source already exists or is separately designed and approved.
+- Do not fabricate complaint, rating, or activity records from local cache.
+
+### D. Account actions
+First release:
+- View account status.
+- Suspend/reactivate only through a server-validated admin operation after confirming the status enum/check constraint and RLS.
+- Require a confirmation step and show the resulting server response.
+- Record actor, timestamp, target customer, previous status, new status, and reason in an append-only audit record if a suitable audit mechanism exists; otherwise design that mechanism before enabling writes.
+
+Not included in first release:
+- Hard deletion of a customer/auth identity.
+- Editing a customer's personal details on their behalf.
+- Deleting customer addresses or order history.
+- Changing order status from the customer directory.
+
+Hard deletion is intentionally deferred because customer orders, payment/finance records, marketplace ownership, and legal/audit history may reference the customer. If account erasure is later required, design a privacy-safe deactivation/anonymization workflow with explicit dependency review; do not issue a blind delete against `auth.users` or `customer_profiles`.
+
+## Authorization requirements
+
+- The UI must require an authenticated owner/admin session.
+- Backend RLS or narrowly scoped database functions must enforce admin read/write permissions; hiding controls in Flutter is not authorization.
+- Never expose service-role credentials in the app.
+- Customer list/profile queries must be paginated and limited to fields needed by the screen.
+- If delegated staff are introduced, enforce assigned governorate/center scope on the backend, not only in filters.
+- Preview/local admin mode must remain read-only and must never perform remote writes.
+
+## Required schema/security verification before implementation
+
+The next engineering pass must inspect the actual database schema and policies for:
+- `customer_profiles`: primary key, constraints, status allowed values, indexes, RLS policies, admin select/update authorization.
+- `customer_addresses`: foreign keys, RLS policies, and whether admin read access exists.
+- `customer_orders` and related order tables: customer foreign keys, status fields, row visibility, and links to department/provider records.
+- `storage.objects` policies for `customer-profiles`.
+- Existing audit/event tables or admin RPCs.
+
+If the connector cannot inspect the live Supabase schema/policies, use checked-in migrations and source as evidence but mark unresolved points as blockers; do not guess or write speculative migrations.
+
+## Acceptance checklist for the customer-management implementation
+
+- [ ] Directory lists actual cloud customer profiles, not provider applications or local cache.
+- [ ] Search and filters operate on server data with pagination.
+- [ ] Profile displays correct photo, phone, country, governorate, center, and workplace.
+- [ ] Addresses are displayed with default marker and optional map coordinates.
+- [ ] Order history is read-only and linked to the correct customer after relationship verification.
+- [ ] Admin-only read access is enforced by the backend.
+- [ ] Suspend/reactivate is enabled only after status constraints and RLS/RPC are verified.
+- [ ] Every write is auditable and errors are shown without claiming success prematurely.
+- [ ] Local preview cannot mutate server data.
+- [ ] Customer cart/order behavior remains unchanged.
+- [ ] Transport & Mobility screens, database objects, workflows, and accounting remain unchanged.
+- [ ] Flutter format/analyze/tests and a regression pass complete before APK delivery.
+
+## Next step
+
+Perform a schema and RLS audit for the customer tables and storage policies. Then implement the directory/profile read-only screens using the verified contract. Do not add migrations or destructive actions until the audit is complete.
