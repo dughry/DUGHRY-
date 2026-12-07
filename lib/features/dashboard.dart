@@ -5409,7 +5409,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (confirmed != true || !mounted) return;
     setState(() => _providerStatusUpdatingIds.add(record.id));
     try {
-      await DughryPortalStore.updateRemoteStatus(record.id, nextStatus);
+      final changed = await dughryAdminSupabase
+          .from('registration_requests')
+          .update({'status': nextStatus.name})
+          .eq('id', record.id)
+          .eq('status', record.status.name)
+          .select('id');
+      if ((changed as List).isEmpty) {
+        throw StateError('حالة الحساب تغيرت بالفعل. حدّث الدليل وحاول مرة أخرى.');
+      }
       await DughryPortalStore.refreshRemoteRequests();
       if (!mounted) return;
       setState(() {});
