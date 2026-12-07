@@ -4399,8 +4399,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       if (!mounted) return;
       setState(() {
         final index = _customers.indexWhere((item) => item['user_id']?.toString() == userId);
-        if (index >= 0) _customers[index] = {..._customers[index], 'account_status': nextStatus};
+        if (index >= 0) {
+          _customers[index] = {..._customers[index], 'account_status': nextStatus};
+        }
       });
+      // Reload from the server so an active/suspended filter is immediately respected.
+      await _loadCustomers();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(suspended ? 'تمت إعادة تفعيل حساب العميل.' : 'تم إيقاف حساب العميل مؤقتًا.'),
       ));
@@ -5794,7 +5799,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                               tooltip: customer['account_status'] == 'suspended'
                                                   ? 'إعادة تفعيل الحساب' : 'إيقاف الحساب مؤقتًا',
                                               visualDensity: VisualDensity.compact,
-                                              onPressed: _loadingCustomers
+                                              onPressed: (_loadingCustomers || _loadingMoreCustomers)
                                                   ? null : () => _setCustomerStatus(customer),
                                               icon: Icon(
                                                 customer['account_status'] == 'suspended'
