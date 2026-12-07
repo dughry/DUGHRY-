@@ -374,3 +374,15 @@ The non-transport provider profile panel now reads the newest pending change fir
 The transport-provider panel retains its prior pending-only lookup and behavior; it does not query or display the new reviewed outcomes. No transport workflow was changed.
 
 A read-only inspection of the one existing approved request's JSON keys found string values for: `full_name`, `phone`, `email`, `governorate_ar`, `address_or_center`, `primary_detail`, `secondary_detail`, `profile_image_path`, and `business_image_path`. The current provider form submits `email` as account metadata, but it is not an editable field. The atomic RPC design now explicitly tolerates `email` as view-only metadata and excludes it from the SQL UPDATE allowlist.
+
+
+### Atomic review RPC — RLS and image-path security review
+
+A further read-only check of the live project confirmed:
+- Both review tables have RLS enabled.
+- Authenticated admins have SELECT and UPDATE policies on `provider_profile_change_requests`; the UPDATE policy checks JWT `app_metadata.role='admin'` in both USING and WITH CHECK.
+- Authenticated admins have SELECT and UPDATE policies on `registration_requests`; its admin UPDATE policy checks the same JWT role. The separate owner-admin guard is permissive and combines with the admin policy under PostgreSQL's default permissive-policy OR semantics; the RPC itself must still enforce the admin claim.
+- The provider image bucket `provider-profiles` is public. Both image paths on the one existing request were confirmed to be inside that provider's UID folder and the referenced objects exist. No image content or user-specific path was exposed in this audit.
+- The proposed RPC design was tightened to require image paths to stay under the linked provider's UID folder and reference existing objects in `storage.objects`.
+
+This remains design-only. No function, migration, grant, RLS policy, storage object, or live record was changed.
