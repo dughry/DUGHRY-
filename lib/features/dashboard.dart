@@ -4317,6 +4317,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           _loadingMoreCustomers = true;
         } else {
           _loadingCustomers = true;
+          _loadingMoreCustomers = false;
           _customersError = null;
         }
       });
