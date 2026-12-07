@@ -71,3 +71,14 @@ No tables, columns, RPCs, policies, triggers, migrations, or live rows were crea
 4. Test closed-area browsing, cart checkout rejection, partial Minya coverage, offline behavior, and multi-device propagation.
 5. Confirm no changes to transport tables, policies, functions, driver locations, or transport booking/accounting flows.
 6. Do not claim this area is complete until backend persistence and cross-device behavior are tested.
+
+
+## Follow-up: SQL draft and deployment boundary (2026-12-07)
+
+- Prepared a review-only SQL draft at `docs/sql-drafts/20261207_geography_coverage_draft.sql`.
+- A read-only live schema collision check found no existing objects with the four proposed table names or the proposed coverage RPC names.
+- The current owner-admin guard policy semantics were rechecked in `pg_policies`; the existing guard is RESTRICTIVE. The draft uses a separate explicit admin-role AND owner-admin condition for its own write policies rather than copying policy composition by name.
+- The draft seeds only the exact 27 governorates and current `majorCities` list from Flutter. It does not seed `officialDistricts` or aliases yet.
+- The draft includes no transport object references and does not change any live schema or data.
+- Only the live Supabase project is connected. No free disposable development database is available/confirmed, and no paid development branch was created.
+- SQL syntax/runtime verification and all Flutter integration work remain pending. The draft has not been executed.
