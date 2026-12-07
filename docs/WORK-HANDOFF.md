@@ -69,6 +69,12 @@ Customer administration work is source/documentation only so far, including impr
 - Handoff document was initially added in commit `9e62190c28f1179a50b38127895e77f653a6d68f`; it is updated as work proceeds.
 - Latest branch comparison must be refreshed after this handoff update; merge base must remain the approved baseline commit above.
 
+### Latest provider catalog security finding (2026-12-07)
+
+- Read-only inspection found RLS enabled on `provider_catalog_items`, but a permissive `FOR ALL TO authenticated` policy named `dughry_owner_admin_guard` evaluates true for every authenticated non-admin (`role <> 'admin' OR is_dughry_owner_admin()`). Since permissive policies combine with OR, this can bypass the separate provider ownership write policies. Treat this as a high-priority cross-provider catalog write risk.
+- No policy or data was changed. Do not apply a broad fix: the same catalog table contains transport rows and the user forbids touching Transport & Mobility. First map all affected tables/policies and propose a transport-safe correction.
+- Live catalog snapshot: 2,241 active rows, only 3 with images; most non-transport rows use provider IDs not joined to live registration rows and appear to be seeded/demo entries. Do not count them as real provider-supplied catalog adoption. Details in `docs/provider-management-audit.md`.
+
 ## 6. Current validation status — do not overstate
 
 - No Flutter format/analyze/test command has been run for this work increment.
