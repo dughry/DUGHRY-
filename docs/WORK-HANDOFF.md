@@ -132,10 +132,10 @@ Customer administration work is source/documentation only so far, including impr
 - Transport & Mobility remains untouched; the SQL draft contains no transport object references.
 
 ### Current latest source/document commits
-- Geography SQL draft: `ffa408faaaed2aa570898172b8e97e4c28c77e71`
-- Data-model draft documentation: `94ee1c22e28b5de22cd84a5afed72ff4fb6af18e`
-- Location audit follow-up: `87ba7fd8341e3277362728a177ee7983e03501b9`
-- This handoff update is the next commit after the three above.
+- Geography SQL draft latest refinement: `cb57644535e03f06c8e2a93ff76f0f8d39a68db8` (neutral `area` type where the Flutter source does not classify city vs center).
+- Data-model documentation latest: `a9a3e4efafb70565d55c2c44e5f48b479cc57361`.
+- Location audit follow-up: `87ba7fd8341e3277362728a177ee7983e03501b9`.
+- Handoff document is updated separately after these notes.
 
 ### Next safe steps
 1. Perform another static pass over the SQL draft and verify its exact constraints, RLS policies, grants, RPC signature, and seed counts. Do not execute it on the live project.
