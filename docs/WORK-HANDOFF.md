@@ -80,6 +80,13 @@ Customer administration work is source/documentation only so far, including impr
 - Full correction and policy inventory are in `docs/provider-management-audit.md`.
 
 
+### Location coverage data model proposal — design only (2026-12-07)
+
+- Added docs/location-management-data-model.md describing a server-owned geography catalogue, area list, coverage settings, append-only audit log, restrictive admin authorization, RPC-based atomic writes, server-side checkout validation, rollout sequence, and transport isolation.
+- This is documentation only. No migration, schema, RLS, RPC, trigger, seed, Flutter code, or live data was changed.
+- The proposal preserves all 27 governorates, no forced GPS, Cairo/Giza open, Minya partial (El Adwa), and other areas coming soon, subject to final seed review.
+- The prior provider catalog RLS warning was corrected after checking the actual permissive flag; see the corrected section in docs/provider-management-audit.md.
+
 ## 6. Current validation status — do not overstate
 
 - No Flutter format/analyze/test command has been run for this work increment.
