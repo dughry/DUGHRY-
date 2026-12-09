@@ -4027,9 +4027,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             .eq('status', 'pending')
             .order('submitted_at', ascending: false);
         final generalProviderIds = DughryPortalStore.records
-            .where((record) =>
-                record.role.isProvider &&
-                record.role != UserRoleType.transportProvider)
+            .where((record) => record.role.isProvider)
             .map((record) => record.id)
             .toSet();
         _pendingProfileChanges = (changes as List)
@@ -4785,8 +4783,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (!DughryPortalStore.isAdminAuthenticated ||
         DughryPortalStore.isAdminPreviewSession ||
         dughryAdminSupabase.auth.currentUser == null ||
-        !record.role.isProvider ||
-        record.role == UserRoleType.transportProvider) {
+        !record.role.isProvider) {
       return;
     }
 
@@ -4939,8 +4936,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         (value) => value.name == roleName,
         orElse: () => UserRoleType.customer,
       );
-      if (!role.isProvider || role == UserRoleType.transportProvider ||
-          initialRow['provider_type']?.toString() == 'transportProvider') {
+      if (!role.isProvider) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('هذا الطلب خارج إدارة مقدمي الخدمات العامة.')),
         );
@@ -5098,8 +5094,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         orElse: () => UserRoleType.customer,
       );
       if (!currentRole.isProvider ||
-          currentRole == UserRoleType.transportProvider ||
-          currentRow['provider_type']?.toString() == 'transportProvider' ||
           currentRow['role'] != initialRow['role'] ||
           currentRow['provider_type'] != initialRow['provider_type']) {
         throw StateError('تغير نوع الحساب أو أصبح خارج نطاق هذه الإدارة.');
@@ -5309,8 +5303,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .where((record) => record.id == providerRequestId)
           .toList();
       if (providerRows.isEmpty ||
-          !providerRows.first.role.isProvider ||
-          providerRows.first.role == UserRoleType.transportProvider) {
+          !providerRows.first.role.isProvider) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('طلب التعديل ده خارج إدارة مقدمي الخدمات العامة.')),
         );
@@ -5322,8 +5315,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .eq('id', providerRequestId)
           .maybeSingle();
       if (providerRow == null ||
-          providerRow['provider_type']?.toString() == 'transportProvider' ||
-          providerRows.first.role == UserRoleType.transportProvider) {
+          !providerRows.first.role.isProvider) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تعذر التحقق من مقدم الخدمة أو أنه خارج نطاق هذه الإدارة.')),
         );
@@ -5499,8 +5491,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final pending = DughryPortalStore.records
         .where((record) =>
             record.status == RegistrationStatus.pendingAdmin &&
-            record.role.isProvider &&
-            record.role != UserRoleType.transportProvider)
+            record.role.isProvider)
         .toList();
     if (pending.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -5615,7 +5606,6 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (!DughryPortalStore.isAdminAuthenticated ||
         DughryPortalStore.isAdminPreviewSession ||
         !record.role.isProvider ||
-        record.role == UserRoleType.transportProvider ||
         _providerStatusUpdatingIds.contains(record.id)) {
       return;
     }
@@ -5672,12 +5662,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   Widget build(BuildContext context) {
     final records = DughryPortalStore.records;
     final pending = records.where((r) => r.status == RegistrationStatus.pendingAdmin).toList();
-    // This management area is deliberately limited to merchant, doctor, and
-    // technician accounts. Transport providers belong to the separate,
-    // completed Transport & Mobility administration and must not appear here.
-    final managedProviders = records.where((record) =>
-        record.role.isProvider &&
-        record.role != UserRoleType.transportProvider).toList();
+    // All service-provider roles, including transport drivers, are reviewed
+    // and managed here. Transport & Mobility retains its separate trip and
+    // financial workflows; this directory handles provider onboarding/status.
+    final managedProviders = records
+        .where((record) => record.role.isProvider)
+        .toList();
     final pendingProviders = managedProviders
         .where((record) => record.status == RegistrationStatus.pendingAdmin)
         .toList();
@@ -5686,8 +5676,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         .where((record) => record.role == UserRoleType.technician).length;
     final doctors = managedProviders
         .where((record) => record.role == UserRoleType.doctor).length;
+    final drivers = managedProviders
+        .where((record) => record.role == UserRoleType.transportProvider).length;
     final merchants = managedProviders.where((record) =>
-        record.role != UserRoleType.doctor && record.role != UserRoleType.technician).length;
+        record.role != UserRoleType.doctor &&
+        record.role != UserRoleType.technician &&
+        record.role != UserRoleType.transportProvider).length;
     final pendingListings = DughryMarketplaceStore.listings
         .where((item) => item.status == MarketListingStatus.pending).toList();
     final managedListings = DughryMarketplaceStore.listings
@@ -6536,7 +6530,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   Row(children: [
                     Expanded(child: Text(
                       'الإجمالي: $providersCount • التجار: $merchants • '
-                      'الأطباء: $doctors • الفنيون: $technicians',
+                      'الأطباء: $doctors • الفنيون: $technicians • السائقون: $drivers',
                       style: const TextStyle(color: DughryColors.inkText,
                         fontSize: 11, fontWeight: FontWeight.w800))),
                     IconButton(
@@ -6611,6 +6605,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           child: Text('الأطباء')),
                         DropdownMenuItem(value: 'technician',
                           child: Text('الفنيون')),
+                        DropdownMenuItem(value: 'transportProvider',
+                          child: Text('السائقون')),
                       ],
                       onChanged: (value) {
                         if (value != null) {
@@ -6667,11 +6663,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       final isDoctor = record.role == UserRoleType.doctor;
                       final isTechnician =
                           record.role == UserRoleType.technician;
-                      final isMerchant = !isDoctor && !isTechnician;
+                      final isDriver =
+                          record.role == UserRoleType.transportProvider;
+                      final isMerchant =
+                          !isDoctor && !isTechnician && !isDriver;
                       final roleMatch = _providerRoleFilter == 'all' ||
                           (_providerRoleFilter == 'doctor' && isDoctor) ||
                           (_providerRoleFilter == 'technician' &&
                               isTechnician) ||
+                          (_providerRoleFilter == 'transportProvider' &&
+                              isDriver) ||
                           (_providerRoleFilter == 'merchant' && isMerchant);
                       final statusMatch = _providerStatusFilter == 'all' ||
                           (_providerStatusFilter == 'pending' &&
@@ -6726,7 +6727,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                                           ? Icons.medical_services_rounded
                                           : record.role == UserRoleType.technician
                                               ? Icons.handyman_rounded
-                                              : Icons.storefront_rounded,
+                                              : record.role == UserRoleType.transportProvider
+                                                  ? Icons.local_taxi_rounded
+                                                  : Icons.storefront_rounded,
                                       color: DughryColors.goldBright,
                                       size: 19,
                                     ),
