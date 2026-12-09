@@ -6858,7 +6858,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             child: OutlinedButton.icon(
                               onPressed: () => setState(() {
                                 _providerVisibleLimit =
-                                    (_providerVisibleLimit + 20).clamp(20, filtered.length);
+                                    (_providerVisibleLimit + 20).clamp(20, filtered.length).toInt();
                               }),
                               icon: const Icon(Icons.expand_more_rounded),
                               label: Text('عرض المزيد (${filtered.length - visibleFiltered.length} متبقٍ)'),
