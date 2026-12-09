@@ -5822,24 +5822,40 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(height: 18),
                   const SizedBox(height: 14),
                   _adminSectionTitle('اختر القسم الذي تريد إدارته'),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 9,
-                    crossAxisSpacing: 9,
-                    childAspectRatio: 2.7,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _adminNavigationTile(Icons.storefront_rounded, 'التجار ومقدمو الخدمة', 'providers'),
-                      _adminNavigationTile(Icons.map_rounded, 'المحافظات', 'governorates'),
-                      _adminNavigationTile(Icons.location_city_rounded, 'المدن والمراكز', 'centers'),
-                      _adminNavigationTile(Icons.people_alt_rounded, 'العملاء', 'customers'),
-                      _adminNavigationTile(Icons.shopping_bag_rounded, 'الطلبات والمشتريات', 'orders'),
-                      _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
-                      _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
-                      _adminNavigationTile(Icons.percent_rounded, 'نسب دوجري', 'commission'),
-                      _adminNavigationTile(Icons.notifications_active_rounded, 'المتابعة والتنبيهات', 'monitoring'),
-                      _adminNavigationTile(Icons.local_taxi_rounded, 'إدارة النقل والمواصلات', 'transport'),
+                      _adminNavigationTile(Icons.people_alt_rounded, 'إدارة العميل', 'customers'),
+                      const SizedBox(height: 9),
+                      Row(
+                        children: [
+                          Expanded(child: _adminNavigationTile(
+                            Icons.map_rounded, 'إدارة المحافظات', 'governorates')),
+                          const SizedBox(width: 9),
+                          Expanded(child: _adminNavigationTile(
+                            Icons.location_city_rounded, 'إدارة المدن والمراكز', 'centers')),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      _adminNavigationTile(
+                        Icons.storefront_rounded, 'إدارة مؤدي الخدمة', 'providers'),
+                      const SizedBox(height: 9),
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 9,
+                        crossAxisSpacing: 9,
+                        childAspectRatio: 2.7,
+                        children: [
+                          _adminNavigationTile(Icons.shopping_bag_rounded, 'الطلبات والمشتريات', 'orders'),
+                          _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
+                          _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
+                          _adminNavigationTile(Icons.percent_rounded, 'نسب دوجري', 'commission'),
+                          _adminNavigationTile(Icons.notifications_active_rounded, 'المتابعة والتنبيهات', 'monitoring'),
+                          _adminNavigationTile(Icons.local_taxi_rounded, 'إدارة النقل والمواصلات', 'transport'),
+                        ],
+                      ),
                     ],
                   ),
                   if (_selectedAdminSection != 'home')
