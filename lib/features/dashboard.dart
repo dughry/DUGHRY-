@@ -3989,6 +3989,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   final TextEditingController _providerSearchController = TextEditingController();
   String _providerRoleFilter = 'all';
   String _providerStatusFilter = 'all';
+  int _providerVisibleLimit = 20;
   final Set<String> _providerStatusUpdatingIds = {};
 
   @override
@@ -6552,7 +6553,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _providerSearchController,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => setState(() => _providerVisibleLimit = 20),
                     style: const TextStyle(color: DughryColors.inkText,
                       fontSize: 13),
                     decoration: InputDecoration(
@@ -6597,7 +6598,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ],
                       onChanged: (value) {
                         if (value != null) {
-                          setState(() => _providerRoleFilter = value);
+                          setState(() {
+                            _providerRoleFilter = value;
+                            _providerVisibleLimit = 20;
+                          });
                         }
                       },
                     )),
@@ -6625,7 +6629,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       ],
                       onChanged: (value) {
                         if (value != null) {
-                          setState(() => _providerStatusFilter = value);
+                          setState(() {
+                            _providerStatusFilter = value;
+                            _providerVisibleLimit = 20;
+                          });
                         }
                       },
                     )),
@@ -6665,13 +6672,17 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           normalize(record.phone).contains(term);
                       return roleMatch && statusMatch && textMatch;
                     }).toList();
-                    final active = filtered.where((r) =>
+                    // Render a bounded page instead of building every provider card
+                    // at once inside the parent ListView. Large directories can otherwise
+                    // create a very heavy widget tree during scrolling on low-memory phones.
+                    final visibleFiltered = filtered.take(_providerVisibleLimit).toList();
+                    final active = visibleFiltered.where((r) =>
                         r.status == RegistrationStatus.active).toList();
-                    final suspended = filtered.where((r) =>
+                    final suspended = visibleFiltered.where((r) =>
                         r.status == RegistrationStatus.suspended).toList();
-                    final pending = filtered.where((r) =>
+                    final pending = visibleFiltered.where((r) =>
                         r.status == RegistrationStatus.pendingAdmin).toList();
-                    final rejected = filtered.where((r) =>
+                    final rejected = visibleFiltered.where((r) =>
                         r.status == RegistrationStatus.rejected).toList();
 
                     Widget providerCard(RegistrationRequestRecord record) {
@@ -6840,6 +6851,19 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                             _adminSectionTitle('الطلبات المرفوضة'),
                             providerGrid(rejected),
                           ],
+                        ],
+                        if (visibleFiltered.length < filtered.length) ...[
+                          const SizedBox(height: 12),
+                          Center(
+                            child: OutlinedButton.icon(
+                              onPressed: () => setState(() {
+                                _providerVisibleLimit =
+                                    (_providerVisibleLimit + 20).clamp(20, filtered.length);
+                              }),
+                              icon: const Icon(Icons.expand_more_rounded),
+                              label: Text('عرض المزيد (${filtered.length - visibleFiltered.length} متبقٍ)'),
+                            ),
+                          ),
                         ],
                       ],
                     );
