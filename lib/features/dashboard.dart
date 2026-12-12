@@ -6527,6 +6527,11 @@ TextButton(
                   const SizedBox(height: 18),
                   ] ,
                   if (_selectedAdminSection == 'providers') ...[
+                  if (_providerRoleFilter == 'restaurantOwner') ...[
+                    _adminSectionTitle('نسب ومحاسبة المطاعم'),
+                    const _DughryRestaurantCommissionPanel(),
+                    const SizedBox(height: 12),
+                  ],
                   _adminSectionTitle('طلبات تعديل بيانات مقدمي الخدمات'),
                   if (_pendingProfileChanges.isEmpty)
                     const Padding(
