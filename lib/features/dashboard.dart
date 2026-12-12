@@ -4312,7 +4312,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         final merchantPaid = row['merchant_paid_at'] != null;
         final customerPaid = row['customer_paid_at'] != null;
         final receivedOrder = row['customer_received_at'] != null;
-        final needsMerchant = row['admin_approval_status'] == 'approved' &&
+        final needsMerchant = (_restaurantOrderIds.contains(id) ||
+            row['admin_approval_status'] == 'approved') &&
             !merchantPaid && (customerPaid || receivedOrder);
         return Card(
           color: DughryColors.beigeSurface,
