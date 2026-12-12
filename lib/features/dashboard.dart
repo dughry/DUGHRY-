@@ -5648,6 +5648,31 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   bool _isRestaurantOrder(DughryOrderRecord order) =>
       _restaurantOrderIds.contains(order.orderId);
 
+  Future<List<Map<String, dynamic>>> _loadRestaurantOrderEvents(String orderId) async {
+    final rows = await dughryAdminSupabase
+        .from('customer_order_events')
+        .select('event_type,actor_role,note,created_at')
+        .eq('order_id', orderId)
+        .order('created_at', ascending: true);
+    return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  String _restaurantEventLabel(String event) {
+    const labels = {
+      'order_created': 'تم إنشاء الطلب',
+      'provider_confirmation_changed': 'تحديث قبول مؤدي الخدمة',
+      'preparation_status_changed': 'تحديث حالة التجهيز',
+      'delivery_status_changed': 'تحديث حالة التوصيل',
+      'customer_order_received': 'تأكيد استلام العميل',
+      'customer_payment_update_authorized': 'تأكيد دفع العميل',
+      'payment_status_changed': 'تحديث حالة الدفع',
+      'commission_updated': 'تحديث العمولة',
+      'provider_assigned': 'تعيين المطعم للطلب',
+      'admin_approval_changed': 'تحديث مراجعة الإدارة',
+    };
+    return labels[event] ?? event;
+  }
+
   Future<void> _saveOrderChanges(
     String orderId,
     Map<String, dynamic> changes,
@@ -5758,6 +5783,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             item.status == MarketListingStatus.sold)
         .toList();
     final orders = DughryAppStateStore.orders;
+    final restaurantOrders = orders.where((order) => _restaurantOrderIds.contains(order.orderId)).toList();
+    final visibleOrders = _selectedAdminSection == 'restaurants' ? restaurantOrders : orders;
     final confirmedCommission = orders
         .where((order) => order.deliveryStatus == 'delivered' && order.paymentStatus == 'confirmed')
         .fold<double>(0, (sum, order) => sum + order.commissionAmount);
@@ -6375,16 +6402,24 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'restaurants') ...[
+                    const _DughryRestaurantCommissionPanel(),
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(child: Text('طلبات المطاعم: ${restaurantOrders.length}', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
+                      TextButton.icon(onPressed: _loadingRemoteOrders ? null : _refreshAdminOrders, icon: const Icon(Icons.refresh_rounded), label: const Text('تحديث')),
+                    ]),
+                  ],
                   if (_selectedAdminSection == 'monitoring') _buildMonitoringPanel(),
                   if (_selectedAdminSection == 'transport') const TransportAdminManagementPanel(),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
                   if (_selectedAdminSection == 'commission')
                     const _DughryAdminCommissionPanel(),
-                  if (_selectedAdminSection == 'orders') ...[
-                  Row(children: [
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants') ...[
+                  if (_selectedAdminSection == 'orders') Row(children: [
                     const Expanded(child: Text('قائمة الطلبات المحفوظة على الخادم', style: TextStyle(color: DughryColors.inkText, fontSize: 11))),
                     TextButton.icon(
                       onPressed: _loadingRemoteOrders ? null : _refreshAdminOrders,
@@ -6397,13 +6432,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(_remoteOrdersError!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
                   ),
-                  if (orders.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(10),
-                      child: Text('لا توجد طلبات مسجلة على خادم دوجري حتى الآن.',
+                  if (visibleOrders.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Text(_selectedAdminSection == 'restaurants' ? 'لا توجد طلبات مطاعم مسجلة حتى الآن.' : 'لا توجد طلبات مسجلة على خادم دوجري حتى الآن.',
                         style: TextStyle(color: DughryColors.inkText)),
                     ),
-                  ...orders.map((order) => Card(
+                  ...visibleOrders.map((order) => Card(
                     color: DughryColors.beigeSurface,
                     child: Padding(
                       padding: const EdgeInsets.all(12),
@@ -6436,13 +6471,13 @@ TextButton(
                             child: const Text('رفض'))
                            ],
                           TextButton(
-                            onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
+                            onPressed: !_isRestaurantOrder(order) && order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'preparation_status': 'preparing',
                               'status_text': 'قيد التجهيز',
                             }),
                             child: const Text('قيد التجهيز')),
                           TextButton(
-                            onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
+                            onPressed: !_isRestaurantOrder(order) && order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'preparation_status': 'ready',
                               'status_text': 'تم التجهيز',
                             }),
@@ -6468,6 +6503,27 @@ TextButton(
                         ]),
                         Text('نسبة دوجري: ${order.commissionRate.toStringAsFixed(2)}% • المستحق: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
                           style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
+                        if (_selectedAdminSection == 'restaurants')
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: const Text('سجل حركة الطلب', style: TextStyle(color: DughryColors.inkText, fontSize: 12, fontWeight: FontWeight.w800)),
+                            children: [
+                              FutureBuilder<List<Map<String, dynamic>>>(
+                                future: _loadRestaurantOrderEvents(order.orderId),
+                                builder: (context, snapshot) {
+                                  if (snapshot.connectionState == ConnectionState.waiting) return const Padding(padding: EdgeInsets.all(10), child: LinearProgressIndicator());
+                                  if (snapshot.hasError) return Padding(padding: const EdgeInsets.all(8), child: Text('تعذر تحميل سجل الحركة: ${snapshot.error}', style: const TextStyle(color: DughryColors.inkText, fontSize: 10)));
+                                  final events = snapshot.data ?? const [];
+                                  if (events.isEmpty) return const Padding(padding: EdgeInsets.all(8), child: Text('لا توجد حركات مسجلة لهذا الطلب.', style: TextStyle(color: DughryColors.inkText, fontSize: 10)));
+                                  return Column(children: events.map((event) {
+                                    final at = DateTime.tryParse(event['created_at']?.toString() ?? '')?.toLocal();
+                                    final label = (event['note']?.toString().trim().isNotEmpty ?? false) ? event['note'].toString() : _restaurantEventLabel(event['event_type']?.toString() ?? '');
+                                    return ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(label, style: const TextStyle(color: DughryColors.inkText, fontSize: 11)), subtitle: Text('${event['actor_role'] ?? '—'} • ${at?.toString().substring(0, 16) ?? '—'}', style: const TextStyle(color: DughryColors.inkText, fontSize: 9)));
+                                  }).toList());
+                                },
+                              ),
+                            ],
+                          ),
                       ]),
                     ),
                   )),
@@ -6546,12 +6602,7 @@ TextButton(
                   )),
                   const SizedBox(height: 18),
                   ] ,
-                  if (_selectedAdminSection == 'providers' || _selectedAdminSection == 'restaurants') ...[
-                  if (_providerRoleFilter == 'restaurantOwner') ...[
-                    _adminSectionTitle('نسب ومحاسبة المطاعم'),
-                    const _DughryRestaurantCommissionPanel(),
-                    const SizedBox(height: 12),
-                  ],
+                  if (_selectedAdminSection == 'providers') ...[
                   _adminSectionTitle('طلبات تعديل بيانات مقدمي الخدمات'),
                   if (_pendingProfileChanges.isEmpty)
                     const Padding(
@@ -7002,12 +7053,7 @@ TextButton(
         onTap: () {
           setState(() {
             _selectedAdminSection = section;
-            if (section == 'restaurants') {
-              _providerRoleFilter = 'restaurantOwner';
-              _providerStatusFilter = 'all';
-              _providerVisibleLimit = 20;
-              _providerSearchController.clear();
-            } else if (section == 'providers') {
+            if (section == 'providers') {
               _providerRoleFilter = 'all';
               _providerStatusFilter = 'all';
               _providerVisibleLimit = 20;
@@ -7017,6 +7063,7 @@ TextButton(
           if (section == 'customers') unawaited(_loadCustomers());
           if (section == 'orders') unawaited(_refreshAdminOrders());
           if (section == 'monitoring') unawaited(_loadMonitoringData());
+          if (section == 'restaurants') unawaited(_refreshAdminOrders());
         },
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
