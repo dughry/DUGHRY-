@@ -283,6 +283,22 @@ with check (
   )
 );
 
+-- Explicit permissive read grant for the restaurant manager; the restrictive guard above
+-- still limits these rows to restaurant providers only.
+drop policy if exists provider_financial_ledger_read_restaurant_admin
+  on public.provider_financial_ledger;
+create policy provider_financial_ledger_read_restaurant_admin
+on public.provider_financial_ledger
+for select to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = provider_financial_ledger.provider_id
+      and d.category_key = 'restaurants'
+  )
+);
+
 -- Finance: restaurant manager may view restaurant ledger/closures, but cannot write or close accounts.
 drop policy if exists dughry_owner_admin_guard on public.provider_financial_ledger;
 create policy dughry_owner_admin_guard
