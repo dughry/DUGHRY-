@@ -146,17 +146,19 @@ using (
     )
   )
 );
-create policy customer_orders_owner_only_admin_write
+create policy customer_orders_owner_only_admin_write_update
 on public.customer_orders as restrictive
-for all to authenticated
-using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-);
+for update to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_orders_owner_only_admin_write_insert
+on public.customer_orders as restrictive
+for insert to authenticated
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_orders_owner_only_admin_write_delete
+on public.customer_orders as restrictive
+for delete to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
 
 -- Child order records inherit department scope through the parent order.
 drop policy if exists dughry_owner_admin_guard on public.customer_order_items;
@@ -176,17 +178,19 @@ using (
     )
   )
 );
-create policy customer_order_items_owner_only_admin_write
+create policy customer_order_items_owner_only_admin_write_update
 on public.customer_order_items as restrictive
-for all to authenticated
-using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-);
+for update to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_order_items_owner_only_admin_write_insert
+on public.customer_order_items as restrictive
+for insert to authenticated
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_order_items_owner_only_admin_write_delete
+on public.customer_order_items as restrictive
+for delete to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
 
 drop policy if exists dughry_owner_admin_guard on public.customer_order_events;
 create policy dughry_owner_admin_guard
@@ -205,17 +209,19 @@ using (
     )
   )
 );
-create policy customer_order_events_owner_only_admin_write
+create policy customer_order_events_owner_only_admin_write_update
 on public.customer_order_events as restrictive
-for all to authenticated
-using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-);
+for update to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_order_events_owner_only_admin_write_insert
+on public.customer_order_events as restrictive
+for insert to authenticated
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_order_events_owner_only_admin_write_delete
+on public.customer_order_events as restrictive
+for delete to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
 
 drop policy if exists dughry_owner_admin_guard on public.customer_order_reviews;
 create policy dughry_owner_admin_guard
@@ -233,17 +239,19 @@ using (
     )
   )
 );
-create policy customer_order_reviews_owner_only_admin_write
+create policy customer_order_reviews_owner_only_admin_write_update
 on public.customer_order_reviews as restrictive
-for all to authenticated
-using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-);
+for update to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_order_reviews_owner_only_admin_write_insert
+on public.customer_order_reviews as restrictive
+for insert to authenticated
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy customer_order_reviews_owner_only_admin_write_delete
+on public.customer_order_reviews as restrictive
+for delete to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
 
 -- Provider profile change requests may be reviewed only for restaurant providers.
 drop policy if exists dughry_owner_admin_guard on public.provider_profile_change_requests;
@@ -292,17 +300,19 @@ using (
     )
   )
 );
-create policy provider_financial_ledger_owner_only_admin_write
+create policy provider_financial_ledger_owner_only_admin_write_update
 on public.provider_financial_ledger as restrictive
-for all to authenticated
-using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-);
+for update to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy provider_financial_ledger_owner_only_admin_write_insert
+on public.provider_financial_ledger as restrictive
+for insert to authenticated
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy provider_financial_ledger_owner_only_admin_write_delete
+on public.provider_financial_ledger as restrictive
+for delete to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
 
 drop policy if exists provider_financial_closings_read_restaurant_admin
   on public.provider_financial_closings;
@@ -345,14 +355,16 @@ using (
     )
   )
 );
-create policy in_app_notifications_owner_only_admin_write
+create policy in_app_notifications_owner_only_admin_write_update
 on public.in_app_notifications as restrictive
-for all to authenticated
-using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
-  or coalesce((select public.is_dughry_owner_admin()), false)
-);
+for update to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy in_app_notifications_owner_only_admin_write_insert
+on public.in_app_notifications as restrictive
+for insert to authenticated
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+create policy in_app_notifications_owner_only_admin_write_delete
+on public.in_app_notifications as restrictive
+for delete to authenticated
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
