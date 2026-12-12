@@ -4122,7 +4122,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     try {
       final rows = await dughryAdminSupabase
           .from('customer_orders')
-          .select('order_id,created_at,customer_full_name,customer_phone,summary_text,total_amount,admin_approval_status,preparation_status,delivery_status,payment_status,customer_paid_at,merchant_paid_at,customer_received_at,assigned_provider_id,commission_rate,commission_amount,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note')
+          .select('order_id,created_at,customer_full_name,customer_phone,summary_text,total_amount,status_text,admin_approval_status,provider_confirmation_status,preparation_status,delivery_status,payment_status,customer_paid_at,merchant_paid_at,customer_received_at,assigned_provider_id,commission_rate,commission_amount,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note')
           .order('created_at', ascending: false)
           .limit(500);
       final parsed = (rows as List)
@@ -4248,23 +4248,25 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final orders = _monitoringOrders;
     double value(Map<String, dynamic> row, String key) =>
         (row[key] as num?)?.toDouble() ?? 0;
-    final commissionOrders = orders.where((row) =>
-        row['admin_approval_status'] == 'approved' ||
-        _restaurantOrderIds.contains(row['order_id']?.toString() ?? '')).toList();
+    final commissionOrders = orders.where((row) {
+      final orderId = row['order_id']?.toString() ?? '';
+      final isRestaurantOrder = _restaurantOrderIds.contains(orderId);
+      if (isRestaurantOrder) {
+        return row['status_text'] != 'ملغي' &&
+            row['provider_confirmation_status'] != 'declined';
+      }
+      return row['admin_approval_status'] == 'approved';
+    }).toList();
     final totalCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
     final receivedCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'dughry_commission_received_amount'));
     final pendingMerchantCommission = commissionOrders.where((row) => row['merchant_paid_at'] == null)
         .fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
     final outstandingCommission = commissionOrders.where((row) => row['merchant_paid_at'] != null)
         .fold<double>(0, (sum, row) => sum + (value(row, 'commission_amount') - value(row, 'dughry_commission_received_amount')).clamp(0, double.infinity).toDouble());
-    final awaitingMerchant = orders.where((row) =>
-        (row['admin_approval_status'] == 'approved' ||
-            _restaurantOrderIds.contains(row['order_id']?.toString() ?? '')) &&
+    final awaitingMerchant = commissionOrders.where((row) =>
         row['merchant_paid_at'] == null &&
         (row['customer_paid_at'] != null || row['customer_received_at'] != null)).length;
-    final awaitingCustomer = orders.where((row) =>
-        (row['admin_approval_status'] == 'approved' ||
-            _restaurantOrderIds.contains(row['order_id']?.toString() ?? '')) &&
+    final awaitingCustomer = commissionOrders.where((row) =>
         row['merchant_paid_at'] != null && row['customer_paid_at'] == null).length;
     final awaitingReceipt = orders.where((row) =>
         row['delivery_status'] == 'delivered' && row['customer_received_at'] == null).length;
@@ -4312,9 +4314,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         final merchantPaid = row['merchant_paid_at'] != null;
         final customerPaid = row['customer_paid_at'] != null;
         final receivedOrder = row['customer_received_at'] != null;
-        final needsMerchant = (_restaurantOrderIds.contains(id) ||
-            row['admin_approval_status'] == 'approved') &&
-            !merchantPaid && (customerPaid || receivedOrder);
+        final isRestaurantOrder = _restaurantOrderIds.contains(id);
+        final needsMerchant = !merchantPaid && (customerPaid || receivedOrder) &&
+            (isRestaurantOrder
+                ? row['status_text'] != 'ملغي' && row['provider_confirmation_status'] != 'declined'
+                : row['admin_approval_status'] == 'approved');
         return Card(
           color: DughryColors.beigeSurface,
           child: Padding(
