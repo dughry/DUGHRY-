@@ -15,15 +15,17 @@ set search_path = ''
 as $function$
   select coalesce(
     auth.uid() is not null
-    and coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'department_admin'
     and (
       public.is_dughry_owner_admin()
-      or exists (
-        select 1
-        from public.department_admin_assignments a
-        where a.user_id = auth.uid()
-          and a.department_key = p_department_key
-          and a.is_active = true
+      or (
+        coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'department_admin'
+        and exists (
+          select 1
+          from public.department_admin_assignments a
+          where a.user_id = auth.uid()
+            and a.department_key = p_department_key
+            and a.is_active = true
+        )
       )
     ),
     false
