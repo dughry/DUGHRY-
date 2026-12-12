@@ -39,7 +39,9 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
       if (!mounted) return;
       setState(() {
         _defaultRate = (settings['default_rate'] as num?)?.toDouble() ?? 0;
-        _providers = (providers as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _providers = (providers as List).map((e) => Map<String, dynamic>.from(e as Map))
+            .where((provider) => provider['provider_type'] != 'restaurantOwner')
+            .toList();
         _overrides = {for (final e in rates as List) (e as Map)['provider_id'].toString(): ((e['rate'] as num?)?.toDouble() ?? 0)};
         _loading = false;
       });
