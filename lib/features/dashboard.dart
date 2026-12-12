@@ -6414,7 +6414,7 @@ TextButton(
                               'status_text': 'رفضت الإدارة الطلب',
                             }),
                             child: const Text('رفض'))
-                           ],,
+                           ],
                           TextButton(
                             onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'preparation_status': 'preparing',
