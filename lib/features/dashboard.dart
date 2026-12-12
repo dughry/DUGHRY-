@@ -3172,7 +3172,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
           if (_formRole.isProvider &&
               dughrySupabase.auth.currentUser != null &&
               _approvedProviderRole == _formRole) ...[
-            const _MerchantOrdersPanel(),
+            _MerchantOrdersPanel(role: _formRole),
             Card(
               color: _formRole == UserRoleType.transportProvider
                   ? const Color(0xFFF1E2C8)
@@ -3250,7 +3250,9 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
 }
 
 class _MerchantOrdersPanel extends StatefulWidget {
-  const _MerchantOrdersPanel();
+  final UserRoleType role;
+
+  const _MerchantOrdersPanel({required this.role});
 
   @override
   State<_MerchantOrdersPanel> createState() => _MerchantOrdersPanelState();
@@ -3337,7 +3339,10 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
 
   List<Widget> _actions(DughryOrderRecord order) {
     if (order.statusText == 'ملغي') return [];
-    if (order.adminApprovalStatus != 'approved' &&
+    final canRespondToNewOrder = widget.role == UserRoleType.restaurantOwner
+        ? order.adminApprovalStatus == 'approved'
+        : order.adminApprovalStatus != 'approved';
+    if (canRespondToNewOrder &&
         order.statusText == 'بانتظار الاستلام') {
       return [
         OutlinedButton(
@@ -5670,6 +5675,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         .toList();
     final pendingProviders = managedProviders
         .where((record) => record.status == RegistrationStatus.pendingAdmin)
+        .where((record) => _providerRoleFilter != 'restaurantOwner' ||
+            record.role == UserRoleType.restaurantOwner)
         .toList();
     final providersCount = managedProviders.length;
     final technicians = managedProviders
@@ -5833,6 +5840,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       const SizedBox(height: 9),
                       _adminNavigationTile(
                         Icons.storefront_rounded, 'إدارة مؤدي الخدمة', 'providers'),
+                      const SizedBox(height: 9),
+                      _adminNavigationTile(
+                        Icons.restaurant_rounded, 'إدارة المطاعم', 'restaurants'),
                       const SizedBox(height: 9),
                       GridView.count(
                         crossAxisCount: 2,
@@ -6601,6 +6611,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           child: Text('كل الأنواع')),
                         DropdownMenuItem(value: 'merchant',
                           child: Text('التجار')),
+                        DropdownMenuItem(value: 'restaurantOwner',
+                          child: Text('أصحاب المطاعم')),
                         DropdownMenuItem(value: 'doctor',
                           child: Text('الأطباء')),
                         DropdownMenuItem(value: 'technician',
@@ -6673,7 +6685,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               isTechnician) ||
                           (_providerRoleFilter == 'transportProvider' &&
                               isDriver) ||
-                          (_providerRoleFilter == 'merchant' && isMerchant);
+                          (_providerRoleFilter == 'merchant' && isMerchant) ||
+                          (_providerRoleFilter == 'restaurantOwner' &&
+                              record.role == UserRoleType.restaurantOwner);
                       final statusMatch = _providerStatusFilter == 'all' ||
                           (_providerStatusFilter == 'pending' &&
                               record.status ==
@@ -6914,7 +6928,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () {
-          setState(() => _selectedAdminSection = section);
+          setState(() {
+            _selectedAdminSection = section == 'restaurants' ? 'providers' : section;
+            if (section == 'restaurants') {
+              _providerRoleFilter = 'restaurantOwner';
+              _providerStatusFilter = 'all';
+              _providerVisibleLimit = 20;
+              _providerSearchController.clear();
+            }
+          });
           if (section == 'customers') unawaited(_loadCustomers());
           if (section == 'orders') unawaited(_refreshAdminOrders());
           if (section == 'monitoring') unawaited(_loadMonitoringData());
