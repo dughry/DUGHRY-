@@ -13,6 +13,9 @@ jobs:
   build-cairo-giza-routing-tiles:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    permissions:
+      actions: read
+      contents: read
     steps:
       - name: Restore cached Cairo-Giza routing tiles
         id: route-cache
@@ -21,8 +24,20 @@ jobs:
           path: custom_files/valhalla_tiles.tar
           key: dughry-cairo-giza-valhalla-v1-20261212
 
-      - name: Download and clip OSM to Cairo and Giza governorates
+      - name: Download previously validated Cairo-Giza tile archive
+        id: validated-tiles
         if: steps.route-cache.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: DUGHRY-Egypt-Valhalla-Tiles-Preview
+          path: custom_files
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48961302002
+
+      - name: Download and clip OSM to Cairo and Giza governorates
+        if: steps.route-cache.outputs.cache-hit != 'true' && steps.validated-tiles.outcome != 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -51,12 +66,11 @@ jobs:
           test -s custom_files/cairo-giza.osm.pbf
           ls -lh custom_files/cairo-giza.osm.pbf
           rm custom_files/egypt-latest.osm.pbf custom_files/cairo-giza-boundaries.osm.pbf
-
       - name: Pull official Valhalla tile builder
         run: docker pull ghcr.io/valhalla/valhalla-scripted:latest
 
       - name: Build offline routing tiles
-        if: steps.route-cache.outputs.cache-hit != 'true'
+        if: steps.route-cache.outputs.cache-hit != 'true' && steps.validated-tiles.outcome != 'success'
         shell: bash
         run: |
           set -euo pipefail
