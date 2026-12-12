@@ -4127,6 +4127,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .limit(500);
       final parsed = (rows as List)
           .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final restaurantItems = await dughryAdminSupabase
+          .from('customer_order_items')
+          .select('order_id')
+          .eq('category_id', 'restaurants');
+      final restaurantOrderIds = (restaurantItems as List)
+          .map((row) => (row as Map)['order_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty).toSet();
       final providerIds = parsed
           .map((row) => row['assigned_provider_id']?.toString() ?? '')
           .where((id) => id.isNotEmpty).toSet().toList();
@@ -4145,6 +4152,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       if (!mounted) return;
       setState(() {
         _monitoringOrders = parsed;
+        _restaurantOrderIds
+          ..clear()
+          ..addAll(restaurantOrderIds);
         _monitoringProviderNames
           ..clear()
           ..addAll(names);
@@ -4238,7 +4248,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final orders = _monitoringOrders;
     double value(Map<String, dynamic> row, String key) =>
         (row[key] as num?)?.toDouble() ?? 0;
-    final commissionOrders = orders.where((row) => row['admin_approval_status'] == 'approved').toList();
+    final commissionOrders = orders.where((row) =>
+        row['admin_approval_status'] == 'approved' ||
+        _restaurantOrderIds.contains(row['order_id']?.toString() ?? '')).toList();
     final totalCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'commission_amount'));
     final receivedCommission = commissionOrders.fold<double>(0, (sum, row) => sum + value(row, 'dughry_commission_received_amount'));
     final pendingMerchantCommission = commissionOrders.where((row) => row['merchant_paid_at'] == null)
@@ -4246,11 +4258,13 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final outstandingCommission = commissionOrders.where((row) => row['merchant_paid_at'] != null)
         .fold<double>(0, (sum, row) => sum + (value(row, 'commission_amount') - value(row, 'dughry_commission_received_amount')).clamp(0, double.infinity).toDouble());
     final awaitingMerchant = orders.where((row) =>
-        row['admin_approval_status'] == 'approved' &&
+        (row['admin_approval_status'] == 'approved' ||
+            _restaurantOrderIds.contains(row['order_id']?.toString() ?? '')) &&
         row['merchant_paid_at'] == null &&
         (row['customer_paid_at'] != null || row['customer_received_at'] != null)).length;
     final awaitingCustomer = orders.where((row) =>
-        row['admin_approval_status'] == 'approved' &&
+        (row['admin_approval_status'] == 'approved' ||
+            _restaurantOrderIds.contains(row['order_id']?.toString() ?? '')) &&
         row['merchant_paid_at'] != null && row['customer_paid_at'] == null).length;
     final awaitingReceipt = orders.where((row) =>
         row['delivery_status'] == 'delivered' && row['customer_received_at'] == null).length;
@@ -5743,7 +5757,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         .where((order) => order.deliveryStatus == 'delivered' && order.paymentStatus == 'confirmed')
         .fold<double>(0, (sum, order) => sum + order.commissionAmount);
     final pendingCommission = orders
-        .where((order) => order.paymentStatus != 'confirmed' && order.adminApprovalStatus == 'approved')
+        .where((order) => order.paymentStatus != 'confirmed' &&
+            (order.adminApprovalStatus == 'approved' || _restaurantOrderIds.contains(order.orderId)))
         .fold<double>(0, (sum, order) => sum + order.commissionAmount);
     final centers = DughryLocationStore.areasForGovernorate(_areaGovId);
     final query = _areaSearchController.text.trim();
