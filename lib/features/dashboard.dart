@@ -5785,6 +5785,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     final orders = DughryAppStateStore.orders;
     final restaurantOrders = orders.where((order) => _restaurantOrderIds.contains(order.orderId)).toList();
     final visibleOrders = _selectedAdminSection == 'restaurants' ? restaurantOrders : orders;
+    final restaurantSalesTotal = restaurantOrders.fold<double>(0, (sum, order) => sum + order.totalAmount);
+    final restaurantCommissionTotal = restaurantOrders.fold<double>(0, (sum, order) => sum + order.commissionAmount);
     final confirmedCommission = orders
         .where((order) => order.deliveryStatus == 'delivered' && order.paymentStatus == 'confirmed')
         .fold<double>(0, (sum, order) => sum + order.commissionAmount);
@@ -6405,6 +6407,16 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
                   _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'restaurants') ...[
+                    const _DughryRestaurantAccountsPanel(),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(child: _adminMetric('عدد الطلبات', restaurantOrders.length.toString())),
+                      const SizedBox(width: 6),
+                      Expanded(child: _adminMetric('إجمالي المبيعات', restaurantSalesTotal.toStringAsFixed(2) + ' ج.م')),
+                      const SizedBox(width: 6),
+                      Expanded(child: _adminMetric('عمولة دوجري المحفوظة', restaurantCommissionTotal.toStringAsFixed(2) + ' ج.م')),
+                    ]),
+                    const SizedBox(height: 8),
                     const _DughryRestaurantCommissionPanel(),
                     const SizedBox(height: 10),
                     Row(children: [
