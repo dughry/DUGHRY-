@@ -3278,20 +3278,49 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final request = await dughrySupabase
-          .from('registration_requests')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('role', 'merchant')
-          .eq('status', 'active')
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      if (request == null) {
+      String? providerId;
+      if (widget.role == UserRoleType.restaurantOwner) {
+        final requests = await dughrySupabase
+            .from('registration_requests')
+            .select('id,provider_type')
+            .eq('user_id', user.id)
+            .eq('role', 'merchant')
+            .eq('status', 'active')
+            .order('created_at', ascending: false)
+            .limit(20);
+        for (final raw in requests as List) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          final candidateId = row['id'] as String;
+          if (row['provider_type'] == 'restaurantOwner') {
+            providerId = candidateId;
+            break;
+          }
+          final directory = await dughrySupabase
+              .from('provider_directory')
+              .select('category_key')
+              .eq('provider_id', candidateId)
+              .maybeSingle();
+          if (directory?['category_key'] == 'restaurants') {
+            providerId = candidateId;
+            break;
+          }
+        }
+      } else {
+        final request = await dughrySupabase
+            .from('registration_requests')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('role', 'merchant')
+            .eq('status', 'active')
+            .order('created_at', ascending: false)
+            .limit(1)
+            .maybeSingle();
+        providerId = request?['id'] as String?;
+      }
+      if (providerId == null) {
         if (mounted) setState(() { _providerId = null; _orders = []; _loading = false; });
         return;
       }
-      final providerId = request['id'] as String;
       final rows = await dughrySupabase
           .from('customer_orders')
           .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
@@ -6536,7 +6565,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                         color: DughryColors.goldBright),
                     ),
                   )),
-                  _adminSectionTitle('دليل مقدمي الخدمات والحسابات'),
+                  _adminSectionTitle(_providerRoleFilter == 'restaurantOwner'
+                      ? 'إدارة المطاعم — حسابات المطاعم'
+                      : 'دليل مقدمي الخدمات والحسابات'),
                   Row(children: [
                     Expanded(child: Text(
                       'الإجمالي: $providersCount • التجار: $merchants • '
@@ -6678,7 +6709,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       final isDriver =
                           record.role == UserRoleType.transportProvider;
                       final isMerchant =
-                          !isDoctor && !isTechnician && !isDriver;
+                          !isDoctor && !isTechnician && !isDriver &&
+                          record.role != UserRoleType.restaurantOwner;
                       final roleMatch = _providerRoleFilter == 'all' ||
                           (_providerRoleFilter == 'doctor' && isDoctor) ||
                           (_providerRoleFilter == 'technician' &&
