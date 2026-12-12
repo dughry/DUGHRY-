@@ -416,8 +416,8 @@ jobs:
       - name: Run automated tests
         run: flutter test
 
-      - name: Build full universal release APK
-        run: flutter build apk --release
+      - name: Build ARM64 release APK for modern Android phones
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: Report APK size
         run: ls -lh build/app/outputs/flutter-apk/app-release.apk
@@ -425,7 +425,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DUGHRY-admin-icon-hub-preview
+          name: DUGHRY-Cairo-Giza-Navigation-ARM64-APK
           path: build/app/outputs/flutter-apk/app-release.apk
 
 # Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
