@@ -1,0 +1,78 @@
+name: Build DUGHRY Egypt Routing Tiles
+
+on:
+  push:
+    branches: ["navigation-data-validation"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dughry-egypt-routing-tiles
+  cancel-in-progress: true
+
+jobs:
+  build-egypt-routing-tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show available build resources
+        run: |
+          free -h
+          df -h /
+
+      - name: Download public Egypt OpenStreetMap extract
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p custom_files
+          curl --fail --location --retry 3 --retry-delay 3 \
+            https://download.geofabrik.de/africa/egypt-latest.osm.pbf \
+            --output custom_files/egypt-latest.osm.pbf
+          curl --fail --location --retry 3 --retry-delay 3 \
+            https://download.geofabrik.de/africa/egypt-latest.osm.pbf.md5 \
+            --output /tmp/egypt-latest.osm.pbf.md5
+          expected="$(awk '{print $1}' /tmp/egypt-latest.osm.pbf.md5)"
+          actual="$(md5sum custom_files/egypt-latest.osm.pbf | awk '{print $1}')"
+          test "$expected" = "$actual"
+          ls -lh custom_files/egypt-latest.osm.pbf
+          echo "Verified Egypt OSM extract checksum: $actual"
+
+      - name: Pull official Valhalla tile builder
+        run: docker pull ghcr.io/valhalla/valhalla-scripted:latest
+
+      - name: Build offline routing tiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --name dughry-egypt-valhalla-build \
+            --volume "$PWD/custom_files:/custom_files" \
+            --env server_threads=4 \
+            --env serve_tiles=False \
+            --env build_tar=True \
+            --env build_admins=False \
+            --env build_time_zones=False \
+            --env build_elevation=False \
+            --env build_transit=False \
+            --env use_default_speeds_config=False \
+            --env use_tiles_ignore_pbf=False \
+            ghcr.io/valhalla/valhalla-scripted:latest build_tiles
+          test -s custom_files/valhalla_tiles.tar
+          tar -tf custom_files/valhalla_tiles.tar >/tmp/valhalla-tar-index.txt
+          test -s /tmp/valhalla-tar-index.txt
+          echo "Tile archive entries: $(wc -l </tmp/valhalla-tar-index.txt)"
+          ls -lh custom_files/valhalla_tiles.tar
+          sha256sum custom_files/valhalla_tiles.tar
+
+      - name: Upload routing data preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: DUGHRY-Egypt-Valhalla-Tiles-Preview
+          path: custom_files/valhalla_tiles.tar
+          if-no-files-found: error
+          retention-days: 14
