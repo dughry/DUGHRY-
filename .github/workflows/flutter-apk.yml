@@ -10,7 +10,125 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  build-cairo-giza-routing-tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Restore cached Cairo-Giza routing tiles
+        id: route-cache
+        uses: actions/cache@v4
+        with:
+          path: custom_files/valhalla_tiles.tar
+          key: dughry-cairo-giza-valhalla-v1-20261212
+
+      - name: Download and clip OSM to Cairo and Giza governorates
+        if: steps.route-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+          mkdir -p custom_files
+          curl --fail --location --retry 3 --retry-delay 3 \
+            https://download.geofabrik.de/africa/egypt-latest.osm.pbf \
+            --output custom_files/egypt-latest.osm.pbf
+          curl --fail --location --retry 3 --retry-delay 3 \
+            https://download.geofabrik.de/africa/egypt-latest.osm.pbf.md5 \
+            --output /tmp/egypt-latest.osm.pbf.md5
+          expected="$(awk '{print $1}' /tmp/egypt-latest.osm.pbf.md5)"
+          actual="$(md5sum custom_files/egypt-latest.osm.pbf | awk '{print $1}')"
+          test "$expected" = "$actual"
+          osmium getid -r \
+            --output=custom_files/cairo-giza-boundaries.osm.pbf \
+            custom_files/egypt-latest.osm.pbf r4103336 r3824206
+          test -s custom_files/cairo-giza-boundaries.osm.pbf
+          osmium extract \
+            --polygon=custom_files/cairo-giza-boundaries.osm.pbf \
+            --strategy=complete_ways \
+            --set-bounds \
+            --output=custom_files/cairo-giza.osm.pbf \
+            custom_files/egypt-latest.osm.pbf
+          test -s custom_files/cairo-giza.osm.pbf
+          ls -lh custom_files/cairo-giza.osm.pbf
+          rm custom_files/egypt-latest.osm.pbf custom_files/cairo-giza-boundaries.osm.pbf
+
+      - name: Pull official Valhalla tile builder
+        run: docker pull ghcr.io/valhalla/valhalla-scripted:latest
+
+      - name: Build offline routing tiles
+        if: steps.route-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm \
+            --name dughry-cairo-giza-valhalla-build \
+            --volume "$PWD/custom_files:/custom_files" \
+            --env server_threads=4 \
+            --env serve_tiles=False \
+            --env build_tar=True \
+            --env build_admins=False \
+            --env build_time_zones=False \
+            --env build_elevation=False \
+            --env build_transit=False \
+            --env use_default_speeds_config=True \
+            --env use_tiles_ignore_pbf=False \
+            ghcr.io/valhalla/valhalla-scripted:latest build_tiles
+          test -s custom_files/valhalla_tiles.tar
+          tar -tf custom_files/valhalla_tiles.tar >/tmp/valhalla-tar-index.txt
+          test -s /tmp/valhalla-tar-index.txt
+          echo "Tile archive entries: $(wc -l </tmp/valhalla-tar-index.txt)"
+          ls -lh custom_files/valhalla_tiles.tar
+          sha256sum custom_files/valhalla_tiles.tar
+
+      - name: Verify a real Cairo to Giza road route
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --rm \
+            --name dughry-valhalla-route-smoke \
+            --publish 8002:8002 \
+            --volume "$PWD/custom_files:/custom_files" \
+            --env server_threads=2 \
+            --env serve_tiles=True \
+            --env build_tar=True \
+            --env build_admins=False \
+            --env build_time_zones=False \
+            --env build_elevation=False \
+            --env build_transit=False \
+            --env use_default_speeds_config=False \
+            --env use_tiles_ignore_pbf=True \
+            ghcr.io/valhalla/valhalla-scripted:latest build_tiles
+          cleanup() { docker stop dughry-valhalla-route-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          ready=False
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:8002/status >/dev/null; then
+              ready=True
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = "True"
+          curl --fail --silent --show-error \
+            --request POST \
+            --header "Content-Type: application/json" \
+            --data '{"locations":[{"lat":30.0444,"lon":31.2357},{"lat":29.9792,"lon":31.1342}],"costing":"auto","units":"kilometers","directions_type":"none"}' \
+            http://127.0.0.1:8002/route \
+            --output /tmp/cairo-giza-route.json
+          jq -e '.trip.summary.length > 0 and .trip.summary.time > 0 and (.trip.legs[0].shape | length > 10)' /tmp/cairo-giza-route.json
+          jq '.trip.summary | {distance_km: .length, estimated_seconds: .time}' /tmp/cairo-giza-route.json
+          echo "Verified road route from central Cairo to Giza Pyramids."
+
+      - name: Upload Cairo-Giza routing data for the APK job
+        uses: actions/upload-artifact@v4
+        with:
+          name: DUGHRY-Cairo-Giza-Valhalla-Tiles
+          path: custom_files/valhalla_tiles.tar
+          if-no-files-found: error
+          retention-days: 1
+
   build-apk:
+    needs: build-cairo-giza-routing-tiles
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -20,7 +138,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -155,6 +273,59 @@ jobs:
           manifest.write_text(content)
           PY
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' android/app/src/main/AndroidManifest.xml
+
+      - name: Download Cairo-Giza routing tiles
+        uses: actions/download-artifact@v4
+        with:
+          name: DUGHRY-Cairo-Giza-Valhalla-Tiles
+          path: /tmp/dughry-navigation
+
+      - name: Install native Valhalla bridge and bundle route data
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android/app/src/main/assets
+          cp /tmp/dughry-navigation/valhalla_tiles.tar android/app/src/main/assets/valhalla_tiles.tar
+          printf 'cairo-giza-2026-12-12-v1\n' > android/app/src/main/assets/navigation_tiles_version.txt
+          main_activity="$(find android/app/src/main/kotlin -name MainActivity.kt -print -quit)"
+          if [ -z "$main_activity" ]; then
+            echo "Generated Flutter MainActivity.kt was not found"
+            exit 1
+          fi
+          package_name="$(sed -n 's/^package[[:space:]]\+//p' "$main_activity" | head -n 1)"
+          if [ -z "$package_name" ]; then
+            echo "Could not read generated MainActivity package"
+            exit 1
+          fi
+          sed "s/^package com.dughry.dughry$/package $package_name/" tooling/android/MainActivity.kt > "$main_activity"
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("android/app/build.gradle.kts")
+          if not path.exists():
+              raise SystemExit("Expected Kotlin DSL app/build.gradle.kts was not generated")
+          content = path.read_text()
+          dependencies = [
+              '    implementation("io.github.rallista:valhalla-mobile:0.6.6")',
+              '    implementation("io.github.rallista:valhalla-models-config:0.6.0")',
+              '    implementation("io.github.rallista:valhalla-models:0.6.0")',
+              '    implementation("com.squareup.moshi:moshi:1.15.1")',
+              '    implementation("com.squareup.moshi:moshi-kotlin:1.15.1")',
+              '    implementation("com.squareup.moshi:moshi-adapters:1.15.1")',
+          ]
+          if "dependencies {" not in content:
+              content += "\n\ndependencies {\n" + "\n".join(dependencies) + "\n}\n"
+          else:
+              marker = "dependencies {"
+              insert_at = content.index(marker) + len(marker)
+              missing = [line for line in dependencies if line.strip() not in content]
+              if missing:
+                  content = content[:insert_at] + "\n" + "\n".join(missing) + content[insert_at:]
+          content = content.replace("minSdk = flutter.minSdkVersion", "minSdk = 24")
+          content = content.replace("JavaVersion.VERSION_17", "JavaVersion.VERSION_21")
+          path.write_text(content)
+          PY
+          ls -lh android/app/src/main/assets/valhalla_tiles.tar
 
       - name: Install Android SDK 36
         run: |

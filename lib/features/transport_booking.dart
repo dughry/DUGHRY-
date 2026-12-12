@@ -29,6 +29,12 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
   Timer? _passengerLocationTimer;
   Timer? _driverRideCheckTimer;
   final Map<String, TransportDriverLocationRecord> _driverLocations = {};
+  LatLng? _driverCurrentPosition;
+  final Map<String, DughryNavigationRoute> _navigationRoutes = {};
+  final Set<String> _navigationRequests = {};
+  final Map<String, LatLng> _lastNavigationOrigins = {};
+  final Map<String, DateTime> _lastNavigationTimes = {};
+  final Map<String, String> _navigationErrors = {};
   bool _locationNoticeShown = false;
 
   static const Set<String> _activeRideStatuses = {
@@ -89,6 +95,22 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
           : await DughryTransportStore.loadMyRides();
       if (mounted) {
         setState(() { _rides = rides; _loading = false; });
+        for (final ride in rides) {
+          if (_navigationTarget(ride) == null) {
+            _navigationRoutes.remove(ride.id);
+            _navigationErrors.remove(ride.id);
+            _lastNavigationOrigins.remove(ride.id);
+            _lastNavigationTimes.remove(ride.id);
+          }
+        }
+        if (widget.driverMode && _driverCurrentPosition != null) {
+          for (final ride in rides) {
+            final target = _navigationTarget(ride);
+            if (target != null) {
+              unawaited(_refreshNavigationRoute(ride, _driverCurrentPosition!, target));
+            }
+          }
+        }
         unawaited(_syncLocationTracking(rides));
       }
     } catch (error) {
@@ -168,6 +190,15 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
 
       // Location sharing runs only while this active-ride screen is open.
       // No background tracking is started.
+      try {
+        final initialPosition = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        );
+        unawaited(_sendDriverLocation(initialPosition));
+      } catch (_) {
+        // The location stream below can still provide the first usable fix.
+      }
+
       _driverPositionSubscription = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -183,6 +214,14 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
   }
 
   Future<void> _sendDriverLocation(Position position) async {
+    final point = LatLng(position.latitude, position.longitude);
+    if (mounted) setState(() => _driverCurrentPosition = point);
+    for (final ride in _rides) {
+      final target = _navigationTarget(ride);
+      if (ride.assignedDriverProviderId != null && target != null) {
+        unawaited(_refreshNavigationRoute(ride, point, target));
+      }
+    }
     try {
       await DughryTransportStore.updateDriverLocation(
         latitude: position.latitude,
@@ -226,7 +265,219 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
           ..clear()
           ..addAll(latest);
       });
+      for (final ride in activeRides) {
+        final location = latest[ride.id];
+        final target = _navigationTarget(ride);
+        if (location != null && target != null) {
+          unawaited(_refreshNavigationRoute(
+            ride,
+            LatLng(location.latitude, location.longitude),
+            target,
+          ));
+        } else if (target == null) {
+          _navigationRoutes.remove(ride.id);
+        }
+      }
     }
+  }
+
+  LatLng? _navigationTarget(TransportRideRecord ride) {
+    if (ride.status == 'driver_selected' || ride.status == 'driver_arriving') {
+      return LatLng(ride.pickupLatitude, ride.pickupLongitude);
+    }
+    if (ride.status == 'in_progress') {
+      return LatLng(ride.destinationLatitude, ride.destinationLongitude);
+    }
+    return null;
+  }
+
+  bool _supportsNavigation(TransportRideRecord ride) {
+    final governorate = ride.governorateAr.trim();
+    return governorate.contains('القاهرة') || governorate.contains('الجيزة');
+  }
+
+  Future<void> _refreshNavigationRoute(
+    TransportRideRecord ride,
+    LatLng origin,
+    LatLng target,
+  ) async {
+    if (!_supportsNavigation(ride)) {
+      const message = 'الملاحة متاحة حاليًا في القاهرة والجيزة فقط.';
+      if (_navigationErrors[ride.id] != message && mounted) {
+        _navigationRoutes.remove(ride.id);
+        _navigationErrors[ride.id] = message;
+        setState(() {});
+      }
+      return;
+    }
+    if (_navigationRequests.contains(ride.id)) return;
+
+    final previousOrigin = _lastNavigationOrigins[ride.id];
+    final lastUpdate = _lastNavigationTimes[ride.id];
+    final movedMeters = previousOrigin == null
+        ? double.infinity
+        : Geolocator.distanceBetween(
+            previousOrigin.latitude,
+            previousOrigin.longitude,
+            origin.latitude,
+            origin.longitude,
+          );
+    final refreshDue = lastUpdate == null ||
+        DateTime.now().difference(lastUpdate) >= const Duration(seconds: 45);
+    if (previousOrigin != null && movedMeters < 80 && !refreshDue) return;
+
+    _navigationRequests.add(ride.id);
+    if (mounted) setState(() => _navigationErrors.remove(ride.id));
+    try {
+      final route = await DughryNavigationService.route(start: origin, end: target);
+      if (!mounted) return;
+      _navigationRoutes[ride.id] = route;
+      _lastNavigationOrigins[ride.id] = origin;
+      _lastNavigationTimes[ride.id] = DateTime.now();
+      _navigationErrors.remove(ride.id);
+    } catch (error) {
+      if (mounted) _navigationErrors[ride.id] = error.toString();
+    } finally {
+      _navigationRequests.remove(ride.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Widget _buildMapAttribution() => RichAttributionWidget(
+        attributions: [
+          TextSourceAttribution(
+            '© OpenStreetMap contributors',
+            onTap: () => unawaited(
+              launchUrl(Uri.parse('https://www.openstreetmap.org/copyright')),
+            ),
+          ),
+        ],
+      );
+
+  String _navigationEtaLabel(DughryNavigationRoute route) {
+    final minutes = route.duration.inMinutes;
+    if (minutes < 1) return 'أقل من دقيقة';
+    final hours = minutes ~/ 60;
+    final remainingMinutes = minutes % 60;
+    if (hours > 0) return '$hours ساعة و$remainingMinutes دقيقة';
+    return '$minutes دقيقة';
+  }
+
+  Widget _buildDriverNavigation(TransportRideRecord ride) {
+    final current = _driverCurrentPosition;
+    if (current == null) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 8),
+        child: Text(
+          'جارٍ تحديد موقع السائق لعرض مسار الطريق...',
+          style: TextStyle(color: DughryColors.inkText, fontSize: 12),
+        ),
+      );
+    }
+
+    final target = _navigationTarget(ride) ??
+        LatLng(ride.pickupLatitude, ride.pickupLongitude);
+    final route = _navigationRoutes[ride.id];
+    final center = LatLng(
+      (current.latitude + target.latitude) / 2,
+      (current.longitude + target.longitude) / 2,
+    );
+    final heading = ride.status == 'in_progress'
+        ? 'المسار إلى وجهة العميل'
+        : 'مسار الوصول إلى العميل';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            heading,
+            style: const TextStyle(
+              color: DughryColors.goldBright,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+          if (route != null)
+            Text(
+              'المسافة ${route.distanceKm.toStringAsFixed(1)} كم • زمن الوصول ${_navigationEtaLabel(route)}',
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 12),
+            )
+          else if (ride.status == 'driver_arrived')
+            const Text(
+              'وصلت للعميل. بعد بدء الرحلة سيظهر مسار الطريق إلى الوجهة.',
+              style: TextStyle(color: DughryColors.inkText, fontSize: 12),
+            )
+          else if (_navigationRequests.contains(ride.id))
+            const Text(
+              'جارٍ حساب الطريق الفعلي...',
+              style: TextStyle(color: DughryColors.inkText, fontSize: 12),
+            )
+          else if (_navigationErrors[ride.id] != null)
+            Text(
+              'تعذر حساب المسار: ${_navigationErrors[ride.id]}',
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 11),
+            ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 180,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: FlutterMap(
+                key: ValueKey(
+                  'driver-navigation-${ride.id}-${route?.duration.inSeconds ?? 0}-${current.latitude.toStringAsFixed(4)}',
+                ),
+                options: MapOptions(initialCenter: center, initialZoom: 12.5),
+                children: [
+                  TileLayer(
+                    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.dughry.dughry.preview',
+                  ),
+                  if (route != null)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: route.points,
+                          color: DughryColors.goldBright,
+                          strokeWidth: 5,
+                        ),
+                      ],
+                    ),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: current,
+                        width: 42,
+                        height: 42,
+                        child: const Icon(
+                          Icons.local_taxi_rounded,
+                          color: Colors.amber,
+                          size: 36,
+                        ),
+                      ),
+                      Marker(
+                        point: target,
+                        width: 36,
+                        height: 40,
+                        child: Icon(
+                          ride.status == 'in_progress'
+                              ? Icons.flag_rounded
+                              : Icons.person_pin_circle_rounded,
+                          color: DughryColors.goldBright,
+                          size: 34,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _buildMapAttribution(),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showLocationNotice(String message) {
@@ -253,9 +504,23 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
       );
     }
     final point = LatLng(location.latitude, location.longitude);
+    final target = _navigationTarget(ride);
+    final route = _navigationRoutes[ride.id];
     final updated = location.updatedAt.toLocal();
     final time =
         '${updated.hour.toString().padLeft(2, '0')}:${updated.minute.toString().padLeft(2, '0')}';
+    final center = target == null
+        ? point
+        : LatLng(
+            (point.latitude + target.latitude) / 2,
+            (point.longitude + target.longitude) / 2,
+          );
+    final routeLabel = ride.status == 'in_progress'
+        ? 'مسار السائق إلى وجهتك'
+        : ride.status == 'driver_arrived'
+            ? 'السائق وصل إلى نقطة الركوب'
+            : 'مسار السائق إليك';
+
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Column(
@@ -269,31 +534,78 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
               fontSize: 12,
             ),
           ),
+          Text(
+            routeLabel,
+            style: const TextStyle(color: DughryColors.inkText, fontSize: 12),
+          ),
+          if (route != null)
+            Text(
+              'المسافة ${route.distanceKm.toStringAsFixed(1)} كم • زمن الوصول ${_navigationEtaLabel(route)}',
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 12),
+            )
+          else if (_navigationRequests.contains(ride.id))
+            const Text(
+              'جارٍ حساب الطريق الفعلي...',
+              style: TextStyle(color: DughryColors.inkText, fontSize: 12),
+            )
+          else if (_navigationErrors[ride.id] != null)
+            Text(
+              'تعذر حساب المسار: ${_navigationErrors[ride.id]}',
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 11),
+            ),
           const SizedBox(height: 6),
           SizedBox(
-            height: 150,
+            height: 180,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: FlutterMap(
-                key: ValueKey('driver-location-${ride.id}-${location.updatedAt.millisecondsSinceEpoch}'),
-                options: MapOptions(initialCenter: point, initialZoom: 15),
+                key: ValueKey(
+                  'driver-location-${ride.id}-${location.updatedAt.millisecondsSinceEpoch}-${route?.duration.inSeconds ?? 0}',
+                ),
+                options: MapOptions(initialCenter: center, initialZoom: 12.5),
                 children: [
                   TileLayer(
                     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                     userAgentPackageName: 'com.dughry.dughry.preview',
                   ),
-                  MarkerLayer(markers: [
-                    Marker(
-                      point: point,
-                      width: 42,
-                      height: 42,
-                      child: const Icon(
-                        Icons.local_taxi_rounded,
-                        color: Colors.amber,
-                        size: 36,
-                      ),
+                  if (route != null)
+                    PolylineLayer(
+                      polylines: [
+                        Polyline(
+                          points: route.points,
+                          color: DughryColors.goldBright,
+                          strokeWidth: 5,
+                        ),
+                      ],
                     ),
-                  ]),
+                  MarkerLayer(
+                    markers: [
+                      Marker(
+                        point: point,
+                        width: 42,
+                        height: 42,
+                        child: const Icon(
+                          Icons.local_taxi_rounded,
+                          color: Colors.amber,
+                          size: 36,
+                        ),
+                      ),
+                      if (target != null)
+                        Marker(
+                          point: target,
+                          width: 36,
+                          height: 40,
+                          child: Icon(
+                            ride.status == 'in_progress'
+                                ? Icons.flag_rounded
+                                : Icons.person_pin_circle_rounded,
+                            color: DughryColors.goldBright,
+                            size: 34,
+                          ),
+                        ),
+                    ],
+                  ),
+                  _buildMapAttribution(),
                 ],
               ),
             ),
@@ -695,6 +1007,9 @@ class _TransportBookingTabViewState extends State<TransportBookingTabView>
                       label: Text(_driverActionLabel(ride.status)),
                     ),
                   ),
+                if (ride.assignedDriverProviderId != null &&
+                    _activeRideStatuses.contains(ride.status))
+                  _buildDriverNavigation(ride),
               ] else ...[
                 if (ride.agreedFare != null)
                   Text('السعر المتفق عليه: ${ride.agreedFare!.toStringAsFixed(0)} جنيه', style: const TextStyle(color: DughryColors.goldBright)),

@@ -16,6 +16,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:url_launcher/url_launcher.dart';
 // ignore: deprecated_member_use
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -35,6 +36,7 @@ part 'features/commission.dart';
 part 'features/provider_profile.dart';
 part 'features/transport_registration.dart';
 part 'features/transport_service.dart';
+part 'features/transport_navigation.dart';
 part 'features/transport_booking.dart';
 part 'features/transport_finance.dart';
 
