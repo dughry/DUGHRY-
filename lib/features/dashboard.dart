@@ -6546,7 +6546,7 @@ TextButton(
                   )),
                   const SizedBox(height: 18),
                   ] ,
-                  if (_selectedAdminSection == 'providers') ...[
+                  if (_selectedAdminSection == 'providers' || _selectedAdminSection == 'restaurants') ...[
                   if (_providerRoleFilter == 'restaurantOwner') ...[
                     _adminSectionTitle('نسب ومحاسبة المطاعم'),
                     const _DughryRestaurantCommissionPanel(),
@@ -7001,9 +7001,14 @@ TextButton(
         borderRadius: BorderRadius.circular(14),
         onTap: () {
           setState(() {
-            _selectedAdminSection = section == 'restaurants' ? 'providers' : section;
+            _selectedAdminSection = section;
             if (section == 'restaurants') {
               _providerRoleFilter = 'restaurantOwner';
+              _providerStatusFilter = 'all';
+              _providerVisibleLimit = 20;
+              _providerSearchController.clear();
+            } else if (section == 'providers') {
+              _providerRoleFilter = 'all';
               _providerStatusFilter = 'all';
               _providerVisibleLimit = 20;
               _providerSearchController.clear();
