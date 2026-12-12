@@ -210,3 +210,214 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
     ]);
   }
 }
+
+/// One mandatory restaurant-wide rate, isolated from all other provider rates.
+class _DughryRestaurantCommissionPanel extends StatefulWidget {
+  const _DughryRestaurantCommissionPanel();
+
+  @override
+  State<_DughryRestaurantCommissionPanel> createState() => _DughryRestaurantCommissionPanelState();
+}
+
+class _DughryRestaurantCommissionPanelState extends State<_DughryRestaurantCommissionPanel> {
+  bool _loading = true, _saving = false, _enabled = false;
+  double _rate = 0;
+  DateTime? _effectiveAt;
+  String? _error;
+  final TextEditingController _rateController = TextEditingController();
+  List<Map<String, dynamic>> _history = [];
+  SupabaseClient get _client => dughryAdminSupabase;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      if (mounted) setState(() { _loading = false; _error = 'سجّل الدخول بحساب الإدارة لإدارة نسبة المطاعم.'; });
+      return;
+    }
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final settings = await _client.from('restaurant_commission_settings')
+          .select('commission_enabled,commission_rate,effective_at')
+          .eq('singleton', true).single();
+      final history = await _client.from('restaurant_commission_history')
+          .select('commission_enabled,commission_rate,effective_at,changed_at,note')
+          .order('changed_at', ascending: false).limit(10);
+      if (!mounted) return;
+      setState(() {
+        _enabled = settings['commission_enabled'] as bool? ?? false;
+        _rate = (settings['commission_rate'] as num?)?.toDouble() ?? 0;
+        _rateController.text = _rate.toStringAsFixed(2);
+        _effectiveAt = settings['effective_at'] == null
+            ? null : DateTime.tryParse(settings['effective_at'].toString())?.toLocal();
+        _history = (history as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() { _loading = false; _error = 'تعذر تحميل إعدادات عمولة المطاعم: ' + error.toString(); });
+    }
+  }
+
+  String _dateLabel(DateTime? date) {
+    if (date == null) return 'لم يُحدد بعد';
+    return date.year.toString().padLeft(4, '0') + '-' +
+        date.month.toString().padLeft(2, '0') + '-' +
+        date.day.toString().padLeft(2, '0');
+  }
+
+  Future<void> _chooseDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context, initialDate: _effectiveAt ?? now,
+      firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 10),
+      helpText: 'تاريخ بدء تطبيق النسبة على الطلبات الجديدة',
+    );
+    if (picked != null && mounted) {
+      setState(() => _effectiveAt = DateTime(picked.year, picked.month, picked.day));
+    }
+  }
+
+  Future<void> _save() async {
+    final rate = double.tryParse(_rateController.text.trim().replaceAll(',', '.'));
+    if (rate == null || rate < 0 || rate > 100) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('أدخل نسبة صحيحة من 0 إلى 100%.')));
+      return;
+    }
+    if (_enabled && _effectiveAt == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حدد تاريخ بدء التطبيق قبل تفعيل العمولة.')));
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final effectiveUtc = _effectiveAt?.toUtc().toIso8601String();
+      final nowUtc = DateTime.now().toUtc().toIso8601String();
+      await _client.from('restaurant_commission_settings').upsert({
+        'singleton': true, 'commission_enabled': _enabled, 'commission_rate': rate,
+        'effective_at': effectiveUtc, 'updated_at': nowUtc,
+        'updated_by': _client.auth.currentUser?.id,
+      });
+      await _client.from('restaurant_commission_history').insert({
+        'commission_enabled': _enabled, 'commission_rate': rate,
+        'effective_at': effectiveUtc, 'changed_at': nowUtc,
+        'changed_by': _client.auth.currentUser?.id,
+        'note': _enabled ? 'نسبة موحدة إلزامية لجميع المطاعم' : 'الفترة المجانية / العمولة متوقفة',
+      });
+
+      final restaurants = await _client.from('registration_requests').select('user_id')
+          .eq('role', 'merchant').eq('provider_type', 'restaurantOwner')
+          .eq('status', 'active').not('user_id', 'is', null);
+      final userIds = (restaurants as List)
+          .map((row) => (row as Map)['user_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty).toSet();
+      if (userIds.isNotEmpty) {
+        final body = _enabled
+            ? 'تم تحديد نسبة دوجري الموحدة للمطاعم: ' + rate.toStringAsFixed(2) +
+              '%. يبدأ التطبيق على الطلبات الجديدة من ' + _dateLabel(_effectiveAt) +
+              '. لا توجد نسب فردية.'
+            : 'فترة المطاعم الحالية مجانية، وعمولة دوجري متوقفة حتى إشعار آخر.';
+        await _client.from('in_app_notifications').insert(userIds.map((id) => {
+          'event_type': 'order_status_update',
+          'title': 'إعلان نسبة دوجري للمطاعم',
+          'body': body,
+          'entity_table': 'restaurant_commission_settings',
+          'entity_id': 'global',
+          'audience': 'user',
+          'recipient_user_id': id,
+          'metadata': {
+            'category_id': 'restaurants', 'commission_rate': rate,
+            'commission_enabled': _enabled, 'effective_at': effectiveUtc,
+          },
+        }).toList());
+      }
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم حفظ النسبة الموحدة وإعلانها للمطاعم النشطة.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ إعدادات عمولة المطاعم: ' + error.toString())),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  void dispose() { _rateController.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+    if (_error != null) return Card(
+      color: DughryColors.beigeSurface,
+      child: Padding(padding: const EdgeInsets.all(12), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(_error!, style: const TextStyle(color: DughryColors.inkText)),
+          TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+        ],
+      )),
+    );
+    return Card(
+      color: DughryColors.beigeSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('نظام عمولة المطاعم الموحد',
+            style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          const Text(
+            'نسبة واحدة إلزامية على جميع المطاعم. لا توجد نسبة فردية ولا زر قبول أو رفض للنسبة. تبدأ الفترة المجانية والعمولة لا تُحسب خلالها.',
+            style: TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.5)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تفعيل عمولة المطاعم'),
+            subtitle: Text(_enabled ? 'تُطبق بعد تاريخ البدء المحدد' : 'الفترة المجانية / العمولة متوقفة'),
+            value: _enabled,
+            onChanged: _saving ? null : (value) => setState(() => _enabled = value),
+          ),
+          TextField(
+            controller: _rateController, enabled: !_saving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'النسبة العامة لكل المطاعم', suffixText: '%',
+              helperText: 'من 0 إلى 100 — نفس النسبة على كل المطاعم'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('تاريخ بدء التطبيق'),
+            subtitle: Text(_dateLabel(_effectiveAt)),
+            trailing: const Icon(Icons.calendar_month, color: DughryColors.goldBright),
+            onTap: _saving ? null : _chooseDate,
+          ),
+          FilledButton.icon(
+            onPressed: _saving ? null : _save,
+            icon: const Icon(Icons.save_rounded),
+            label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ النسبة وإعلانها للمطاعم النشطة'),
+          ),
+          if (_saving) const LinearProgressIndicator(),
+          const Divider(height: 24),
+          const Text('سجل تغييرات نسبة المطاعم',
+            style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+          if (_history.isEmpty)
+            const Padding(padding: EdgeInsets.only(top: 8),
+              child: Text('لا توجد تغييرات مسجلة بعد.', style: TextStyle(color: DughryColors.inkText))),
+          ..._history.map((entry) {
+            final changed = DateTime.tryParse(entry['changed_at']?.toString() ?? '')?.toLocal();
+            final date = changed == null ? '—' : changed.toString().substring(0, 16);
+            final active = entry['commission_enabled'] == true;
+            final value = (entry['commission_rate'] as num?)?.toDouble() ?? 0;
+            final start = entry['effective_at'] == null
+                ? 'غير محدد'
+                : _dateLabel(DateTime.tryParse(entry['effective_at'].toString())?.toLocal());
+            return ListTile(
+              dense: true, contentPadding: EdgeInsets.zero,
+              title: Text(active ? 'عمولة مفعلة: ' + value.toStringAsFixed(2) + '%' : 'العمولة متوقفة — فترة مجانية'),
+              subtitle: Text('سُجل: ' + date + ' • يبدأ: ' + start),
+            );
+          }),
+        ]),
+      ),
+    );
+  }
+}
