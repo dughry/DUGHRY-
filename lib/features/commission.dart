@@ -431,3 +431,183 @@ class _DughryRestaurantCommissionPanelState extends State<_DughryRestaurantCommi
     );
   }
 }
+
+
+/// Restaurant accounts are managed here, independently from the general
+/// provider directory. Only registrations explicitly typed as restaurantOwner
+/// are included.
+class _DughryRestaurantAccountsPanel extends StatefulWidget {
+  const _DughryRestaurantAccountsPanel();
+
+  @override
+  State<_DughryRestaurantAccountsPanel> createState() =>
+      _DughryRestaurantAccountsPanelState();
+}
+
+class _DughryRestaurantAccountsPanelState
+    extends State<_DughryRestaurantAccountsPanel> {
+  bool _loading = true;
+  final Set<String> _busyIds = {};
+  String? _error;
+  List<Map<String, dynamic>> _accounts = [];
+  SupabaseClient get _client => dughryAdminSupabase;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'إدارة حسابات المطاعم تحتاج جلسة إدارة موثقة.';
+      });
+      return;
+    }
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await _client
+          .from('registration_requests')
+          .select('id,full_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at')
+          .eq('role', 'merchant')
+          .eq('provider_type', 'restaurantOwner')
+          .order('created_at', ascending: false);
+      if (!mounted) return;
+      setState(() {
+        _accounts = (rows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .toList();
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'تعذر تحميل حسابات المطاعم: $error';
+      });
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'active': return 'نشط';
+      case 'suspended': return 'موقوف';
+      case 'rejected': return 'مرفوض';
+      default: return 'بانتظار المراجعة';
+    }
+  }
+
+  Future<void> _setStatus(Map<String, dynamic> account, String next) async {
+    final id = account['id']?.toString() ?? '';
+    final current = account['status']?.toString() ?? '';
+    if (id.isEmpty || _busyIds.contains(id)) return;
+    if (!DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('سجّل الدخول بحساب الإدارة قبل تعديل حساب المطعم.')),
+      );
+      return;
+    }
+    if (next == 'active' &&
+        (account['accepted_contract'] != true ||
+         (account['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
+         account['accepted_at'] == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا يمكن اعتماد المطعم قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.')),
+      );
+      return;
+    }
+    setState(() => _busyIds.add(id));
+    try {
+      final changed = await _client
+          .from('registration_requests')
+          .update({'status': next})
+          .eq('id', id)
+          .eq('role', 'merchant')
+          .eq('provider_type', 'restaurantOwner')
+          .eq('status', current)
+          .select('id');
+      if ((changed as List).isEmpty) {
+        throw StateError('تغيرت حالة الحساب. حدّث القائمة وحاول مرة أخرى.');
+      }
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(next == 'active' ? 'تم اعتماد حساب المطعم.' : next == 'rejected' ? 'تم رفض طلب المطعم.' : next == 'suspended' ? 'تم إيقاف حساب المطعم.' : 'تمت إعادة تفعيل حساب المطعم.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث حساب المطعم: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(
+      padding: EdgeInsets.all(16),
+      child: Center(child: CircularProgressIndicator()),
+    );
+    if (_error != null) return Card(
+      color: DughryColors.beigeSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(_error!, style: const TextStyle(color: DughryColors.inkText)),
+          TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+        ]),
+      ),
+    );
+    final pending = _accounts.where((row) => row['status'] == 'pendingAdmin').length;
+    final active = _accounts.where((row) => row['status'] == 'active').length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('حسابات المطاعم', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
+        TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: const Text('تحديث')),
+      ]),
+      Text('الإجمالي: ${_accounts.length} • النشطة: $active • بانتظار المراجعة: $pending',
+        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+      if (_accounts.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(10),
+          child: Text('لا توجد حسابات مطاعم مسجلة حتى الآن.', style: TextStyle(color: DughryColors.inkText)),
+        ),
+      ..._accounts.map((account) {
+        final id = account['id']?.toString() ?? '';
+        final status = account['status']?.toString() ?? '';
+        final busy = _busyIds.contains(id);
+        return Card(
+          color: DughryColors.beigeSurface,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(account['full_name']?.toString() ?? 'مطعم بدون اسم',
+                style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 4),
+              Text('الهاتف: ${account['phone'] ?? '—'} • البريد: ${account['email'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('المحافظة: ${account['governorate_ar'] ?? '—'} • العنوان: ${account['address_or_center'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('النشاط: ${account['primary_detail'] ?? '—'} • الحالة: ${_statusLabel(status)}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              if (busy) const LinearProgressIndicator(),
+              Wrap(spacing: 6, children: [
+                if (status == 'pendingAdmin') ...[
+                  TextButton(onPressed: busy ? null : () => _setStatus(account, 'rejected'), child: const Text('رفض')),
+                  FilledButton(onPressed: busy ? null : () => _setStatus(account, 'active'), child: const Text('اعتماد')),
+                ],
+                if (status == 'active')
+                  TextButton(onPressed: busy ? null : () => _setStatus(account, 'suspended'), child: const Text('إيقاف مؤقت')),
+                if (status == 'suspended')
+                  FilledButton(onPressed: busy ? null : () => _setStatus(account, 'active'), child: const Text('إعادة تفعيل')),
+              ]),
+            ]),
+          ),
+        );
+      }),
+    ]);
+  }
+}
