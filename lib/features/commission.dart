@@ -312,29 +312,37 @@ class _DughryRestaurantCommissionPanelState extends State<_DughryRestaurantCommi
       final userIds = (restaurants as List)
           .map((row) => (row as Map)['user_id']?.toString() ?? '')
           .where((id) => id.isNotEmpty).toSet();
+      var announcementResult = 'تم حفظ النسبة الموحدة؛ لا توجد مطاعم نشطة لإرسال الإعلان إليها حاليًا.';
       if (userIds.isNotEmpty) {
         final body = _enabled
             ? 'تم تحديد نسبة دوجري الموحدة للمطاعم: ' + rate.toStringAsFixed(2) +
               '%. يبدأ التطبيق على الطلبات الجديدة من ' + _dateLabel(_effectiveAt) +
               '. لا توجد نسب فردية.'
             : 'فترة المطاعم الحالية مجانية، وعمولة دوجري متوقفة حتى إشعار آخر.';
-        await _client.from('in_app_notifications').insert(userIds.map((id) => {
-          'event_type': 'order_status_update',
-          'title': 'إعلان نسبة دوجري للمطاعم',
-          'body': body,
-          'entity_table': 'restaurant_commission_settings',
-          'entity_id': 'global',
-          'audience': 'user',
-          'recipient_user_id': id,
-          'metadata': {
-            'category_id': 'restaurants', 'commission_rate': rate,
-            'commission_enabled': _enabled, 'effective_at': effectiveUtc,
-          },
-        }).toList());
+        try {
+          await _client.from('in_app_notifications').insert(userIds.map((id) => {
+            'event_type': 'order_status_update',
+            'title': 'إعلان نسبة دوجري للمطاعم',
+            'body': body,
+            'entity_table': 'restaurant_commission_settings',
+            'entity_id': 'global',
+            'audience': 'user',
+            'recipient_user_id': id,
+            'metadata': {
+              'category_id': 'restaurants', 'commission_rate': rate,
+              'commission_enabled': _enabled, 'effective_at': effectiveUtc,
+            },
+          }).toList());
+          announcementResult = 'تم حفظ النسبة الموحدة وإرسال الإعلان إلى ' +
+              userIds.length.toString() + ' مطعم نشط.';
+        } catch (notificationError) {
+          announcementResult = 'تم حفظ النسبة، لكن تعذر إرسال الإعلان: ' +
+              notificationError.toString();
+        }
       }
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم حفظ النسبة الموحدة وإعلانها للمطاعم النشطة.')),
+        SnackBar(content: Text(announcementResult)),
       );
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
