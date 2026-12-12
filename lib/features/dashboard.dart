@@ -3368,9 +3368,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
 
   List<Widget> _actions(DughryOrderRecord order) {
     if (order.statusText == 'ملغي') return [];
-    final canRespondToNewOrder = widget.role == UserRoleType.restaurantOwner
-        ? order.adminApprovalStatus == 'approved'
-        : order.adminApprovalStatus != 'approved';
+    // Restaurant owners control acceptance/rejection; no admin approval is required.
+    final canRespondToNewOrder = widget.role == UserRoleType.restaurantOwner ||
+        order.adminApprovalStatus != 'approved';
     if (canRespondToNewOrder &&
         order.statusText == 'بانتظار الاستلام') {
       return [
@@ -4016,6 +4016,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   List<Map<String, dynamic>> _pendingProfileChanges = [];
   bool _loadingRemoteOrders = false;
   String? _remoteOrdersError;
+  final Set<String> _restaurantOrderIds = {};
   bool _loadingMonitoring = false;
   String? _monitoringError;
   List<Map<String, dynamic>> _monitoringOrders = [];
@@ -4091,6 +4092,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (mounted) setState(() { _loadingRemoteOrders = true; _remoteOrdersError = null; });
     try {
       await DughryAppStateStore.refreshRemoteOrders();
+      final restaurantItems = await dughryAdminSupabase
+          .from('customer_order_items')
+          .select('order_id')
+          .eq('category_id', 'restaurants');
+      _restaurantOrderIds
+        ..clear()
+        ..addAll((restaurantItems as List)
+            .map((row) => (row as Map)['order_id']?.toString() ?? '')
+            .where((id) => id.isNotEmpty));
       if (mounted) setState(() { _loadingRemoteOrders = false; _remoteOrdersError = null; });
     } catch (error) {
       if (mounted) setState(() {
@@ -5616,6 +5626,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     }
   }
 
+  bool _isRestaurantOrder(DughryOrderRecord order) =>
+      _restaurantOrderIds.contains(order.orderId);
+
   Future<void> _saveOrderChanges(
     String orderId,
     Map<String, dynamic> changes,
@@ -6388,7 +6401,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           style: const TextStyle(color: DughryColors.inkText, fontSize: 11, height: 1.5)),
                         const SizedBox(height: 6),
                         Wrap(spacing: 4, runSpacing: 2, children: [
-                          TextButton(
+                          if (!_isRestaurantOrder(order)) ...[
+TextButton(
                             onPressed: order.adminApprovalStatus == 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'admin_approval_status': 'approved',
                               'status_text': 'تمت موافقة الإدارة',
@@ -6399,7 +6413,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                               'admin_approval_status': 'rejected',
                               'status_text': 'رفضت الإدارة الطلب',
                             }),
-                            child: const Text('رفض')),
+                            child: const Text('رفض'))
+                           ],,
                           TextButton(
                             onPressed: order.adminApprovalStatus != 'approved' ? null : () => _saveOrderChanges(order.orderId, {
                               'preparation_status': 'preparing',
