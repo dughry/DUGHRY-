@@ -15,7 +15,7 @@ set search_path = ''
 as $function$
   select coalesce(
     auth.uid() is not null
-    and coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'
+    and coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'department_admin'
     and (
       public.is_dughry_owner_admin()
       or exists (
@@ -51,7 +51,7 @@ create policy dughry_owner_admin_guard
 on public.provider_directory as restrictive
 for all to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -59,12 +59,26 @@ using (
   )
 )
 with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
     and category_key = 'restaurants'
   )
+);
+
+-- Dedicated department_admin claim does not satisfy legacy global-admin policies.
+-- These permissive policies grant only the restaurant rows checked again by the restrictive guards.
+drop policy if exists restaurant_department_admin_manage_directory on public.provider_directory;
+create policy restaurant_department_admin_manage_directory
+on public.provider_directory for all to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and category_key = 'restaurants'
+)
+with check (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and category_key = 'restaurants'
 );
 
 -- Applications are linked one-to-one to provider_directory by id/provider_id.
@@ -73,7 +87,7 @@ create policy dughry_owner_admin_guard
 on public.registration_requests as restrictive
 for all to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -85,7 +99,7 @@ using (
   )
 )
 with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -94,6 +108,26 @@ with check (
       where d.provider_id = registration_requests.id
         and d.category_key = 'restaurants'
     )
+  )
+);
+
+drop policy if exists restaurant_department_admin_manage_applications on public.registration_requests;
+create policy restaurant_department_admin_manage_applications
+on public.registration_requests for all to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = registration_requests.id
+      and d.category_key = 'restaurants'
+  )
+)
+with check (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = registration_requests.id
+      and d.category_key = 'restaurants'
   )
 );
 
@@ -103,7 +137,7 @@ create policy dughry_owner_admin_guard
 on public.provider_catalog_items as restrictive
 for all to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -116,7 +150,7 @@ using (
   )
 )
 with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -129,13 +163,35 @@ with check (
   )
 );
 
+drop policy if exists restaurant_department_admin_manage_catalog on public.provider_catalog_items;
+create policy restaurant_department_admin_manage_catalog
+on public.provider_catalog_items for all to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and category_key = 'restaurants'
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = provider_catalog_items.provider_id
+      and d.category_key = 'restaurants'
+  )
+)
+with check (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and category_key = 'restaurants'
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = provider_catalog_items.provider_id
+      and d.category_key = 'restaurants'
+  )
+);
+
 -- Orders: restaurant managers can monitor only. Order acceptance/rejection remains with the restaurant.
 drop policy if exists dughry_owner_admin_guard on public.customer_orders;
 create policy dughry_owner_admin_guard
 on public.customer_orders as restrictive
 for select to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -149,16 +205,28 @@ using (
 create policy customer_orders_owner_only_admin_write_update
 on public.customer_orders as restrictive
 for update to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_orders_owner_only_admin_write_insert
 on public.customer_orders as restrictive
 for insert to authenticated
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_orders_owner_only_admin_write_delete
 on public.customer_orders as restrictive
 for delete to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
+
+drop policy if exists restaurant_department_admin_read_orders on public.customer_orders;
+create policy restaurant_department_admin_read_orders
+on public.customer_orders for select to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = customer_orders.assigned_provider_id
+      and d.category_key = 'restaurants'
+  )
+);
 
 -- Child order records inherit department scope through the parent order.
 drop policy if exists dughry_owner_admin_guard on public.customer_order_items;
@@ -166,7 +234,7 @@ create policy dughry_owner_admin_guard
 on public.customer_order_items as restrictive
 for select to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -181,23 +249,36 @@ using (
 create policy customer_order_items_owner_only_admin_write_update
 on public.customer_order_items as restrictive
 for update to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_order_items_owner_only_admin_write_insert
 on public.customer_order_items as restrictive
 for insert to authenticated
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_order_items_owner_only_admin_write_delete
 on public.customer_order_items as restrictive
 for delete to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
+
+drop policy if exists restaurant_department_admin_read_order_items on public.customer_order_items;
+create policy restaurant_department_admin_read_order_items
+on public.customer_order_items for select to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.customer_orders o
+    join public.provider_directory d on d.provider_id = o.assigned_provider_id
+    where o.order_id = customer_order_items.order_id
+      and d.category_key = 'restaurants'
+  )
+);
 
 drop policy if exists dughry_owner_admin_guard on public.customer_order_events;
 create policy dughry_owner_admin_guard
 on public.customer_order_events as restrictive
 for select to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -212,23 +293,36 @@ using (
 create policy customer_order_events_owner_only_admin_write_update
 on public.customer_order_events as restrictive
 for update to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_order_events_owner_only_admin_write_insert
 on public.customer_order_events as restrictive
 for insert to authenticated
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_order_events_owner_only_admin_write_delete
 on public.customer_order_events as restrictive
 for delete to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
+
+drop policy if exists restaurant_department_admin_read_order_events on public.customer_order_events;
+create policy restaurant_department_admin_read_order_events
+on public.customer_order_events for select to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.customer_orders o
+    join public.provider_directory d on d.provider_id = o.assigned_provider_id
+    where o.order_id = customer_order_events.order_id
+      and d.category_key = 'restaurants'
+  )
+);
 
 drop policy if exists dughry_owner_admin_guard on public.customer_order_reviews;
 create policy dughry_owner_admin_guard
 on public.customer_order_reviews as restrictive
 for select to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -242,16 +336,28 @@ using (
 create policy customer_order_reviews_owner_only_admin_write_update
 on public.customer_order_reviews as restrictive
 for update to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_order_reviews_owner_only_admin_write_insert
 on public.customer_order_reviews as restrictive
 for insert to authenticated
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy customer_order_reviews_owner_only_admin_write_delete
 on public.customer_order_reviews as restrictive
 for delete to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
+
+drop policy if exists restaurant_department_admin_read_reviews on public.customer_order_reviews;
+create policy restaurant_department_admin_read_reviews
+on public.customer_order_reviews for select to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = customer_order_reviews.provider_id
+      and d.category_key = 'restaurants'
+  )
+);
 
 -- Provider profile change requests may be reviewed only for restaurant providers.
 drop policy if exists dughry_owner_admin_guard on public.provider_profile_change_requests;
@@ -259,7 +365,7 @@ create policy dughry_owner_admin_guard
 on public.provider_profile_change_requests as restrictive
 for all to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -271,7 +377,7 @@ using (
   )
 )
 with check (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -299,13 +405,34 @@ using (
   )
 );
 
+drop policy if exists restaurant_department_admin_review_profile_changes
+  on public.provider_profile_change_requests;
+create policy restaurant_department_admin_review_profile_changes
+on public.provider_profile_change_requests for all to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = provider_profile_change_requests.provider_request_id
+      and d.category_key = 'restaurants'
+  )
+)
+with check (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and exists (
+    select 1 from public.provider_directory d
+    where d.provider_id = provider_profile_change_requests.provider_request_id
+      and d.category_key = 'restaurants'
+  )
+);
+
 -- Finance: restaurant manager may view restaurant ledger/closures, but cannot write or close accounts.
 drop policy if exists dughry_owner_admin_guard on public.provider_financial_ledger;
 create policy dughry_owner_admin_guard
 on public.provider_financial_ledger as restrictive
 for select to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -319,16 +446,16 @@ using (
 create policy provider_financial_ledger_owner_only_admin_write_update
 on public.provider_financial_ledger as restrictive
 for update to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy provider_financial_ledger_owner_only_admin_write_insert
 on public.provider_financial_ledger as restrictive
 for insert to authenticated
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy provider_financial_ledger_owner_only_admin_write_delete
 on public.provider_financial_ledger as restrictive
 for delete to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 
 drop policy if exists provider_financial_closings_read_restaurant_admin
   on public.provider_financial_closings;
@@ -344,13 +471,34 @@ using (
   )
 );
 
+drop policy if exists restaurant_department_admin_read_notifications
+  on public.in_app_notifications;
+create policy restaurant_department_admin_read_notifications
+on public.in_app_notifications for select to authenticated
+using (
+  coalesce((select private.is_department_admin('restaurants')), false)
+  and audience = 'admin'
+  and (
+    coalesce(metadata ->> 'category_id', '') = 'restaurants'
+    or (
+      entity_table = 'customer_orders'
+      and exists (
+        select 1 from public.customer_orders o
+        join public.provider_directory d on d.provider_id = o.assigned_provider_id
+        where o.order_id = in_app_notifications.entity_id
+          and d.category_key = 'restaurants'
+      )
+    )
+  )
+);
+
 -- Admin inbox notifications: department admins only see restaurant-tagged notices.
 drop policy if exists dughry_owner_admin_guard on public.in_app_notifications;
 create policy dughry_owner_admin_guard
 on public.in_app_notifications as restrictive
 for select to authenticated
 using (
-  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin'
+  coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin')
   or coalesce((select public.is_dughry_owner_admin()), false)
   or (
     coalesce((select private.is_department_admin('restaurants')), false)
@@ -374,13 +522,13 @@ using (
 create policy in_app_notifications_owner_only_admin_write_update
 on public.in_app_notifications as restrictive
 for update to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false))
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy in_app_notifications_owner_only_admin_write_insert
 on public.in_app_notifications as restrictive
 for insert to authenticated
-with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+with check (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
 create policy in_app_notifications_owner_only_admin_write_delete
 on public.in_app_notifications as restrictive
 for delete to authenticated
-using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') <> 'admin' or coalesce((select public.is_dughry_owner_admin()), false));
+using (coalesce((select auth.jwt() -> 'app_metadata' ->> 'role'), '') not in ('admin', 'department_admin') or coalesce((select public.is_dughry_owner_admin()), false));
