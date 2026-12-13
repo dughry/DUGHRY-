@@ -531,8 +531,16 @@ class DughryLocationStore {
       availabilityOverrides[gov.id] ?? (gov.isAvailable || gov.id == 'minya');
 
   static String governorateAvailabilityLabel(GovernorateItem gov) {
-    if (gov.id == 'minya' && !availabilityOverrides.containsKey(gov.id)) {
-      return 'متاحة جزئياً — العدوة فقط';
+    if (gov.id == 'minya' && isGovernorateAvailable(gov)) {
+      final centers = areasForGovernorate(gov.id);
+      final availableCount = centers
+          .where((center) => isCenterAvailable(gov.id, center))
+          .length;
+      if (availableCount < centers.length) {
+        return availableCount == 1
+            ? 'متاحة جزئياً — العدوة فقط'
+            : 'متاحة جزئياً — $availableCount من ${centers.length} مركز';
+      }
     }
     return isGovernorateAvailable(gov) ? 'متاحة للعملاء' : 'مغلقة / قريباً';
   }
