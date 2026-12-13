@@ -7366,6 +7366,10 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
   List<Map<String, dynamic>> _accounts = [];
   List<Map<String, dynamic>> _orders = [];
   String? _ordersError;
+  bool _globalCommissionEnabled = false;
+  double _globalCommissionRate = 0;
+  Map<String, Map<String, dynamic>> _providerCommissionRates = {};
+  List<Map<String, dynamic>> _commissionHistory = [];
   SupabaseClient get _client => dughryAdminSupabase;
 
   @override
@@ -7396,6 +7400,35 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
           .where((id) => id.isNotEmpty).toList();
       var orders = <Map<String, dynamic>>[];
       String? ordersError;
+      var globalCommissionEnabled = false;
+      var globalCommissionRate = 0.0;
+      var providerCommissionRates = <String, Map<String, dynamic>>{};
+      var commissionHistory = <Map<String, dynamic>>[];
+      try {
+        final globalRow = await _client.from('supermarket_commission_settings')
+            .select('commission_enabled,commission_rate')
+            .eq('singleton', true).maybeSingle();
+        if (globalRow != null) {
+          globalCommissionEnabled = globalRow['commission_enabled'] == true;
+          globalCommissionRate = (globalRow['commission_rate'] as num?)?.toDouble() ?? 0;
+        }
+        if (providerIds.isNotEmpty) {
+          final rateRows = await _client.from('supermarket_provider_commission_rates')
+              .select('provider_id,commission_enabled,commission_rate,effective_at')
+              .inFilter('provider_id', providerIds);
+          for (final row in (rateRows as List)) {
+            final rate = Map<String, dynamic>.from(row as Map);
+            providerCommissionRates[rate['provider_id'].toString()] = rate;
+          }
+        }
+        final historyRows = await _client.from('supermarket_commission_history')
+            .select('scope,provider_id,commission_enabled,commission_rate,effective_at,changed_at,note')
+            .order('changed_at', ascending: false).limit(8);
+        commissionHistory = (historyRows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      } catch (error) {
+        ordersError = 'تعذر تحميل إعدادات عمولة السوبر ماركت: $error';
+      }
       if (providerIds.isNotEmpty) {
         try {
           final orderRows = await _client.from('customer_orders')
@@ -7414,6 +7447,10 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         _accounts = accounts;
         _orders = orders;
         _ordersError = ordersError;
+        _globalCommissionEnabled = globalCommissionEnabled;
+        _globalCommissionRate = globalCommissionRate;
+        _providerCommissionRates = providerCommissionRates;
+        _commissionHistory = commissionHistory;
         _loading = false;
       });
     } catch (error) {
@@ -7470,6 +7507,118 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         SnackBar(content: Text('تعذر تحديث حالة المتجر: $error')));
     } finally {
       if (mounted) setState(() => _busyIds.remove(id));
+    }
+  }
+
+  Future<void> _editGlobalCommission() async {
+    final controller = TextEditingController(text: _globalCommissionRate.toStringAsFixed(2));
+    var enabled = _globalCommissionEnabled;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
+        AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: const Text('عمولة السوبر ماركت العامة',
+            style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('تفعيل العمولة', style: TextStyle(color: DughryColors.inkText)),
+              value: enabled,
+              onChanged: (value) => setDialogState(() => enabled = value),
+            ),
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'النسبة المئوية %'),
+            ),
+            const SizedBox(height: 6),
+            const Text('تُستخدم هذه النسبة افتراضيًا للمتاجر التي ليس لها نسبة خاصة.',
+              style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حفظ')),
+          ],
+        )),
+    );
+    final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+    controller.dispose();
+    if (save != true) return;
+    if (rate == null || rate < 0 || rate > 100) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أدخل نسبة صحيحة من 0 إلى 100.')));
+      return;
+    }
+    try {
+      await _client.from('supermarket_commission_settings').update({
+        'commission_enabled': enabled,
+        'commission_rate': rate,
+        'effective_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('singleton', true);
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ العمولة العامة: $error')));
+    }
+  }
+
+  Future<void> _editProviderCommission(Map<String, dynamic> account) async {
+    final id = account['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final current = _providerCommissionRates[id];
+    final controller = TextEditingController(
+      text: ((current?['commission_rate'] as num?)?.toDouble() ?? _globalCommissionRate).toStringAsFixed(2));
+    var enabled = current?['commission_enabled'] == true;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
+        AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: Text('عمولة ${account['full_name'] ?? 'المتجر'}',
+            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('تفعيل النسبة الخاصة', style: TextStyle(color: DughryColors.inkText)),
+              subtitle: const Text('عند إيقافها تُستخدم النسبة العامة.',
+                style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              value: enabled,
+              onChanged: (value) => setDialogState(() => enabled = value),
+            ),
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'النسبة الخاصة %'),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
+            ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('حفظ')),
+          ],
+        )),
+    );
+    final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+    controller.dispose();
+    if (save != true) return;
+    if (rate == null || rate < 0 || rate > 100) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أدخل نسبة صحيحة من 0 إلى 100.')));
+      return;
+    }
+    try {
+      await _client.from('supermarket_provider_commission_rates').upsert({
+        'provider_id': id,
+        'commission_enabled': enabled,
+        'commission_rate': rate,
+        'effective_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'provider_id');
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ عمولة المتجر: $error')));
     }
   }
 
@@ -7572,6 +7721,38 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         const SizedBox(width: 6),
         Expanded(child: _adminCountCard('موقوفة', suspended)),
       ]),
+      const SizedBox(height: 14),
+      Card(
+        color: DughryColors.beigeSurface,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('إعدادات عمولة السوبر ماركت',
+              style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+            const SizedBox(height: 5),
+            Text('العمولة العامة: ${_globalCommissionRate.toStringAsFixed(2)}% • ${_globalCommissionEnabled ? 'مفعّلة' : 'متوقفة'}',
+              style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+            Align(alignment: Alignment.centerRight,
+              child: TextButton.icon(onPressed: _editGlobalCommission,
+                icon: const Icon(Icons.percent), label: const Text('تعديل النسبة العامة'))),
+            const Divider(),
+            const Text('آخر تغييرات النسب',
+              style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
+            if (_commissionHistory.isEmpty)
+              const Text('لا توجد تغييرات مسجلة بعد.',
+                style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            ..._commissionHistory.take(5).map((entry) {
+              final providerId = entry['provider_id']?.toString();
+              final provider = _accounts.where((a) => a['id']?.toString() == providerId).toList();
+              final label = entry['scope'] == 'global' ? 'النسبة العامة' :
+                (provider.isEmpty ? 'متجر' : provider.first['full_name']?.toString() ?? 'متجر');
+              final date = DateTime.tryParse(entry['changed_at']?.toString() ?? '')?.toLocal();
+              return Text('$label • ${entry['commission_rate']}% • ${entry['commission_enabled'] == true ? 'مفعّلة' : 'متوقفة'} • ${date?.toString().substring(0, 16) ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10));
+            }),
+          ]),
+        ),
+      ),
       const SizedBox(height: 12),
       Text('طلبات السوبر ماركت ومتابعة المبيعات',
         style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
@@ -7681,6 +7862,8 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
               Wrap(spacing: 4, children: [
                 TextButton(onPressed: () => _showCatalog(account),
                   child: const Text('عرض المنتجات والأسعار')),
+                TextButton(onPressed: () => _editProviderCommission(account),
+                  child: Text(_providerCommissionRates.containsKey(id) ? 'تعديل عمولة المتجر' : 'تحديد عمولة خاصة')),
                 if (status != 'active' && status != 'rejected')
                   TextButton(onPressed: busy ? null : () => _setStatus(account, 'active'),
                     child: const Text('اعتماد / تفعيل')),
