@@ -5525,14 +5525,38 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
         throw StateError('انتهت جلسة المدير. سجل الدخول مرة أخرى قبل حفظ القرار.');
       }
 
-      await dughryAdminSupabase.rpc(
-        'admin_review_provider_profile_change',
-        params: {
-          'p_request_id': requestId,
-          'p_decision': decision == 'approve' ? 'approved' : 'rejected',
-          'p_rejection_reason': decision == 'reject' ? rejectionReason : null,
-        },
-      );
+      if (decision == 'approve') {
+        // Approval updates two rows and must use the atomic database function.
+        await dughryAdminSupabase.rpc(
+          'admin_review_provider_profile_change',
+          params: {
+            'p_request_id': requestId,
+            'p_decision': 'approved',
+            'p_rejection_reason': null,
+          },
+        );
+      } else {
+        // Rejection remains the existing single-row conditional update.
+        final updated = await dughryAdminSupabase
+            .from('provider_profile_change_requests')
+            .update({
+              'status': 'rejected',
+              'rejection_reason': rejectionReason,
+              'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+              'reviewed_by': dughryAdminSupabase.auth.currentUser?.id,
+            })
+            .eq('id', requestId)
+            .eq('provider_request_id', providerRequestId)
+            .eq('status', 'pending')
+            .select('id');
+        if ((updated as List).isEmpty) {
+          await _loadRemoteRequests();
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('الطلب اتراجع أو اتغير بالفعل. تم تحديث القائمة دون تكرار القرار.')),
+          );
+          return;
+        }
+      }
       await _loadRemoteRequests();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(
