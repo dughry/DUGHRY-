@@ -456,6 +456,8 @@ class DughryPortalStore {
             : null,
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
+        if (record.role != UserRoleType.transportProvider)
+          'contract_text': DughryProviderContract.currentText,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
         if (record.role == UserRoleType.transportProvider) 'transport_details': record.transportDetails,
       });
