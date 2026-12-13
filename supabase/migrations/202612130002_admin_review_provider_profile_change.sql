@@ -46,6 +46,7 @@ begin
 
   if not found
      or v_provider.user_id is distinct from v_request.provider_user_id
+     or v_provider.role is null
      or v_provider.role not in ('merchant', 'doctor', 'technician')
      or coalesce(v_provider.provider_type, '') = 'transportProvider' then
     raise exception 'linked provider is missing or outside the general provider scope';
