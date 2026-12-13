@@ -1,6 +1,9 @@
 name: Build DUGHRY Flutter APK
 
 on:
+  push:
+    branches:
+      - work/supermarket-admin-from-build-773-2026-12-13
   workflow_dispatch:
 
 concurrency:
