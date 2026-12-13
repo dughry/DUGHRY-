@@ -597,11 +597,7 @@ class _DughryRestaurantAccountsPanelState
                     const Padding(padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text('لا توجد أصناف مسجلة لهذا المطعم حتى الآن.',
                         style: TextStyle(color: DughryColors.inkText))),
-                  ...catalog.map((item) => Card(
-                    color: Colors.white,
-                    child: ListTile(
-                      title: Text(item['name']?.toString() ?? 'صنف بدون اسم',
-                        style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+                  _DughryRestaurantCatalogManager(providerId: id, initialItems: catalog),
                       subtitle: Text('${item['description'] ?? ''}\nالحالة: ${item['status'] ?? '—'}',
                         style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                       trailing: Text('${item['price'] ?? '—'} ج.م',
@@ -731,6 +727,102 @@ class _DughryRestaurantAccountsPanelState
               ]),
             ])));
       }),
+    ]);
+  }
+}
+
+
+class _DughryRestaurantCatalogManager extends StatefulWidget {
+  final String providerId;
+  final List<Map<String, dynamic>> initialItems;
+  const _DughryRestaurantCatalogManager({required this.providerId, required this.initialItems});
+  @override
+  State<_DughryRestaurantCatalogManager> createState() => _DughryRestaurantCatalogManagerState();
+}
+
+class _DughryRestaurantCatalogManagerState extends State<_DughryRestaurantCatalogManager> {
+  late List<Map<String, dynamic>> _items;
+  bool _saving = false;
+  SupabaseClient get _client => dughryAdminSupabase;
+  @override
+  void initState() { super.initState(); _items = widget.initialItems.map((e) => Map<String,dynamic>.from(e)).toList(); }
+
+  Future<void> _reload() async {
+    final rows = await _client.from('provider_catalog_items')
+      .select('id,name,description,price,unit_label,image_url,status,created_at')
+      .eq('provider_id', widget.providerId).eq('category_key','restaurants')
+      .order('created_at', ascending: false);
+    if (mounted) setState(() => _items = (rows as List).map((e) => Map<String,dynamic>.from(e as Map)).toList());
+  }
+
+  Future<void> _edit([Map<String,dynamic>? item]) async {
+    if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('يلزم دخول الإدارة الموثق.'))); return;
+    }
+    final n=TextEditingController(text:item?['name']?.toString()??'');
+    final d=TextEditingController(text:item?['description']?.toString()??'');
+    final p=TextEditingController(text:item?['price']?.toString()??'');
+    final u=TextEditingController(text:item?['unit_label']?.toString()??'لكل قطعة');
+    final img=TextEditingController(text:item?['image_url']?.toString()??'');
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(
+      backgroundColor:DughryColors.beigeSurface,
+      title:Text(item==null?'إضافة صنف':'تعديل الصنف',style:const TextStyle(color:DughryColors.inkText)),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:n,decoration:const InputDecoration(labelText:'اسم الصنف *')),
+        TextField(controller:d,decoration:const InputDecoration(labelText:'الوصف'),maxLines:2),
+        TextField(controller:p,decoration:const InputDecoration(labelText:'السعر بالجنيه *'),keyboardType:const TextInputType.numberWithOptions(decimal:true)),
+        TextField(controller:u,decoration:const InputDecoration(labelText:'وحدة البيع')),
+        TextField(controller:img,decoration:const InputDecoration(labelText:'رابط الصورة (اختياري)'),keyboardType:TextInputType.url),
+      ])),
+      actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('إلغاء')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('حفظ'))],
+    ));
+    if(ok!=true){n.dispose();d.dispose();p.dispose();u.dispose();img.dispose();return;}
+    final price=double.tryParse(p.text.trim().replaceAll(',','.'));
+    if(n.text.trim().isEmpty||price==null||price<=0){
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('أدخل اسم الصنف وسعرًا صحيحًا أكبر من صفر.')));
+      n.dispose();d.dispose();p.dispose();u.dispose();img.dispose();return;
+    }
+    setState(()=>_saving=true);
+    try{
+      final values=<String,dynamic>{'provider_id':widget.providerId,'category_key':'restaurants','name':n.text.trim(),
+        'description':d.text.trim(),'price':price,'unit_label':u.text.trim().isEmpty?'لكل قطعة':u.text.trim(),
+        'image_url':img.text.trim().isEmpty?null:img.text.trim(),'updated_at':DateTime.now().toUtc().toIso8601String()};
+      if(item==null){values['status']='active';await _client.from('provider_catalog_items').insert(values);}
+      else{await _client.from('provider_catalog_items').update(values).eq('id',item['id'].toString()).eq('provider_id',widget.providerId);}
+      await _reload();
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ الصنف على الخادم.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ الصنف: $e')));}
+    finally{n.dispose();d.dispose();p.dispose();u.dispose();img.dispose();if(mounted)setState(()=>_saving=false);}
+  }
+
+  Future<void> _status(Map<String,dynamic> item,String status) async {
+    if(!DughryPortalStore.isAdminAuthenticated||DughryPortalStore.isAdminPreviewSession)return;
+    setState(()=>_saving=true);
+    try{
+      await _client.from('provider_catalog_items').update({'status':status,'updated_at':DateTime.now().toUtc().toIso8601String()})
+        .eq('id',item['id'].toString()).eq('provider_id',widget.providerId);
+      await _reload();
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر تحديث الحالة: $e')));}
+    finally{if(mounted)setState(()=>_saving=false);}
+  }
+
+  @override
+  Widget build(BuildContext context){
+    final active=_items.where((e)=>e['status']=='active').length;
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Row(children:[Expanded(child:Text('الأصناف: ${_items.length} • النشطة: $active',style:const TextStyle(color:DughryColors.inkText,fontWeight:FontWeight.w800))),
+        IconButton(onPressed:_saving?null:()=>_edit(),icon:const Icon(Icons.add_circle,color:DughryColors.goldBright),tooltip:'إضافة صنف')]),
+      if(_items.isEmpty)const Text('لا توجد أصناف مسجلة لهذا المطعم.',style:TextStyle(color:DughryColors.inkText)),
+      ..._items.map((item){
+        final st=item['status']?.toString()??'pending';
+        return Card(color:Colors.white,child:ListTile(
+          title:Text(item['name']?.toString()??'صنف بدون اسم',style:const TextStyle(color:DughryColors.inkText,fontWeight:FontWeight.w800)),
+          subtitle:Text('${item['description']??''} • ${item['unit_label']??'لكل قطعة'} • الحالة: $st',style:const TextStyle(color:DughryColors.inkText,fontSize:11)),
+          trailing:PopupMenuButton<String>(enabled:!_saving,onSelected:(v){if(v=='edit')_edit(item);else _status(item,v);},
+            itemBuilder:(_)=>[const PopupMenuItem(value:'edit',child:Text('تعديل')),if(st!='active')const PopupMenuItem(value:'active',child:Text('تفعيل / إظهار')),if(st=='active')const PopupMenuItem(value:'suspended',child:Text('إيقاف مؤقت')),if(st!='rejected')const PopupMenuItem(value:'rejected',child:Text('رفض'))]),
+        ));
+      }),
+      if(_saving)const LinearProgressIndicator(),
     ]);
   }
 }
