@@ -34,7 +34,7 @@ class DughryColors {
     colors: [
       skyBackgroundSoft,
       skyBackground,
-      Color(0xFFE5F1F7),
+      Color(0xFFEDE6D6),
     ],
     stops: [0.0, 0.55, 1.0],
   );
