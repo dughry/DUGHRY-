@@ -55,27 +55,8 @@ class DughryColors {
     ],
   );
 
-  // Preserve the established home-screen appearance and driver registration.
-  static ThemeData get originalTheme => ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.light,
-    scaffoldBackgroundColor: skyBackground,
-    colorScheme: const ColorScheme.light(
-      primary: royalNavyDeep,
-      secondary: goldPrimary,
-      error: crimsonRed,
-      surface: Colors.white,
-      onPrimary: Colors.white,
-      onSurface: royalNavyDeep,
-    ),
-    fontFamily: 'Cairo',
-    textTheme: const TextTheme(
-      headlineMedium: TextStyle(color: royalNavyDeep, fontWeight: FontWeight.w800),
-      titleLarge: TextStyle(color: royalNavyDeep, fontWeight: FontWeight.w700),
-      bodyLarge: TextStyle(color: royalNavyDeep),
-      bodyMedium: TextStyle(color: royalNavyMid),
-    ),
-  );
+  // Use the same accessible palette on the home screen and every other page.
+  static ThemeData get originalTheme => unifiedPageTheme;
 
   // Unified visual system for every screen except home and driver registration.
   static ThemeData get unifiedPageTheme => ThemeData(
@@ -138,8 +119,8 @@ class DughryColors {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ButtonStyle(
-        backgroundColor: MaterialStatePropertyAll(beigeRaised),
-        foregroundColor: MaterialStatePropertyAll(inkText),
+        backgroundColor: MaterialStatePropertyAll(royalNavyDeep),
+        foregroundColor: MaterialStatePropertyAll(Colors.white),
         textStyle: MaterialStatePropertyAll(TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800)),
       ),
     ),
