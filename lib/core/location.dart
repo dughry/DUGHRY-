@@ -508,7 +508,20 @@ class DughryLocationStore {
     String center,
     bool enabled,
   ) async {
-    final key = '$governorateId::${canonicalAreaLabel(center)}';
+    final canonicalCenter = canonicalAreaLabel(center);
+    final authClient = dughryActiveAuthSupabase;
+    final userId = authClient.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('سجل الدخول بحساب المدير المتصل بالخادم أولاً.');
+    }
+    await authClient.from('dughry_center_availability').upsert({
+      'governorate_id': governorateId,
+      'center_name': canonicalCenter,
+      'is_available': enabled,
+      'updated_by': userId,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'governorate_id,center_name');
+    final key = '$governorateId::$canonicalCenter';
     centerAvailabilityOverrides[key] = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('center_enabled_$key', enabled);
@@ -525,6 +538,17 @@ class DughryLocationStore {
   }
 
   static Future<void> setGovernorateAvailability(String id, bool enabled) async {
+    final authClient = dughryActiveAuthSupabase;
+    final userId = authClient.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('سجل الدخول بحساب المدير المتصل بالخادم أولاً.');
+    }
+    await authClient.from('dughry_governorate_availability').upsert({
+      'governorate_id': id,
+      'is_available': enabled,
+      'updated_by': userId,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'governorate_id');
     availabilityOverrides[id] = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('governorate_enabled_$id', enabled);
@@ -549,6 +573,50 @@ class DughryLocationStore {
         }
       }
     }
+    // Server settings take precedence over legacy device-only overrides.
+    // If the migration is not deployed yet, keep the existing local fallback.
+    try {
+      await _restoreRemoteAvailability();
+    } catch (_) {
+      // Keep the app usable with its current defaults while offline or before
+      // the shared-availability migration has been deployed.
+    }
+  }
+
+  static Future<void> _restoreRemoteAvailability() async {
+    final governorateRows = await dughrySupabase
+        .from('dughry_governorate_availability')
+        .select('governorate_id,is_available');
+    final centerRows = await dughrySupabase
+        .from('dughry_center_availability')
+        .select('governorate_id,center_name,is_available');
+
+    final remoteGovernorates = <String, bool>{};
+    for (final raw in governorateRows as List) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final id = row['governorate_id']?.toString() ?? '';
+      if (id.isNotEmpty && row['is_available'] is bool) {
+        remoteGovernorates[id] = row['is_available'] as bool;
+      }
+    }
+
+    final remoteCenters = <String, bool>{};
+    for (final raw in centerRows as List) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final id = row['governorate_id']?.toString() ?? '';
+      final name = row['center_name']?.toString() ?? '';
+      if (id.isNotEmpty && name.isNotEmpty && row['is_available'] is bool) {
+        remoteCenters['$id::${canonicalAreaLabel(name)}'] =
+            row['is_available'] as bool;
+      }
+    }
+
+    availabilityOverrides
+      ..clear()
+      ..addAll(remoteGovernorates);
+    centerAvailabilityOverrides
+      ..clear()
+      ..addAll(remoteCenters);
   }
 
   static Future<void> persist() async {
