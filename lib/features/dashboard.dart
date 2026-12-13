@@ -7579,9 +7579,9 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
       Row(children: [
         Expanded(child: _adminCountCard('الطلبات', _orders.length)),
         const SizedBox(width: 6),
-        Expanded(child: _adminCountCard('قيمة الطلبات', _orders.fold<double>(0, (sum, order) => sum + ((order['total_amount'] as num?)?.toDouble() ?? 0)).round())),
+        Expanded(child: _adminMoneyCard('قيمة الطلبات', _orders.fold<double>(0, (sum, order) => sum + ((order['total_amount'] as num?)?.toDouble() ?? 0)))),
         const SizedBox(width: 6),
-        Expanded(child: _adminCountCard('عمولة مسجلة', _orders.fold<double>(0, (sum, order) => sum + ((order['commission_amount'] as num?)?.toDouble() ?? 0)).round())),
+        Expanded(child: _adminMoneyCard('عمولة مسجلة', _orders.fold<double>(0, (sum, order) => sum + ((order['commission_amount'] as num?)?.toDouble() ?? 0)))),
       ]),
       if (_ordersError != null)
         Padding(padding: const EdgeInsets.symmetric(vertical: 6),
@@ -7592,7 +7592,8 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
             style: TextStyle(color: DughryColors.inkText, fontSize: 11))),
       ..._orders.take(30).map((order) {
         final providerId = order['assigned_provider_id']?.toString() ?? '';
-        final provider = _accounts.where((account) => account['id']?.toString() == providerId).firstOrNull;
+        final providerMatches = _accounts.where((account) => account['id']?.toString() == providerId).toList();
+        final providerName = providerMatches.isEmpty ? '—' : (providerMatches.first['full_name'] ?? '—');
         final items = (order['customer_order_items'] as List? ?? const [])
             .map((item) => Map<String, dynamic>.from(item as Map)).toList();
         final itemSummary = items.map((item) =>
@@ -7610,7 +7611,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
                 Text('${total.toStringAsFixed(2)} ج.م',
                   style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
               ]),
-              Text('المتجر: ${provider?['full_name'] ?? '—'} • ${order['status_text'] ?? '—'}',
+              Text('المتجر: ${providerName} • ${order['status_text'] ?? '—'}',
                 style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
               Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}',
                 style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
@@ -7701,6 +7702,21 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
       }),
     ]);
   }
+
+  Widget _adminMoneyCard(String title, double value) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
+    decoration: BoxDecoration(
+      color: DughryColors.beigeSurface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: DughryColors.borderSubtle),
+    ),
+    child: Column(children: [
+      Text(value.toStringAsFixed(2), style: const TextStyle(
+        color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+      Text(title, textAlign: TextAlign.center,
+        style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+    ]),
+  );
 
   Widget _adminCountCard(String title, int value) => Container(
     padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
