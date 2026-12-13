@@ -121,7 +121,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
-                style: const TextStyle(color: DughryColors.textLight),
+                style: const TextStyle(color: DughryColors.inkText),
                 decoration: const InputDecoration(
                   labelText: 'البريد الإلكتروني',
                   filled: true,
@@ -325,9 +325,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     bool showOrdersBadge = false,
   }) {
     final selected = _bottomNavIndex == index;
-    final iconColor = _bottomNavIndex == 0
-        ? (selected ? DughryColors.goldBright : DughryColors.silverMuted)
-        : (selected ? DughryColors.inkText : DughryColors.royalNavyMid);
+    final iconColor = selected ? DughryColors.goldBright : Colors.white70;
     Widget iconWidget = Icon(icon, color: iconColor, size: 23);
     if (showCartBadge) {
       iconWidget = Badge(
@@ -473,7 +471,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         child: Container(
           height: 66,
           decoration: BoxDecoration(
-            color: _bottomNavIndex == 0 ? DughryColors.royalNavyDeep : DughryColors.beigeRaised,
+            color: DughryColors.royalNavyDeep,
             border: Border(
               top: BorderSide(color: Color(0x557F9BB8), width: 0.8),
             ),
@@ -3467,7 +3465,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
               children: [
                 const Expanded(
                   child: Text('طلبات نشاطك',
-                    style: TextStyle(color: DughryColors.goldBright,
+                    style: TextStyle(color: DughryColors.textLight,
                       fontWeight: FontWeight.w900, fontSize: 16)),
                 ),
                 IconButton(
@@ -3488,7 +3486,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                 margin: const EdgeInsets.only(top: 10),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: DughryColors.inkText,
+                  color: DughryColors.royalNavyDeep,
                   borderRadius: BorderRadius.circular(13),
                   border: Border.all(color: DughryColors.borderSubtle),
                 ),
@@ -3496,16 +3494,16 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('طلب ${order.orderId}',
-                      style: const TextStyle(color: DughryColors.inkText,
+                      style: const TextStyle(color: DughryColors.textLight,
                         fontWeight: FontWeight.w900)),
                     const SizedBox(height: 6),
                     Text(order.itemsSummary.isEmpty ? order.summaryText : order.itemsSummary,
-                      style: const TextStyle(color: DughryColors.inkText, height: 1.5)),
+                      style: const TextStyle(color: DughryColors.textLight, height: 1.5)),
                     const SizedBox(height: 5),
                     Text('العميل: ${order.customerFullName} • ${order.customerPhone}',
-                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                      style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
                     Text('العنوان: ${order.governorateAr} - ${order.addressText}',
-                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                      style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
                     Text(
                       order.paymentStatus == 'confirmed'
                           ? 'الدفع: تم تأكيده من العميل والتاجر'
@@ -3514,7 +3512,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                               : order.merchantPaidAt != null && order.customerPaidAt == null
                                   ? 'الدفع: أكدت التحصيل — بانتظار تأكيد العميل'
                                   : 'الدفع: بانتظار تأكيد الطرفين',
-                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                      style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
                     const SizedBox(height: 7),
                     Row(
                       children: [
@@ -3522,7 +3520,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                           style: const TextStyle(color: DughryColors.goldBright,
                             fontWeight: FontWeight.w800))),
                         Text('${order.totalAmount.toStringAsFixed(2)} ج.م',
-                          style: const TextStyle(color: DughryColors.inkText,
+                          style: const TextStyle(color: DughryColors.textLight,
                             fontWeight: FontWeight.w900)),
                       ],
                     ),
