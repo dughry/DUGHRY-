@@ -845,6 +845,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         .toSet()
         .toList();
     final isTransport = widget.role == UserRoleType.transportProvider;
+    final isSupermarket = widget.role == UserRoleType.supermarketOwner;
     final surfaceColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
     final primaryTextColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
     final secondaryTextColor = isTransport ? const Color(0xFF5F5548) : DughryColors.textSecondary;
