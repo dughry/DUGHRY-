@@ -4111,7 +4111,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
                             fontSize: 10, fontWeight: FontWeight.w800))),
                       IconButton(
                         visualDensity: VisualDensity.compact,
-                        onPressed: _saving ? null : () => _editItem(item),
+                        onPressed: () => _editItem(item),
                         icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
                         tooltip: 'تعديل السعر أو التوفر',
                       ),
