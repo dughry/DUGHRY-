@@ -7364,6 +7364,8 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
   String _status = 'الكل';
   String? _error;
   List<Map<String, dynamic>> _accounts = [];
+  List<Map<String, dynamic>> _orders = [];
+  String? _ordersError;
   SupabaseClient get _client => dughryAdminSupabase;
 
   @override
@@ -7387,9 +7389,31 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
           .eq('role', 'merchant')
           .eq('primary_detail', 'مواد غذائية وسوبر ماركت')
           .order('created_at', ascending: false);
+      final accounts = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final providerIds = accounts
+          .map((account) => account['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty).toList();
+      var orders = <Map<String, dynamic>>[];
+      String? ordersError;
+      if (providerIds.isNotEmpty) {
+        try {
+          final orderRows = await _client.from('customer_orders')
+              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,payment_status,commission_rate,commission_amount,assigned_provider_id,customer_paid_at,merchant_paid_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
+              .inFilter('assigned_provider_id', providerIds)
+              .order('created_at', ascending: false)
+              .limit(200);
+          orders = (orderRows as List)
+              .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        } catch (error) {
+          ordersError = 'تعذر تحميل طلبات متاجر السوبر ماركت: $error';
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _accounts = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        _accounts = accounts;
+        _orders = orders;
+        _ordersError = ordersError;
         _loading = false;
       });
     } catch (error) {
@@ -7548,7 +7572,62 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         const SizedBox(width: 6),
         Expanded(child: _adminCountCard('موقوفة', suspended)),
       ]),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
+      Text('طلبات السوبر ماركت ومتابعة المبيعات',
+        style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 14)),
+      const SizedBox(height: 6),
+      Row(children: [
+        Expanded(child: _adminCountCard('الطلبات', _orders.length)),
+        const SizedBox(width: 6),
+        Expanded(child: _adminCountCard('قيمة الطلبات', _orders.fold<double>(0, (sum, order) => sum + ((order['total_amount'] as num?)?.toDouble() ?? 0)).round())),
+        const SizedBox(width: 6),
+        Expanded(child: _adminCountCard('عمولة مسجلة', _orders.fold<double>(0, (sum, order) => sum + ((order['commission_amount'] as num?)?.toDouble() ?? 0)).round())),
+      ]),
+      if (_ordersError != null)
+        Padding(padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(_ordersError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
+      if (_orders.isEmpty && _ordersError == null)
+        const Padding(padding: EdgeInsets.all(10),
+          child: Text('لا توجد طلبات مرتبطة بمتاجر السوبر ماركت حتى الآن.',
+            style: TextStyle(color: DughryColors.inkText, fontSize: 11))),
+      ..._orders.take(30).map((order) {
+        final providerId = order['assigned_provider_id']?.toString() ?? '';
+        final provider = _accounts.where((account) => account['id']?.toString() == providerId).firstOrNull;
+        final items = (order['customer_order_items'] as List? ?? const [])
+            .map((item) => Map<String, dynamic>.from(item as Map)).toList();
+        final itemSummary = items.map((item) =>
+          '${item['product_name'] ?? 'منتج'} × ${item['quantity'] ?? 1}').join('، ');
+        final total = (order['total_amount'] as num?)?.toDouble() ?? 0;
+        final created = DateTime.tryParse(order['created_at']?.toString() ?? '')?.toLocal();
+        return Card(
+          color: DughryColors.beigeSurface,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('طلب ${order['order_id'] ?? '—'}',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
+                Text('${total.toStringAsFixed(2)} ج.م',
+                  style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+              ]),
+              Text('المتجر: ${provider?['full_name'] ?? '—'} • ${order['status_text'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('الأصناف: ${itemSummary.isEmpty ? (order['summary_text'] ?? '—') : itemSummary}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('العنوان: ${order['address_text'] ?? '—'} • ${order['governorate_ar'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('الدفع: ${order['payment_status'] ?? '—'} • تأكيد العميل: ${order['customer_paid_at'] == null ? 'لا' : 'نعم'} • تأكيد المتجر: ${order['merchant_paid_at'] == null ? 'لا' : 'نعم'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Text('عمولة الطلب المسجلة: ${((order['commission_amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)} ج.م • ${created?.toString().substring(0, 16) ?? '—'}',
+                style: const TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+        );
+      }),
+      const Divider(height: 20),
+      const SizedBox(height: 4),
       TextField(
         controller: _search,
         onChanged: (_) => setState(() {}),
