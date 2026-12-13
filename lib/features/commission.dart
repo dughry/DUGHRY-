@@ -781,10 +781,30 @@ class _DughryRestaurantCatalogManagerState extends State<_DughryRestaurantCatalo
       final values=<String,dynamic>{'provider_id':widget.providerId,'category_key':'restaurants','name':n.text.trim(),
         'description':d.text.trim(),'price':price,'unit_label':u.text.trim().isEmpty?'لكل قطعة':u.text.trim(),
         'image_url':img.text.trim().isEmpty?null:img.text.trim(),'updated_at':DateTime.now().toUtc().toIso8601String()};
-      if(item==null){values['status']='active';await _client.from('provider_catalog_items').insert(values);}
-      else{await _client.from('provider_catalog_items').update(values).eq('id',item['id'].toString()).eq('provider_id',widget.providerId);}
-      await _reload();
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('تم حفظ الصنف على الخادم.')));
+      const returningColumns='id,name,description,price,unit_label,image_url,status,created_at';
+      Map<String,dynamic> savedRow;
+      if(item==null){
+        final inserted=await _client.from('provider_catalog_items').insert(values)
+          .select(returningColumns).single();
+        savedRow=Map<String,dynamic>.from(inserted);
+      } else {
+        final updated=await _client.from('provider_catalog_items').update(values)
+          .eq('id',item['id'].toString()).eq('provider_id',widget.providerId)
+          .select(returningColumns).maybeSingle();
+        if(updated==null) throw StateError('لم يتم تحديث أي صنف. تحقق من صلاحية الإدارة وبيانات المطعم.');
+        savedRow=Map<String,dynamic>.from(updated);
+      }
+      if(mounted){
+        setState((){
+          _items.removeWhere((row)=>row['id']?.toString()==savedRow['id']?.toString());
+          _items.insert(0,savedRow);
+        });
+      }
+      try { await _reload(); } catch (reloadError) {
+        debugPrint('DUGHRY restaurant catalog refresh failed after confirmed save: $reloadError');
+      }
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content:Text(item==null?'تمت إضافة الصنف وحفظه على الخادم.':'تم تعديل الصنف وحفظه على الخادم.')));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('تعذر حفظ الصنف: $e')));}
     finally{n.dispose();d.dispose();p.dispose();u.dispose();img.dispose();if(mounted)setState(()=>_saving=false);}
   }
