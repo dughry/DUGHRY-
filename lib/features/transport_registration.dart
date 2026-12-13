@@ -123,40 +123,40 @@ class _TransportRegistrationSectionState extends State<TransportRegistrationSect
   Widget _field(String label, TextEditingController c, {TextInputType? keyboard, String? hint}) =>
     Padding(padding: const EdgeInsets.only(bottom: 9), child: TextFormField(
       controller: c, keyboardType: keyboard,
-      style: const TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.w600),
-      decoration: InputDecoration(labelText: label, hintText: hint, filled: true, fillColor: const Color(0xFFF1E2C8),
-        labelStyle: const TextStyle(color: Color(0xFF202020)), hintStyle: const TextStyle(color: Color(0xFF6E6254)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8C39F))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC49A45), width: 2)),
+      style: const TextStyle(color: Color(0xFF1B3029), fontWeight: FontWeight.w600),
+      decoration: InputDecoration(labelText: label, hintText: hint, filled: true, fillColor: const Color(0xFFFFFDF7),
+        labelStyle: const TextStyle(color: Color(0xFF1B3029)), hintStyle: const TextStyle(color: Color(0xFF6B6658)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD6CCB7))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFB99A62), width: 2)),
       ),
     ));
 
   Widget _photo(String label, String key, File? file, {bool privateDoc = true}) =>
     Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: const Color(0xFFF1E2C8), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFD8C39F))),
+      decoration: BoxDecoration(color: const Color(0xFFFFFDF7), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFD6CCB7))),
       child: Row(children: [
-        Icon(privateDoc ? Icons.verified_user_outlined : Icons.directions_car_filled_outlined, color: const Color(0xFFA77A2D)),
-        const SizedBox(width: 8), Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.w700))),
-        Text(file == null ? 'لم تُرفق' : 'تم الاختيار', style: TextStyle(color: file == null ? const Color(0xFF6E6254) : const Color(0xFF176B45), fontSize: 11)),
-        IconButton(onPressed: _uploading ? null : () => _choose(key), icon: const Icon(Icons.add_a_photo_outlined, color: Color(0xFFA77A2D))),
+        Icon(privateDoc ? Icons.verified_user_outlined : Icons.directions_car_filled_outlined, color: const Color(0xFF8B7044)),
+        const SizedBox(width: 8), Expanded(child: Text(label, style: const TextStyle(color: Color(0xFF1B3029), fontWeight: FontWeight.w700))),
+        Text(file == null ? 'لم تُرفق' : 'تم الاختيار', style: TextStyle(color: file == null ? const Color(0xFF6B6658) : const Color(0xFF287A58), fontSize: 11)),
+        IconButton(onPressed: _uploading ? null : () => _choose(key), icon: const Icon(Icons.add_a_photo_outlined, color: Color(0xFF8B7044))),
       ]));
 
   @override
   Widget build(BuildContext context) {
     return Theme(data: DughryColors.originalTheme.copyWith(
       inputDecorationTheme: const InputDecorationTheme(filled: true),
-      textTheme: Theme.of(context).textTheme.apply(bodyColor: const Color(0xFF202020), displayColor: const Color(0xFF202020)),
+      textTheme: Theme.of(context).textTheme.apply(bodyColor: const Color(0xFF1B3029), displayColor: const Color(0xFF1B3029)),
     ), child: Container(
       margin: const EdgeInsets.only(top: 14), padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(color: const Color(0xFFF1E2C8), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD8C39F))),
+      decoration: BoxDecoration(color: const Color(0xFFFFFDF7), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFD6CCB7))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('بيانات النقل والمركبة', style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w900, fontSize: 16)),
+        const Text('بيانات النقل والمركبة', style: TextStyle(color: Color(0xFF123B32), fontWeight: FontWeight.w900, fontSize: 16)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: _vehicleType.text.isEmpty ? null : _vehicleType.text,
-          dropdownColor: const Color(0xFFF1E2C8),
-          decoration: const InputDecoration(labelText: 'نوع المركبة', filled: true, fillColor: Color(0xFFF1E2C8)),
-          items: _vehicleOptions.map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Color(0xFF202020))))).toList(),
+          dropdownColor: const Color(0xFFFFFDF7),
+          decoration: const InputDecoration(labelText: 'نوع المركبة', filled: true, fillColor: Color(0xFFFFFDF7)),
+          items: _vehicleOptions.map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Color(0xFF1B3029))))).toList(),
           onChanged: (v) => setState(() => _vehicleType.text = v ?? ''),
         ),
         _field('الشركة / الماركة', _make), _field('الموديل', _model),
@@ -164,29 +164,29 @@ class _TransportRegistrationSectionState extends State<TransportRegistrationSect
         _field('اللون', _color), _field('رقم اللوحة (للإدارة فقط)', _plate),
         _field('عدد الركاب', _passengers, keyboard: TextInputType.number),
         _field('الحمولة أو الوزن المسموح', _cargo),
-        const Text('الخدمات التي تقدمها', style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w800)),
+        const Text('الخدمات التي تقدمها', style: TextStyle(color: Color(0xFF123B32), fontWeight: FontWeight.w800)),
         ..._serviceOptions.map((s) => CheckboxListTile(
           dense: true, contentPadding: EdgeInsets.zero, value: _services.contains(s),
-          activeColor: const Color(0xFFC49A45), checkColor: const Color(0xFF17344B),
-          title: Text(s, style: const TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.w600)),
+          activeColor: const Color(0xFFB99A62), checkColor: const Color(0xFF123B32),
+          title: Text(s, style: const TextStyle(color: Color(0xFF1B3029), fontWeight: FontWeight.w600)),
           onChanged: (v) => setState(() { if (v == true) { _services.add(s); } else { _services.remove(s); } }),
         )),
         _field('السعر المبدئي / التعريفة', _price, keyboard: TextInputType.number),
         _field('مناطق ومحافظات العمل', _areas, hint: 'مثال: المنيا، القاهرة، الجيزة'),
         _field('مواعيد التوافر', _availability),
         const SizedBox(height: 8),
-        const Text('صور المركبة التي ستظهر بعد الموافقة', style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w800)),
+        const Text('صور المركبة التي ستظهر بعد الموافقة', style: TextStyle(color: Color(0xFF123B32), fontWeight: FontWeight.w800)),
         _photo('الصورة الأولى لنفس المركبة', 'vehiclePhoto1', _vehiclePhoto1, privateDoc: false),
         _photo('صورة إضافية لنفس المركبة (اختياري)', 'vehiclePhoto2', _vehiclePhoto2, privateDoc: false),
         const SizedBox(height: 8),
-        const Text('مستندات التحقق - خاصة بصاحب الحساب والإدارة فقط', style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w800)),
+        const Text('مستندات التحقق - خاصة بصاحب الحساب والإدارة فقط', style: TextStyle(color: Color(0xFF123B32), fontWeight: FontWeight.w800)),
         _photo('رخصة القيادة - الوجه الأمامي', 'driverFront', _driverFront),
         _photo('رخصة القيادة - الوجه الخلفي', 'driverBack', _driverBack),
         _photo('رخصة المركبة - الوجه الأمامي', 'vehicleLicenseFront', _vehicleLicenseFront),
         _photo('رخصة المركبة - الوجه الخلفي', 'vehicleLicenseBack', _vehicleLicenseBack),
         _field('تاريخ انتهاء رخصة القيادة', _driverExpiry, hint: 'يوم/شهر/سنة'),
         _field('تاريخ انتهاء رخصة المركبة', _vehicleExpiry, hint: 'يوم/شهر/سنة'),
-        if (_uploading) const LinearProgressIndicator(color: Color(0xFFC49A45)),
+        if (_uploading) const LinearProgressIndicator(color: Color(0xFFB99A62)),
       ]),
     ));
   }
