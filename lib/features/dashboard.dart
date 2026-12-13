@@ -7578,7 +7578,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
     final current = _providerCommissionRates[id];
     final controller = TextEditingController(
       text: ((current?['commission_rate'] as num?)?.toDouble() ?? _globalCommissionRate).toStringAsFixed(2));
-    var enabled = current == null ? true : current['commission_enabled'] == true;
+    var enabled = current?['commission_enabled'] == true;
     final save = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
