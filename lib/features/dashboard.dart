@@ -679,7 +679,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xFF061A35), Color(0xFF082044)],
+                      colors: [Color(0xFF123B32), Color(0xFF1B5144)],
                     ),
                   ),
                   child: Center(
@@ -815,26 +815,26 @@ class _HomeTabViewState extends State<_HomeTabView> {
             onChanged: (value) => setState(() => _searchQuery = value),
             decoration: InputDecoration(
               hintText: 'ابحث عن منتج أو خدمة أو قسم...',
-              hintStyle: const TextStyle(color: Color(0xFF755D3C), fontSize: 13),
-              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF263B54)),
+              hintStyle: const TextStyle(color: Color(0xFF6B6658), fontSize: 13),
+              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF1B3029)),
               suffixIcon: _searchQuery.isEmpty
-                  ? const Icon(Icons.tune_rounded, color: Color(0xFF263B54), size: 20)
+                  ? const Icon(Icons.tune_rounded, color: Color(0xFF1B3029), size: 20)
                   : IconButton(
                       tooltip: 'مسح البحث',
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _searchQuery = '');
                       },
-                      icon: const Icon(Icons.close_rounded, color: Color(0xFF263B54)),
+                      icon: const Icon(Icons.close_rounded, color: Color(0xFF1B3029)),
                     ),
               filled: true,
-              fillColor: const Color(0xFFEAD9B8),
+              fillColor: const Color(0xFFFFFDF7),
               contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(18),
-                borderSide: const BorderSide(color: Color(0xFFD6AD62), width: 1.5),
+                borderSide: const BorderSide(color: Color(0xFFB99A62), width: 1.5),
               ),
             ),
             style: const TextStyle(color: Color(0xFF172A42), fontSize: 14),
@@ -1463,7 +1463,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                     margin: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(colors: [Color(0xFF294C6D), DughryColors.royalNavySurface]),
+                      gradient: const LinearGradient(colors: [Color(0xFF245E50), DughryColors.royalNavySurface]),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: provider.profileImagePath != null && provider.profileImagePath!.trim().isNotEmpty
@@ -1542,7 +1542,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF294C6D), DughryColors.royalNavyCard, Color(0xFF091827)],
+                colors: [Color(0xFF245E50), DughryColors.royalNavyCard, Color(0xFF123B32)],
               ),
               borderRadius: BorderRadius.circular(19),
               border: Border.all(color: DughryColors.silverPrimary.withValues(alpha: 0.42)),
@@ -1683,9 +1683,9 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   ];
 
   static const List<Color> _colors = [
-    Color(0xFF173F70),
-    Color(0xFF155653),
-    Color(0xFF493967),
+    Color(0xFF1B5144),
+    Color(0xFF2E6B5A),
+    Color(0xFF45675B),
   ];
 
   @override
@@ -2258,7 +2258,7 @@ class _CartTabView extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: [
-                      Color(0xFF203F61),
+                      Color(0xFF245E50),
                       DughryColors.royalNavyCard,
                       DughryColors.royalNavyDeep,
                     ],
@@ -2360,7 +2360,7 @@ class _CartTabView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(18, 15, 18, 18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF203F61), DughryColors.royalNavyDeep],
+              colors: [Color(0xFF245E50), DughryColors.royalNavyDeep],
             ),
             border: Border(
               top: BorderSide(
@@ -2686,7 +2686,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: [
-                Color(0xFF203F61),
+                Color(0xFF245E50),
                 DughryColors.royalNavyCard,
                 DughryColors.royalNavyDeep,
               ],
@@ -3055,7 +3055,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: [
-                Color(0xFF203F61),
+                Color(0xFF245E50),
                 DughryColors.royalNavyCard,
                 DughryColors.royalNavyDeep,
               ],
@@ -3175,7 +3175,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
             _MerchantOrdersPanel(role: _formRole),
             Card(
               color: _formRole == UserRoleType.transportProvider
-                  ? const Color(0xFFF1E2C8)
+                  ? const Color(0xFFFFFDF7)
                   : DughryColors.royalNavyCard,
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -3186,7 +3186,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                       'إدارة نشاطك في دوجري',
                       style: TextStyle(
                         color: _formRole == UserRoleType.transportProvider
-                            ? const Color(0xFF17344B)
+                            ? const Color(0xFF123B32)
                             : DughryColors.goldBright,
                         fontWeight: FontWeight.w900,
                         fontSize: 16,
@@ -3722,10 +3722,10 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFFF1E2C8),
+        backgroundColor: const Color(0xFFFFFDF7),
         title: const Text(
           'سعر المشوار والمسافة',
-          style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w900),
+          style: TextStyle(color: Color(0xFF123B32), fontWeight: FontWeight.w900),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -3733,28 +3733,28 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
             TextField(
               controller: price,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: Color(0xFF202020)),
+              style: const TextStyle(color: Color(0xFF1B3029)),
               decoration: const InputDecoration(
                 labelText: 'سعر المشوار بالجنيه',
                 filled: true,
-                fillColor: Color(0xFFF1E2C8),
+                fillColor: Color(0xFFFFFDF7),
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: distance,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: Color(0xFF202020)),
+              style: const TextStyle(color: Color(0xFF1B3029)),
               decoration: const InputDecoration(
                 labelText: 'المسافة المتاحة بالكيلومتر',
                 filled: true,
-                fillColor: Color(0xFFF1E2C8),
+                fillColor: Color(0xFFFFFDF7),
               ),
             ),
             const SizedBox(height: 8),
             const Text(
               'يمكنك تعديل السعر والمسافة بنفسك. باقي بياناتك ومركبتك لا تتغير إلا بعد موافقة الإدارة.',
-              style: TextStyle(color: Color(0xFF5F5548), fontSize: 11),
+              style: TextStyle(color: Color(0xFF5E665E), fontSize: 11),
             ),
           ],
         ),
@@ -4062,19 +4062,19 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   Widget build(BuildContext context) {
     if (_loading) return const Card(child: Padding(padding: EdgeInsets.all(14), child: Center(child: CircularProgressIndicator())));
     if (_error != null) return Card(
-      color: widget.role == UserRoleType.transportProvider ? const Color(0xFFF1E2C8) : null,
+      color: widget.role == UserRoleType.transportProvider ? const Color(0xFFFFFDF7) : null,
       child: ListTile(
         title: const Text('مساحتك الخاصة'),
-        subtitle: Text(_error!, style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF202020) : null)),
+        subtitle: Text(_error!, style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF1B3029) : null)),
         trailing: IconButton(onPressed: _refresh, icon: const Icon(Icons.refresh_rounded)),
       ),
     );
     if (_providerId == null) {
       return Card(
-        color: widget.role == UserRoleType.transportProvider ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard,
+        color: widget.role == UserRoleType.transportProvider ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard,
         child: ListTile(
-          title: Text('مساحتك الخاصة', style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF17344B) : null)),
-          subtitle: Text('ستظهر بعد اعتماد حساب مقدم الخدمة. اضغط تحديث بعد وصول الموافقة.', style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF202020) : null)),
+          title: Text('مساحتك الخاصة', style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF123B32) : null)),
+          subtitle: Text('ستظهر بعد اعتماد حساب مقدم الخدمة. اضغط تحديث بعد وصول الموافقة.', style: TextStyle(color: widget.role == UserRoleType.transportProvider ? const Color(0xFF1B3029) : null)),
           trailing: IconButton(
             onPressed: _refresh,
             icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
@@ -4137,7 +4137,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
                           : 'غير متوفر',
                           textAlign: TextAlign.end,
                           style: TextStyle(
-                            color: isAvailable ? const Color(0xFF247A50) : Colors.deepOrange,
+                            color: isAvailable ? const Color(0xFF287A58) : Colors.deepOrange,
                             fontSize: 10, fontWeight: FontWeight.w800))),
                       IconButton(
                         visualDensity: VisualDensity.compact,
@@ -4167,7 +4167,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
       }
       if (pricing == null && _items.isNotEmpty) pricing = _items.first;
       return Card(
-        color: const Color(0xFFF1E2C8),
+        color: const Color(0xFFFFFDF7),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -4175,23 +4175,23 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
             children: [
               const Text(
                 'إدارة نشاط النقل',
-                style: TextStyle(color: Color(0xFF17344B), fontWeight: FontWeight.w900, fontSize: 16),
+                style: TextStyle(color: Color(0xFF123B32), fontWeight: FontWeight.w900, fontSize: 16),
               ),
               const SizedBox(height: 8),
               if (pricing == null)
                 const Text(
                   'حدد سعر المشوار والمسافة المتاحة حتى تظهر التسعيرة للعملاء.',
-                  style: TextStyle(color: Color(0xFF202020)),
+                  style: TextStyle(color: Color(0xFF1B3029)),
                 )
               else ...[
                 Text(
                   'السعر: ${(pricing['price'] as num).toStringAsFixed(2)} جنيه لكل مشوار',
-                  style: const TextStyle(color: Color(0xFF202020), fontWeight: FontWeight.w800),
+                  style: const TextStyle(color: Color(0xFF1B3029), fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   pricing['description'] as String? ?? '',
-                  style: const TextStyle(color: Color(0xFF5F5548)),
+                  style: const TextStyle(color: Color(0xFF5E665E)),
                 ),
               ],
               const SizedBox(height: 12),
@@ -4203,7 +4203,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
               const SizedBox(height: 6),
               const Text(
                 'هذه هي البيانات الوحيدة التي تعدلها مباشرة. تغيير الاسم أو الصورة أو بيانات المركبة والرخص والمعلومات الأساسية يحتاج موافقة الإدارة.',
-                style: TextStyle(color: Color(0xFF5F5548), fontSize: 11),
+                style: TextStyle(color: Color(0xFF5E665E), fontSize: 11),
               ),
             ],
           ),
@@ -7109,7 +7109,7 @@ TextButton(
                       final isSuspended = record.status == RegistrationStatus.suspended;
                       final isPending = record.status == RegistrationStatus.pendingAdmin;
                       final statusLabel = isActive ? 'نشط' : isSuspended ? 'موقوف' : isPending ? 'بانتظار المراجعة' : 'مرفوض';
-                      final statusColor = isActive ? const Color(0xFF247A50) : isSuspended ? Colors.deepOrange : isPending ? DughryColors.goldBright : Colors.redAccent;
+                      final statusColor = isActive ? const Color(0xFF287A58) : isSuspended ? Colors.deepOrange : isPending ? DughryColors.goldBright : Colors.redAccent;
                       final detail = record.primaryDetail.trim().isEmpty ? 'التفاصيل غير مسجلة' : record.primaryDetail.trim();
                       return Card(
                         color: DughryColors.beigeSurface,
@@ -7214,7 +7214,7 @@ TextButton(
                                             child: CircularProgressIndicator(strokeWidth: 2))
                                         : Text(isActive ? 'إيقاف مؤقت' : 'إعادة تفعيل',
                                             style: TextStyle(
-                                              color: isActive ? Colors.redAccent : const Color(0xFF247A50),
+                                              color: isActive ? Colors.redAccent : const Color(0xFF287A58),
                                               fontSize: 10,
                                               fontWeight: FontWeight.w800)),
                                   ),
@@ -7712,7 +7712,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
                           subtitle: Text(item['description']?.toString() ?? '',
                             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                           trailing: Text(active ? '${price.toStringAsFixed(2)} ج.م' : 'غير متوفر',
-                            style: TextStyle(color: active ? const Color(0xFF247A50) : Colors.deepOrange,
+                            style: TextStyle(color: active ? const Color(0xFF287A58) : Colors.deepOrange,
                               fontSize: 10, fontWeight: FontWeight.w800)),
                         );
                       },
@@ -7938,7 +7938,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
                       : account['full_name']?.toString() ?? 'متجر بدون اسم',
                   style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
                 Text(_statusLabel(status), style: TextStyle(
-                  color: status == 'active' ? const Color(0xFF247A50) :
+                  color: status == 'active' ? const Color(0xFF287A58) :
                     status == 'suspended' ? Colors.deepOrange : DughryColors.goldBright,
                   fontSize: 10, fontWeight: FontWeight.w800)),
               ]),
