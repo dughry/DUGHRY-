@@ -4062,7 +4062,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             .eq('status', 'pending')
             .order('submitted_at', ascending: false);
         final generalProviderIds = DughryPortalStore.records
-            .where((record) => record.role.isProvider)
+            .where((record) =>
+                record.role.isProvider &&
+                record.role != UserRoleType.transportProvider)
             .map((record) => record.id)
             .toSet();
         _pendingProfileChanges = (changes as List)
@@ -5366,7 +5368,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .where((record) => record.id == providerRequestId)
           .toList();
       if (providerRows.isEmpty ||
-          !providerRows.first.role.isProvider) {
+          !providerRows.first.role.isProvider ||
+          providerRows.first.role == UserRoleType.transportProvider) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('طلب التعديل ده خارج إدارة مقدمي الخدمات العامة.')),
         );
@@ -5378,7 +5381,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .eq('id', providerRequestId)
           .maybeSingle();
       if (providerRow == null ||
-          !providerRows.first.role.isProvider) {
+          !providerRows.first.role.isProvider ||
+          providerRows.first.role == UserRoleType.transportProvider ||
+          providerRow['provider_type']?.toString() == 'transportProvider') {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تعذر التحقق من مقدم الخدمة أو أنه خارج نطاق هذه الإدارة.')),
         );
@@ -5476,7 +5481,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ],
                   const SizedBox(height: 10),
                   const Text(
-                    'الاعتماد متوقف مؤقتًا حتى تجهيز حفظ ذري يحدّث بيانات مقدم الخدمة وقرار الطلب معًا دون احتمال حفظ جزئي.',
+                    'سيتم حفظ بيانات مقدم الخدمة وقرار المراجعة معًا في عملية واحدة. لا يشمل ذلك مقدمي خدمات النقل.',
                     style: TextStyle(color: DughryColors.inkText, fontSize: 12)),
                   const SizedBox(height: 12),
                   TextField(
@@ -5503,45 +5508,38 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     : () => Navigator.pop(dialogContext, 'reject'),
                 child: const Text('رفض التعديل')),
               FilledButton(
-                onPressed: null,
-                child: const Text('الاعتماد بعد تأمين الحفظ')),
+                onPressed: () => Navigator.pop(dialogContext, 'approve'),
+                child: const Text('اعتماد التعديل')),
             ],
           ),
         ),
       );
       final rejectionReason = rejectionController.text.trim();
       rejectionController.dispose();
-      if (decision != 'reject' || !mounted) return;
-      if (rejectionReason.isEmpty) return;
+      if ((decision != 'approve' && decision != 'reject') || !mounted) return;
+      if (decision == 'reject' && rejectionReason.isEmpty) return;
 
       // Re-check the live admin identity at the write boundary after the dialog.
       if (!DughryPortalStore.isAdminAuthenticated ||
           DughryPortalStore.isAdminPreviewSession) {
         throw StateError('انتهت جلسة المدير. سجل الدخول مرة أخرى قبل حفظ القرار.');
       }
-      // Rejection changes one row only; the pending predicate prevents stale/double review.
-      final updated = await dughryAdminSupabase
-          .from('provider_profile_change_requests')
-          .update({
-            'status': 'rejected',
-            'rejection_reason': rejectionReason,
-            'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-            'reviewed_by': dughryAdminSupabase.auth.currentUser?.id,
-          })
-          .eq('id', requestId)
-          .eq('provider_request_id', providerRequestId)
-          .eq('status', 'pending')
-          .select('id');
-      if ((updated as List).isEmpty) {
-        await _loadRemoteRequests();
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('الطلب اتراجع أو اتغير بالفعل. تم تحديث القائمة دون تكرار القرار.')),
-        );
-        return;
-      }
+
+      await dughryAdminSupabase.rpc(
+        'admin_review_provider_profile_change',
+        params: {
+          'p_request_id': requestId,
+          'p_decision': decision == 'approve' ? 'approved' : 'rejected',
+          'p_rejection_reason': decision == 'reject' ? rejectionReason : null,
+        },
+      );
       await _loadRemoteRequests();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم رفض طلب التعديل وحفظ سبب الرفض.')),
+        SnackBar(content: Text(
+          decision == 'approve'
+              ? 'تم اعتماد التعديل وتحديث بيانات مقدم الخدمة بنجاح.'
+              : 'تم رفض طلب التعديل وحفظ سبب الرفض.',
+        )),
       );
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -6553,8 +6551,14 @@ TextButton(
                       style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                     value: DughryLocationStore.isGovernorateAvailable(gov),
                     onChanged: (value) async {
-                      await DughryLocationStore.setGovernorateAvailability(gov.id, value);
-                      if (mounted) setState(() {});
+                      try {
+                        await DughryLocationStore.setGovernorateAvailability(gov.id, value);
+                        if (mounted) setState(() {});
+                      } catch (error) {
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('تعذر حفظ حالة المحافظة على الخادم: $error')),
+                        );
+                      }
                     },
                   )),
                   const SizedBox(height: 10),
@@ -6608,8 +6612,14 @@ TextButton(
                       style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                     value: DughryLocationStore.isCenterAvailable(_areaGovId, center),
                     onChanged: (enabled) async {
-                      await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
-                      if (mounted) setState(() {});
+                      try {
+                        await DughryLocationStore.setCenterAvailability(_areaGovId, center, enabled);
+                        if (mounted) setState(() {});
+                      } catch (error) {
+                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('تعذر حفظ حالة المركز على الخادم: $error')),
+                        );
+                      }
                     },
                   )),
                   const SizedBox(height: 18),
