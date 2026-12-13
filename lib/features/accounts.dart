@@ -31,6 +31,7 @@ class RegistrationRequestRecord {
   final UserRoleType role;
   final String fullName;
   final String phone;
+  final String? storeName;
   final String governorateAr;
   final String addressOrCenter;
   final String primaryDetail;
@@ -49,6 +50,7 @@ class RegistrationRequestRecord {
     required this.role,
     required this.fullName,
     required this.phone,
+    this.storeName,
     required this.governorateAr,
     required this.addressOrCenter,
     required this.primaryDetail,
@@ -65,6 +67,7 @@ class RegistrationRequestRecord {
 
   RegistrationRequestRecord copyWithProfileImage(String? path) => RegistrationRequestRecord(
     id: id, role: role, fullName: fullName, phone: phone,
+    storeName: storeName,
     governorateAr: governorateAr, addressOrCenter: addressOrCenter,
     primaryDetail: primaryDetail, secondaryDetail: secondaryDetail,
     gracePeriodDays: gracePeriodDays, status: status, createdAt: createdAt,
@@ -235,6 +238,7 @@ class DughryPortalStore {
       ),
       fullName: row['full_name'] as String? ?? '',
       phone: row['phone'] as String? ?? '',
+      storeName: row['store_name'] as String?,
       governorateAr: row['governorate_ar'] as String? ?? '',
       addressOrCenter: row['address_or_center'] as String? ?? '',
       primaryDetail: row['primary_detail'] as String? ?? '',
@@ -380,6 +384,7 @@ class DughryPortalStore {
               orElse: () => UserRoleType.customer),
             fullName: value['fullName'] as String? ?? '',
             phone: value['phone'] as String? ?? '',
+            storeName: value['storeName'] as String?,
             governorateAr: value['governorateAr'] as String? ?? '',
             addressOrCenter: value['addressOrCenter'] as String? ?? '',
             primaryDetail: value['primaryDetail'] as String? ?? '',
@@ -407,7 +412,8 @@ class DughryPortalStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('registration_records_v1', jsonEncode(records.map((record) => {
       'id': record.id, 'role': record.role.name, 'fullName': record.fullName,
-      'phone': record.phone, 'governorateAr': record.governorateAr,
+      'phone': record.phone, 'storeName': record.storeName,
+      'governorateAr': record.governorateAr,
       'addressOrCenter': record.addressOrCenter, 'primaryDetail': record.primaryDetail,
       'secondaryDetail': record.secondaryDetail, 'gracePeriodDays': record.gracePeriodDays,
       'status': record.status.name, 'createdAt': record.createdAt.toIso8601String(),
@@ -441,6 +447,7 @@ class DughryPortalStore {
         'provider_type': record.role.isProvider ? record.role.name : null,
         'full_name': record.fullName,
         'phone': record.phone,
+        'store_name': record.storeName,
         'governorate_ar': record.governorateAr,
         'address_or_center': record.addressOrCenter,
         'primary_detail': record.primaryDetail,
@@ -550,6 +557,7 @@ class DughryPortalStore {
         role: old.role,
         fullName: old.fullName,
         phone: old.phone,
+        storeName: old.storeName,
         governorateAr: old.governorateAr,
         addressOrCenter: old.addressOrCenter,
         primaryDetail: old.primaryDetail,
@@ -585,6 +593,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   final _formKey = GlobalKey<FormState>();
 
   final _nameCtrl = TextEditingController();
+  final _storeNameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
   final _activityOrSpecCtrl = TextEditingController();
@@ -650,6 +659,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _storeNameCtrl.dispose();
     _phoneCtrl.dispose();
     _addressCtrl.dispose();
     _activityOrSpecCtrl.dispose();
@@ -697,6 +707,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final isCustomer = widget.role == UserRoleType.customer;
+    final isSupermarket = widget.role == UserRoleType.supermarketOwner;
     if (!isCustomer && !_acceptedContract) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -712,6 +723,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       UserRoleType.technician => _activityOrSpecCtrl.text.trim().isEmpty
           ? _technicianCrafts.first
           : _activityOrSpecCtrl.text.trim(),
+      UserRoleType.supermarketOwner => 'مواد غذائية وسوبر ماركت',
       UserRoleType.customer => 'حساب عميل مباشر',
       UserRoleType.admin => 'إدارة المنصة',
       _ => widget.role.labelAr,
@@ -744,6 +756,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       role: widget.role,
       fullName: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
+      storeName: isSupermarket ? _storeNameCtrl.text.trim() : null,
       governorateAr: _selectedGov,
       addressOrCenter: '$_selectedCenter${_addressCtrl.text.trim().isEmpty ? '' : ' - ${_addressCtrl.text.trim()}'}',
       primaryDetail: primaryDetail,
@@ -879,6 +892,20 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'يرجى إدخال الاسم' : null,
           ),
+          if (widget.role == UserRoleType.supermarketOwner) ...[
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _storeNameCtrl,
+              decoration: InputDecoration(
+                labelText: 'اسم السوبر ماركت / المحل',
+                filled: true,
+                fillColor: surfaceColor,
+              ),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'يرجى إدخال اسم السوبر ماركت'
+                  : null,
+            ),
+          ],
           const SizedBox(height: 10),
           TextFormField(
             controller: _phoneCtrl,
@@ -956,7 +983,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'الصورة الشخصية أو شعار النشاط',
+                          isSupermarket ? 'صورة المحل أو الشعار' : 'الصورة الشخصية أو شعار النشاط',
                           style: TextStyle(
                             color: primaryTextColor,
                             fontWeight: FontWeight.bold,
