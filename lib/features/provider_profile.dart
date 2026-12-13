@@ -200,9 +200,9 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
 
   Widget _imageField(String title, String? url, File? file, VoidCallback onPick) {
     final isTransport = widget.role == UserRoleType.transportProvider;
-    final surfaceColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
-    final foregroundColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
-    final iconColor = isTransport ? const Color(0xFF17344B) : DughryColors.silverBright;
+    final surfaceColor = isTransport ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard;
+    final foregroundColor = isTransport ? const Color(0xFF1B3029) : DughryColors.textLight;
+    final iconColor = isTransport ? const Color(0xFF123B32) : DughryColors.silverBright;
     ImageProvider? image;
     if (file != null) { image = FileImage(file); } else if (url != null) { image = NetworkImage(url); }
     return Container(
@@ -210,7 +210,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       decoration: BoxDecoration(color: surfaceColor, borderRadius: BorderRadius.circular(14), border: Border.all(color: DughryColors.borderSubtle)),
       child: Row(children: [
         CircleAvatar(radius: 29, backgroundColor: surfaceColor, backgroundImage: image,
-          child: image == null ? (isTransport ? const Text('بدون صورة', style: TextStyle(color: Color(0xFF17344B), fontSize: 9)) : Icon(Icons.image_outlined, color: iconColor)) : null),
+          child: image == null ? (isTransport ? const Text('بدون صورة', style: TextStyle(color: Color(0xFF123B32), fontSize: 9)) : Icon(Icons.image_outlined, color: iconColor)) : null),
         const SizedBox(width: 11),
         Expanded(child: Text(title, style: TextStyle(color: foregroundColor, fontWeight: FontWeight.w700))),
         if (_editing) TextButton.icon(onPressed: onPick, icon: const Icon(Icons.photo_library_outlined, size: 17), label: const Text('تغيير')),
@@ -224,12 +224,12 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
         controller: controller, enabled: _editing, keyboardType: keyboardType, maxLines: maxLines,
-        style: TextStyle(color: isTransport ? const Color(0xFF202020) : DughryColors.textLight),
+        style: TextStyle(color: isTransport ? const Color(0xFF1B3029) : DughryColors.textLight),
         decoration: InputDecoration(
           labelText: label,
           filled: true,
-          fillColor: isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard,
-          labelStyle: TextStyle(color: isTransport ? const Color(0xFF17344B) : DughryColors.textSecondary),
+          fillColor: isTransport ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard,
+          labelStyle: TextStyle(color: isTransport ? const Color(0xFF123B32) : DughryColors.textSecondary),
         ),
         validator: (value) => (value == null || value.trim().isEmpty) ? 'هذا الحقل مطلوب' : null,
       ),
@@ -240,9 +240,9 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
   Widget build(BuildContext context) {
     final user = dughrySupabase.auth.currentUser;
     final isTransport = widget.role == UserRoleType.transportProvider;
-    final panelColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
-    final panelTextColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
-    final panelHeadingColor = isTransport ? const Color(0xFF17344B) : DughryColors.silverBright;
+    final panelColor = isTransport ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard;
+    final panelTextColor = isTransport ? const Color(0xFF1B3029) : DughryColors.textLight;
+    final panelHeadingColor = isTransport ? const Color(0xFF123B32) : DughryColors.silverBright;
     if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(22), child: CircularProgressIndicator()));
     if (_error != null) return Card(color: panelColor, child: Padding(padding: const EdgeInsets.all(14), child: Text(_error!, style: TextStyle(color: panelTextColor))));
     if (_application == null) return RoleRegistrationForm(role: widget.role, onSubmitted: widget.onChanged);
@@ -255,12 +255,12 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       return Card(color: panelColor, child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Icon(Icons.hourglass_top_rounded, color: isTransport ? const Color(0xFF17344B) : DughryColors.goldBright, size: 34),
+          Icon(Icons.hourglass_top_rounded, color: isTransport ? const Color(0xFF123B32) : DughryColors.goldBright, size: 34),
           const SizedBox(height: 8),
           Text(status == 'pendingAdmin' ? 'طلب النشاط بانتظار موافقة الإدارة' : status == 'suspended' ? 'حساب النشاط موقوف مؤقتاً' : 'حالة حساب النشاط: $status',
             textAlign: TextAlign.center, style: TextStyle(color: panelTextColor, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text('سيظهر تعديل البيانات بعد تفعيل الحساب من الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: isTransport ? const Color(0xFF5F5548) : DughryColors.textSecondary, fontSize: 11)),
+          Text('سيظهر تعديل البيانات بعد تفعيل الحساب من الإدارة.', textAlign: TextAlign.center, style: TextStyle(color: isTransport ? const Color(0xFF5E665E) : DughryColors.textSecondary, fontSize: 11)),
         ]),
       ));
     }
@@ -268,7 +268,7 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
       padding: const EdgeInsets.all(14),
       child: Form(key: _formKey, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.manage_accounts_rounded, color: isTransport ? const Color(0xFF17344B) : DughryColors.goldBright),
+          Icon(Icons.manage_accounts_rounded, color: isTransport ? const Color(0xFF123B32) : DughryColors.goldBright),
           const SizedBox(width: 8),
           Expanded(child: Text('بيانات النشاط الأساسية', style: TextStyle(color: panelHeadingColor, fontWeight: FontWeight.w900))),
           if (hasPendingProfileChange) const Chip(label: Text('قيد المراجعة')),
