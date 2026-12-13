@@ -472,9 +472,13 @@ class _DughryRestaurantAccountsPanelState
     }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
+      // Restaurant classification is shared by the provider directory and
+      // the legacy registration taxonomy. Include pending legacy applications
+      // as well as active providers, so no restaurant disappears from admin.
       final rows = await _client.from('registration_requests')
           .select('id,full_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at,profile_image_path,business_image_path')
-          .eq('role', 'merchant').eq('provider_type', 'restaurantOwner')
+          .eq('role', 'merchant')
+          .or('provider_type.eq.restaurantOwner,primary_detail.eq.مطاعم ووجبات,primary_detail.eq.صاحب مطعم')
           .order('created_at', ascending: false);
       if (!mounted) return;
       setState(() {
@@ -494,6 +498,7 @@ class _DughryRestaurantAccountsPanelState
       case 'active': return 'نشط';
       case 'suspended': return 'موقوف';
       case 'rejected': return 'مرفوض';
+      case 'hidden': return 'مخفي';
       default: return 'بانتظار المراجعة';
     }
   }
@@ -657,7 +662,8 @@ class _DughryRestaurantAccountsPanelState
         (_selectedStatus == 'نشط' && status == 'active') ||
         (_selectedStatus == 'بانتظار المراجعة' && status == 'pendingAdmin') ||
         (_selectedStatus == 'موقوف' && status == 'suspended') ||
-        (_selectedStatus == 'مرفوض' && status == 'rejected');
+        (_selectedStatus == 'مرفوض' && status == 'rejected') ||
+        (_selectedStatus == 'مخفي' && status == 'hidden');
       return matchesQuery && matchesGov && matchesStatus;
     }).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -684,7 +690,7 @@ class _DughryRestaurantAccountsPanelState
         Expanded(child: DropdownButtonFormField<String>(
           value: _selectedStatus,
           decoration: const InputDecoration(labelText: 'الحالة', isDense: true),
-          items: const ['الكل','نشط','بانتظار المراجعة','موقوف','مرفوض']
+          items: const ['الكل','نشط','بانتظار المراجعة','موقوف','مرفوض','مخفي']
             .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
           onChanged: (value) => setState(() => _selectedStatus = value ?? 'الكل'))),
       ]),
