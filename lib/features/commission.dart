@@ -448,15 +448,18 @@ class _DughryRestaurantAccountsPanelState
     extends State<_DughryRestaurantAccountsPanel> {
   bool _loading = true;
   final Set<String> _busyIds = {};
+  final TextEditingController _searchController = TextEditingController();
+  String _selectedGovernorate = 'الكل';
+  String _selectedStatus = 'الكل';
   String? _error;
   List<Map<String, dynamic>> _accounts = [];
   SupabaseClient get _client => dughryAdminSupabase;
 
   @override
-  void initState() {
-    super.initState();
-    _load();
-  }
+  void initState() { super.initState(); _load(); }
+
+  @override
+  void dispose() { _searchController.dispose(); super.dispose(); }
 
   Future<void> _load() async {
     if (!DughryPortalStore.isAdminAuthenticated ||
@@ -469,17 +472,13 @@ class _DughryRestaurantAccountsPanelState
     }
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
-      final rows = await _client
-          .from('registration_requests')
-          .select('id,full_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at')
-          .eq('role', 'merchant')
-          .eq('provider_type', 'restaurantOwner')
+      final rows = await _client.from('registration_requests')
+          .select('id,full_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at,profile_image_path,business_image_path')
+          .eq('role', 'merchant').eq('provider_type', 'restaurantOwner')
           .order('created_at', ascending: false);
       if (!mounted) return;
       setState(() {
-        _accounts = (rows as List)
-            .map((row) => Map<String, dynamic>.from(row as Map))
-            .toList();
+        _accounts = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
         _loading = false;
       });
     } catch (error) {
@@ -503,11 +502,9 @@ class _DughryRestaurantAccountsPanelState
     final id = account['id']?.toString() ?? '';
     final current = account['status']?.toString() ?? '';
     if (id.isEmpty || _busyIds.contains(id)) return;
-    if (!DughryPortalStore.isAdminAuthenticated ||
-        DughryPortalStore.isAdminPreviewSession) {
+    if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('سجّل الدخول بحساب الإدارة قبل تعديل حساب المطعم.')),
-      );
+        const SnackBar(content: Text('سجّل الدخول بحساب الإدارة قبل تعديل حساب المطعم.')));
       return;
     }
     if (next == 'active' &&
@@ -515,74 +512,194 @@ class _DughryRestaurantAccountsPanelState
          (account['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
          account['accepted_at'] == null)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('لا يمكن اعتماد المطعم قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.')),
-      );
+        const SnackBar(content: Text('لا يمكن اعتماد المطعم قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.')));
       return;
     }
     setState(() => _busyIds.add(id));
     try {
-      final changed = await _client
-          .from('registration_requests')
-          .update({'status': next})
-          .eq('id', id)
-          .eq('role', 'merchant')
-          .eq('provider_type', 'restaurantOwner')
-          .eq('status', current)
-          .select('id');
-      if ((changed as List).isEmpty) {
-        throw StateError('تغيرت حالة الحساب. حدّث القائمة وحاول مرة أخرى.');
-      }
+      final changed = await _client.from('registration_requests')
+          .update({'status': next}).eq('id', id).eq('role', 'merchant')
+          .eq('provider_type', 'restaurantOwner').eq('status', current).select('id');
+      if ((changed as List).isEmpty) throw StateError('تغيرت حالة الحساب. حدّث القائمة وحاول مرة أخرى.');
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(next == 'active' ? 'تم اعتماد حساب المطعم.' : next == 'rejected' ? 'تم رفض طلب المطعم.' : next == 'suspended' ? 'تم إيقاف حساب المطعم.' : 'تمت إعادة تفعيل حساب المطعم.')),
-      );
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(next == 'active' ? 'تم اعتماد حساب المطعم.' :
+          next == 'rejected' ? 'تم رفض طلب المطعم.' :
+          next == 'suspended' ? 'تم إيقاف حساب المطعم.' : 'تمت إعادة تفعيل حساب المطعم.')));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحديث حساب المطعم: $error')),
-      );
+        SnackBar(content: Text('تعذر تحديث حساب المطعم: $error')));
     } finally {
       if (mounted) setState(() => _busyIds.remove(id));
     }
   }
 
+  Future<void> _showDetails(Map<String, dynamic> account) async {
+    final id = account['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    try {
+      final results = await Future.wait([
+        _client.from('provider_directory')
+          .select('display_name,governorate_ar,center_ar,category_key,primary_detail,status')
+          .eq('provider_id', id).maybeSingle(),
+        _client.from('provider_catalog_items')
+          .select('id,name,description,price,unit_label,image_url,status,created_at')
+          .eq('provider_id', id).order('created_at', ascending: false),
+      ]);
+      if (!mounted) return;
+      final directory = results[0] as Map<String, dynamic>?;
+      final catalog = (results[1] as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      await showModalBottomSheet<void>(
+        context: context, isScrollControlled: true,
+        backgroundColor: DughryColors.beigeSurface,
+        builder: (sheetContext) => SafeArea(
+          child: FractionallySizedBox(heightFactor: 0.88,
+            child: Padding(padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const Expanded(child: Text('الملف التفصيلي للمطعم',
+                    style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900, fontSize: 17))),
+                  IconButton(onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close, color: DughryColors.inkText)),
+                ]),
+                const Divider(),
+                Expanded(child: ListView(children: [
+                  Text(account['full_name']?.toString() ?? 'مطعم بدون اسم',
+                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900, fontSize: 16)),
+                  _detailLine('رقم الحساب', id),
+                  _detailLine('الهاتف', account['phone']?.toString()),
+                  _detailLine('البريد', account['email']?.toString()),
+                  _detailLine('المحافظة', account['governorate_ar']?.toString()),
+                  _detailLine('العنوان / المركز', account['address_or_center']?.toString()),
+                  _detailLine('النشاط', account['primary_detail']?.toString()),
+                  _detailLine('الحالة', _statusLabel(account['status']?.toString() ?? '')),
+                  _detailLine('موافقة العقد', account['accepted_contract'] == true ? 'موافق عليه' : 'غير مسجل'),
+                  _detailLine('إصدار العقد', account['contract_version']?.toString()),
+                  _detailLine('تاريخ الموافقة', account['accepted_at']?.toString()),
+                  const Divider(height: 24),
+                  const Text('بيانات دليل مقدمي الخدمة',
+                    style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+                  _detailLine('الاسم الظاهر', directory?['display_name']?.toString()),
+                  _detailLine('المحافظة', directory?['governorate_ar']?.toString()),
+                  _detailLine('المركز', directory?['center_ar']?.toString()),
+                  _detailLine('القسم', directory?['category_key']?.toString()),
+                  _detailLine('حالة الظهور', directory?['status']?.toString()),
+                  const Divider(height: 24),
+                  const Text('قائمة المنتجات والأصناف',
+                    style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+                  if (catalog.isEmpty)
+                    const Padding(padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('لا توجد أصناف مسجلة لهذا المطعم حتى الآن.',
+                        style: TextStyle(color: DughryColors.inkText))),
+                  ...catalog.map((item) => Card(
+                    color: Colors.white,
+                    child: ListTile(
+                      title: Text(item['name']?.toString() ?? 'صنف بدون اسم',
+                        style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+                      subtitle: Text('${item['description'] ?? ''}\nالحالة: ${item['status'] ?? '—'}',
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                      trailing: Text('${item['price'] ?? '—'} ج.م',
+                        style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                    ),
+                  )),
+                ])),
+              ]),
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح الملف التفصيلي للمطعم: $error')));
+    }
+  }
+
+  Widget _detailLine(String label, String? value) {
+    final clean = value?.trim();
+    return Padding(padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 116, child: Text(label,
+          style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11))),
+        Expanded(child: Text(clean == null || clean.isEmpty ? '—' : clean,
+          style: const TextStyle(color: DughryColors.inkText, fontSize: 11))),
+      ]));
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(child: CircularProgressIndicator()),
-    );
+    if (_loading) return const Padding(padding: EdgeInsets.all(16),
+      child: Center(child: CircularProgressIndicator()));
     if (_error != null) return Card(
       color: DughryColors.beigeSurface,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+      child: Padding(padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(_error!, style: const TextStyle(color: DughryColors.inkText)),
           TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
-        ]),
-      ),
-    );
+        ])));
     final pending = _accounts.where((row) => row['status'] == 'pendingAdmin').length;
     final active = _accounts.where((row) => row['status'] == 'active').length;
+    final governorates = <String>{'الكل'};
+    for (final account in _accounts) {
+      final value = account['governorate_ar']?.toString().trim() ?? '';
+      if (value.isNotEmpty) governorates.add(value);
+    }
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = _accounts.where((account) {
+      final name = (account['full_name']?.toString() ?? '').toLowerCase();
+      final phone = (account['phone']?.toString() ?? '').toLowerCase();
+      final address = (account['address_or_center']?.toString() ?? '').toLowerCase();
+      final gov = account['governorate_ar']?.toString() ?? '';
+      final status = account['status']?.toString() ?? '';
+      final matchesQuery = query.isEmpty || name.contains(query) || phone.contains(query) || address.contains(query);
+      final matchesGov = _selectedGovernorate == 'الكل' || gov == _selectedGovernorate;
+      final matchesStatus = _selectedStatus == 'الكل' ||
+        (_selectedStatus == 'نشط' && status == 'active') ||
+        (_selectedStatus == 'بانتظار المراجعة' && status == 'pendingAdmin') ||
+        (_selectedStatus == 'موقوف' && status == 'suspended') ||
+        (_selectedStatus == 'مرفوض' && status == 'rejected');
+      return matchesQuery && matchesGov && matchesStatus;
+    }).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Expanded(child: Text('حسابات المطاعم', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
+        const Expanded(child: Text('حسابات المطاعم',
+          style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
         TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: const Text('تحديث')),
       ]),
-      Text('الإجمالي: ${_accounts.length} • النشطة: $active • بانتظار المراجعة: $pending',
+      Text('الإجمالي: ${_accounts.length} • النشطة: ${active} • بانتظار المراجعة: ${pending}',
         style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-      if (_accounts.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(10),
-          child: Text('لا توجد حسابات مطاعم مسجلة حتى الآن.', style: TextStyle(color: DughryColors.inkText)),
-        ),
-      ..._accounts.map((account) {
+      const SizedBox(height: 8),
+      TextField(controller: _searchController, onChanged: (_) => setState(() {}),
+        style: const TextStyle(color: DughryColors.inkText),
+        decoration: const InputDecoration(labelText: 'بحث باسم المطعم أو الهاتف أو العنوان',
+          prefixIcon: Icon(Icons.search), isDense: true)),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: DropdownButtonFormField<String>(
+          value: governorates.contains(_selectedGovernorate) ? _selectedGovernorate : 'الكل',
+          decoration: const InputDecoration(labelText: 'المحافظة', isDense: true),
+          items: governorates.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+          onChanged: (value) => setState(() => _selectedGovernorate = value ?? 'الكل'))),
+        const SizedBox(width: 8),
+        Expanded(child: DropdownButtonFormField<String>(
+          value: _selectedStatus,
+          decoration: const InputDecoration(labelText: 'الحالة', isDense: true),
+          items: const ['الكل','نشط','بانتظار المراجعة','موقوف','مرفوض']
+            .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+          onChanged: (value) => setState(() => _selectedStatus = value ?? 'الكل'))),
+      ]),
+      const SizedBox(height: 8),
+      Text('نتائج البحث: ${filtered.length}',
+        style: const TextStyle(color: DughryColors.inkText, fontSize: 11, fontWeight: FontWeight.w800)),
+      if (filtered.isEmpty) const Padding(padding: EdgeInsets.all(10),
+        child: Text('لا توجد مطاعم مطابقة للبحث أو الفلاتر الحالية.',
+          style: TextStyle(color: DughryColors.inkText))),
+      ...filtered.map((account) {
         final id = account['id']?.toString() ?? '';
         final status = account['status']?.toString() ?? '';
         final busy = _busyIds.contains(id);
-        return Card(
-          color: DughryColors.beigeSurface,
-          child: Padding(
-            padding: const EdgeInsets.all(10),
+        return Card(color: DughryColors.beigeSurface,
+          child: Padding(padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(account['full_name']?.toString() ?? 'مطعم بدون اسم',
                 style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
@@ -595,6 +712,8 @@ class _DughryRestaurantAccountsPanelState
                 style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
               if (busy) const LinearProgressIndicator(),
               Wrap(spacing: 6, children: [
+                TextButton.icon(onPressed: busy ? null : () => _showDetails(account),
+                  icon: const Icon(Icons.article_outlined), label: const Text('الملف الكامل')),
                 if (status == 'pendingAdmin') ...[
                   TextButton(onPressed: busy ? null : () => _setStatus(account, 'rejected'), child: const Text('رفض')),
                   FilledButton(onPressed: busy ? null : () => _setStatus(account, 'active'), child: const Text('اعتماد')),
@@ -604,9 +723,7 @@ class _DughryRestaurantAccountsPanelState
                 if (status == 'suspended')
                   FilledButton(onPressed: busy ? null : () => _setStatus(account, 'active'), child: const Text('إعادة تفعيل')),
               ]),
-            ]),
-          ),
-        );
+            ])));
       }),
     ]);
   }
