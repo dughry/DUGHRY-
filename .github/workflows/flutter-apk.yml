@@ -5,6 +5,7 @@ on:
     branches:
       - work/supermarket-admin-from-build-773-2026-12-13
       - work/emerald-cream-global-colors-from-793-2026-12-13
+      - work/emerald-readable-text-unified-bottom-nav-from-798-2026-12-13
   workflow_dispatch:
 
 concurrency:
