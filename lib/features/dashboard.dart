@@ -4983,7 +4983,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       await DughryPortalStore.refreshRemoteRequests();
       final initialRow = await dughryAdminSupabase
           .from('registration_requests')
-          .select('id,role,provider_type,status,accepted_contract,contract_version,accepted_at')
+          .select('id,role,provider_type,status,accepted_contract,contract_version,contract_text,accepted_at')
           .eq('id', record.id)
           .maybeSingle();
       if (initialRow == null || initialRow['status'] != 'pendingAdmin') {
@@ -5023,10 +5023,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       final applicant = freshRecords.first;
       final contractVersion = initialRow['contract_version']?.toString().trim() ?? '';
       final acceptedAt = initialRow['accepted_at'];
-      final canApprove = initialRow['accepted_contract'] == true &&
-          contractVersion.isNotEmpty && acceptedAt != null;
       final acceptedContractText =
-          DughryProviderContract.textForVersion(contractVersion);
+          initialRow['contract_text']?.toString().trim().isNotEmpty == true
+              ? initialRow['contract_text'].toString()
+              : DughryProviderContract.textForVersion(contractVersion);
+      final needsStoredContractCopy = role != UserRoleType.transportProvider;
+      final canApprove = initialRow['accepted_contract'] == true &&
+          contractVersion.isNotEmpty && acceptedAt != null &&
+          (!needsStoredContractCopy ||
+              (initialRow['contract_text']?.toString().trim().isNotEmpty ?? false));
       final imagePath = applicant.profileImagePath;
       final hasLocalImage = imagePath != null && File(imagePath).existsSync();
       final hasImage = imagePath != null && imagePath.isNotEmpty;
@@ -5141,7 +5146,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       }
       final currentRow = await dughryAdminSupabase
           .from('registration_requests')
-          .select('id,role,provider_type,status,accepted_contract,contract_version,accepted_at')
+          .select('id,role,provider_type,status,accepted_contract,contract_version,contract_text,accepted_at')
           .eq('id', applicant.id)
           .maybeSingle();
       if (currentRow == null || currentRow['status'] != 'pendingAdmin') {
@@ -5168,7 +5173,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
            (currentRow['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
            currentRow['accepted_at'] == null ||
            currentRow['contract_version'] != initialRow['contract_version'] ||
-           currentRow['accepted_at'] != initialRow['accepted_at'])) {
+           currentRow['accepted_at'] != initialRow['accepted_at'] ||
+           (currentRole != UserRoleType.transportProvider &&
+             (currentRow['contract_text']?.toString().trim().isNotEmpty != true ||
+              currentRow['contract_text'] != initialRow['contract_text'])))) {
         throw StateError('بيانات موافقة العقد تغيرت. أعد فتح الطلب وتحقق منها.');
       }
 
@@ -5188,6 +5196,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             .eq('accepted_contract', true)
             .eq('contract_version', currentRow['contract_version'])
             .eq('accepted_at', currentRow['accepted_at']);
+        if (currentRole != UserRoleType.transportProvider) {
+          updateQuery = updateQuery.eq('contract_text', currentRow['contract_text']);
+        }
       }
       final changed = await updateQuery.select('id');
       if ((changed as List).isEmpty) {
