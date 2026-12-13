@@ -3851,22 +3851,42 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
               ),
             ),
           TextField(controller: name, decoration: InputDecoration(labelText: 'اسم ${widget.role.catalogItemLabel}')) ,
-          TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر بالجنيه')) ,
+          TextField(
+            controller: price,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'السعر بالجنيه',
+              helperText: widget.role == UserRoleType.supermarketOwner
+                  ? 'اتركه فارغًا أو اكتب صفرًا إذا لم يتوفر'
+                  : null,
+            ),
+          ),
           TextField(controller: unit, decoration: InputDecoration(labelText: 'وحدة ${widget.role.catalogItemLabel}')) ,
           TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف مختصر (اختياري)')) ,
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
           FilledButton(onPressed: () {
-            final parsed = double.tryParse(price.text.trim().replaceAll(',', '.'));
-            if (name.text.trim().isEmpty || parsed == null || parsed <= 0) return;
+            final isSupermarket = widget.role == UserRoleType.supermarketOwner;
+            final rawPrice = price.text.trim().replaceAll(',', '.');
+            final parsed = isSupermarket && rawPrice.isEmpty
+                ? 0.0
+                : double.tryParse(rawPrice);
+            if (name.text.trim().isEmpty ||
+                parsed == null ||
+                !parsed.isFinite ||
+                parsed < 0 ||
+                (!isSupermarket && parsed <= 0)) return;
             Navigator.pop(dialogContext, true);
           }, child: const Text('حفظ الصنف')),
         ],
       ),
     );
     if (saved == true && _providerId != null) {
-      final parsed = double.parse(price.text.trim().replaceAll(',', '.'));
+      final rawPrice = price.text.trim().replaceAll(',', '.');
+      final parsed = widget.role == UserRoleType.supermarketOwner && rawPrice.isEmpty
+          ? 0.0
+          : double.parse(rawPrice);
       try {
         final user = dughrySupabase.auth.currentUser;
         if (user == null) throw StateError('انتهت جلسة التاجر. سجل الدخول مرة أخرى.');
@@ -3889,7 +3909,9 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
           'price': parsed,
           'unit_label': unit.text.trim().isEmpty ? widget.role.defaultUnitLabel : unit.text.trim(),
           'image_url': imageUrl,
-          'status': 'active',
+          'status': widget.role == UserRoleType.supermarketOwner && parsed == 0
+              ? 'sold'
+              : 'active',
         });
         await _refresh();
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تم حفظ ${widget.role.catalogItemLabel} وسعره في مساحة دوجري الخاصة بك.')));
@@ -3933,7 +3955,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
       if (saved == true && _providerId != null) {
         final rawPrice = priceController.text.trim().replaceAll(',', '.');
         final parsed = rawPrice.isEmpty ? 0.0 : double.tryParse(rawPrice);
-        if (parsed == null || parsed < 0) {
+        if (parsed == null || !parsed.isFinite || parsed < 0) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('أدخل سعرًا صحيحًا أو اتركه فارغًا لعدم التوفر.')));
         } else {
