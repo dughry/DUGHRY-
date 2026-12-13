@@ -3546,6 +3546,72 @@ class _ProviderCatalogPanel extends StatefulWidget {
 }
 
 class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
+  static const List<Map<String, String>> _supermarketStarterProducts = [
+    {'name':'أرز أبيض 1 كيلو','group':'الحبوب والأرز','unit':'للكيلو'},
+    {'name':'أرز مصري 1 كيلو','group':'الحبوب والأرز','unit':'للكيلو'},
+    {'name':'مكرونة 400 جرام','group':'المكرونة والحبوب','unit':'للعبوة'},
+    {'name':'مكرونة 1 كيلو','group':'المكرونة والحبوب','unit':'للكيلو'},
+    {'name':'دقيق أبيض 1 كيلو','group':'الدقيق والمخبوزات','unit':'للكيلو'},
+    {'name':'سكر أبيض 1 كيلو','group':'السكر والمحليات','unit':'للكيلو'},
+    {'name':'ملح طعام 1 كيلو','group':'التوابل والملح','unit':'للكيلو'},
+    {'name':'عدس أصفر 1 كيلو','group':'البقوليات','unit':'للكيلو'},
+    {'name':'فول تدميس 1 كيلو','group':'البقوليات','unit':'للكيلو'},
+    {'name':'فاصوليا بيضاء 1 كيلو','group':'البقوليات','unit':'للكيلو'},
+    {'name':'حمص 1 كيلو','group':'البقوليات','unit':'للكيلو'},
+    {'name':'زيت عباد الشمس 1 لتر','group':'الزيوت والسمن','unit':'للتر'},
+    {'name':'زيت ذرة 1 لتر','group':'الزيوت والسمن','unit':'للتر'},
+    {'name':'سمن نباتي 700 جرام','group':'الزيوت والسمن','unit':'للعبوة'},
+    {'name':'زبدة 200 جرام','group':'الزيوت والسمن','unit':'للعبوة'},
+    {'name':'شاي أسود 250 جرام','group':'الشاي والقهوة','unit':'للعبوة'},
+    {'name':'قهوة مطحونة 100 جرام','group':'الشاي والقهوة','unit':'للعبوة'},
+    {'name':'نسكافيه 100 جرام','group':'الشاي والقهوة','unit':'للعبوة'},
+    {'name':'لبن كامل الدسم 1 لتر','group':'الألبان والجبن','unit':'للعبوة'},
+    {'name':'لبن نصف دسم 1 لتر','group':'الألبان والجبن','unit':'للعبوة'},
+    {'name':'زبادي 105 جرام','group':'الألبان والجبن','unit':'للعلبة'},
+    {'name':'جبنة بيضاء 500 جرام','group':'الألبان والجبن','unit':'للعبوة'},
+    {'name':'جبنة رومي 250 جرام','group':'الألبان والجبن','unit':'للعبوة'},
+    {'name':'جبنة مثلثات','group':'الألبان والجبن','unit':'للعبوة'},
+    {'name':'بيض 30 قطعة','group':'الألبان والبيض','unit':'للكرتونة'},
+    {'name':'بيض 15 قطعة','group':'الألبان والبيض','unit':'للعبوة'},
+    {'name':'مياه معدنية 1.5 لتر','group':'المياه والمشروبات','unit':'للزجاجة'},
+    {'name':'مياه معدنية 600 مل','group':'المياه والمشروبات','unit':'للزجاجة'},
+    {'name':'مشروب غازي 1 لتر','group':'المياه والمشروبات','unit':'للزجاجة'},
+    {'name':'عصير 1 لتر','group':'العصائر','unit':'للعبوة'},
+    {'name':'عصير صغير 200 مل','group':'العصائر','unit':'للعبوة'},
+    {'name':'صلصة طماطم 300 جرام','group':'المعلبات','unit':'للعبوة'},
+    {'name':'تونة 140 جرام','group':'المعلبات','unit':'للعلبة'},
+    {'name':'فول مدمس معلب 400 جرام','group':'المعلبات','unit':'للعلبة'},
+    {'name':'ذرة حلوة معلبة 340 جرام','group':'المعلبات','unit':'للعلبة'},
+    {'name':'مربى 400 جرام','group':'المعلبات','unit':'للبرطمان'},
+    {'name':'عسل أسود 500 جرام','group':'المعلبات والمحليات','unit':'للعبوة'},
+    {'name':'بسكويت سادة','group':'البسكويت والحلويات','unit':'للعبوة'},
+    {'name':'بسكويت ويفر','group':'البسكويت والحلويات','unit':'للعبوة'},
+    {'name':'شوكولاتة','group':'البسكويت والحلويات','unit':'للقطعة'},
+    {'name':'شيبسي صغير','group':'التسالي والمقرمشات','unit':'للكيس'},
+    {'name':'لب وسوداني 100 جرام','group':'التسالي والمقرمشات','unit':'للعبوة'},
+    {'name':'خبز بلدي','group':'المخبوزات','unit':'للرغيف'},
+    {'name':'توست أبيض','group':'المخبوزات','unit':'للعبوة'},
+    {'name':'مناديل ورقية','group':'الورقيات','unit':'للعبوة'},
+    {'name':'مناديل مطبخ','group':'الورقيات','unit':'للرول'},
+    {'name':'ورق تواليت','group':'الورقيات','unit':'للعبوة'},
+    {'name':'سائل غسيل أطباق 1 لتر','group':'المنظفات','unit':'للعبوة'},
+    {'name':'مسحوق غسيل 2.5 كيلو','group':'المنظفات','unit':'للعبوة'},
+    {'name':'مطهر أرضيات 1 لتر','group':'المنظفات','unit':'للعبوة'},
+    {'name':'كلور 1 لتر','group':'المنظفات','unit':'للعبوة'},
+    {'name':'صابون استحمام','group':'العناية الشخصية','unit':'للقطعة'},
+    {'name':'شامبو 400 مل','group':'العناية الشخصية','unit':'للعبوة'},
+    {'name':'معجون أسنان','group':'العناية الشخصية','unit':'للعبوة'},
+    {'name':'فرشاة أسنان','group':'العناية الشخصية','unit':'للقطعة'},
+    {'name':'حفاضات أطفال','group':'مستلزمات الأطفال','unit':'للعبوة'},
+    {'name':'مناديل مبللة للأطفال','group':'مستلزمات الأطفال','unit':'للعبوة'},
+    {'name':'أكياس قمامة','group':'مستلزمات المنزل','unit':'للرول'},
+    {'name':'أعواد ثقاب','group':'مستلزمات المنزل','unit':'للعلبة'},
+    {'name':'بطاريات AA','group':'مستلزمات المنزل','unit':'للعبوة'},
+    {'name':'خل أبيض 1 لتر','group':'الخل والتوابل','unit':'للعبوة'},
+    {'name':'فلفل أسود 50 جرام','group':'الخل والتوابل','unit':'للعبوة'},
+    {'name':'كمون 50 جرام','group':'الخل والتوابل','unit':'للعبوة'},
+  ];
+
   String? _providerId;
   String _categoryKey = '';
   bool _loading = true;
@@ -3591,12 +3657,34 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
         if (mounted) setState(() { _providerId = null; _items = []; _loading = false; });
         return;
       }
-      final rows = await dughrySupabase.from('provider_catalog_items')
+      final categoryKey = directory?['category_key'] as String? ?? widget.role.categoryKey;
+      var rows = await dughrySupabase.from('provider_catalog_items')
           .select('id,name,price,unit_label,status,description,image_url')
           .eq('provider_id', providerId).order('created_at', ascending: false);
+      if (widget.role == UserRoleType.supermarketOwner) {
+        final existingNames = (rows as List)
+            .map((row) => (row as Map)['name']?.toString().trim().toLowerCase() ?? '')
+            .toSet();
+        final missingProducts = _supermarketStarterProducts.where((product) =>
+            !existingNames.contains(product['name']!.trim().toLowerCase())).map((product) => {
+              'provider_id': providerId,
+              'category_key': 'supermarkets',
+              'name': product['name'],
+              'description': product['group'],
+              'price': 0,
+              'unit_label': product['unit'],
+              'status': 'sold',
+            }).toList();
+        if (missingProducts.isNotEmpty) {
+          await dughrySupabase.from('provider_catalog_items').insert(missingProducts);
+          rows = await dughrySupabase.from('provider_catalog_items')
+              .select('id,name,price,unit_label,status,description,image_url')
+              .eq('provider_id', providerId).order('created_at', ascending: false);
+        }
+      }
       if (mounted) setState(() {
         _providerId = providerId;
-        _categoryKey = directory?['category_key'] as String? ?? widget.role.categoryKey;
+        _categoryKey = categoryKey;
         _items = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
         _loading = false;
       });
@@ -3805,6 +3893,61 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
   }
 
   Future<void> _editItem(Map<String, dynamic> item) async {
+    if (widget.role == UserRoleType.supermarketOwner) {
+      final priceController = TextEditingController(
+        text: ((item['price'] as num?)?.toDouble() ?? 0) > 0
+            ? (item['price'] as num).toString()
+            : '',
+      );
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: Text(item['name']?.toString() ?? 'تعديل سعر المنتج',
+              style: const TextStyle(color: DughryColors.goldBright)),
+          content: TextField(
+            controller: priceController,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'السعر بالجنيه',
+              hintText: 'اتركه فارغًا أو اكتب صفرًا إذا لم يتوفر',
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('حفظ')),
+          ],
+        ),
+      );
+      if (saved == true && _providerId != null) {
+        final rawPrice = priceController.text.trim().replaceAll(',', '.');
+        final parsed = rawPrice.isEmpty ? 0.0 : double.tryParse(rawPrice);
+        if (parsed == null || parsed < 0) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('أدخل سعرًا صحيحًا أو اتركه فارغًا لعدم التوفر.')));
+        } else {
+          try {
+            await dughrySupabase.from('provider_catalog_items').update({
+              'price': parsed,
+              'status': parsed > 0 ? 'active' : 'sold',
+            }).eq('id', item['id'] as String).eq('provider_id', _providerId!);
+            await _refresh();
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(parsed > 0
+                  ? 'تم حفظ السعر وإتاحة المنتج للعملاء.'
+                  : 'تم تسجيل المنتج غير متوفر ولن يظهر للعملاء.')));
+          } catch (error) {
+            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('تعذر حفظ سعر المنتج: $error')));
+          }
+        }
+      }
+      priceController.dispose();
+      return;
+    }
     final name = TextEditingController(text: item['name'] as String? ?? '');
     final price = TextEditingController(text: (item['price'] as num?)?.toString() ?? '');
     final unit = TextEditingController(text: item['unit_label'] as String? ?? widget.role.defaultUnitLabel);
@@ -3907,6 +4050,80 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
             icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright),
             tooltip: 'تحديث حالة الحساب',
           ),
+        ),
+      );
+    }
+    if (widget.role == UserRoleType.supermarketOwner) {
+      final available = _items.where((item) =>
+          item['status'] == 'active' && ((item['price'] as num?)?.toDouble() ?? 0) > 0).length;
+      final grouped = <String, List<Map<String, dynamic>>>{};
+      for (final item in _items) {
+        final group = item['description']?.toString().trim().isNotEmpty == true
+            ? item['description'].toString() : 'منتجات أخرى';
+        (grouped[group] ??= []).add(item);
+      }
+      return Card(
+        color: DughryColors.beigeSurface,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              const Expanded(child: Text('قائمة السوبر ماركت الجاهزة',
+                  style: TextStyle(color: DughryColors.goldBright,
+                      fontWeight: FontWeight.w900, fontSize: 16))),
+              IconButton(onPressed: _refresh,
+                  icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright)),
+              IconButton(onPressed: _addItem,
+                  icon: const Icon(Icons.add_circle_rounded, color: DughryColors.goldBright),
+                  tooltip: 'إضافة منتج غير موجود'),
+            ]),
+            Text('منتجات جاهزة: ${_items.length} • المتاح عندك: $available',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+            const SizedBox(height: 5),
+            const Text('اكتب سعر المنتج فقط. السعر الفارغ أو صفر يعني غير متوفر ولن يظهر للعميل.',
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+            const SizedBox(height: 10),
+            ...grouped.entries.map((entry) => ExpansionTile(
+              initiallyExpanded: true,
+              tilePadding: EdgeInsets.zero,
+              title: Text(entry.key, style: const TextStyle(
+                  color: DughryColors.royalNavyDeep, fontWeight: FontWeight.w900)),
+              children: entry.value.map((item) {
+                final price = (item['price'] as num?)?.toDouble() ?? 0;
+                final isAvailable = item['status'] == 'active' && price > 0;
+                return ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 2),
+                  title: Text(item['name']?.toString() ?? 'منتج',
+                      style: const TextStyle(color: DughryColors.inkText,
+                          fontWeight: FontWeight.w800)),
+                  subtitle: Text(item['unit_label']?.toString() ?? 'للقطعة',
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+                  trailing: SizedBox(
+                    width: 112,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      Expanded(child: Text(isAvailable
+                          ? '${price.toStringAsFixed(2)} ج.م'
+                          : 'غير متوفر',
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            color: isAvailable ? const Color(0xFF247A50) : Colors.deepOrange,
+                            fontSize: 10, fontWeight: FontWeight.w800))),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        onPressed: _saving ? null : () => _editItem(item),
+                        icon: const Icon(Icons.edit_outlined, color: DughryColors.goldBright),
+                        tooltip: 'تعديل السعر أو التوفر',
+                      ),
+                    ]),
+                  ),
+                );
+              }).toList(),
+            )),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(onPressed: _addItem,
+                icon: const Icon(Icons.add), label: const Text('إضافة منتج غير موجود في القائمة')),
+          ]),
         ),
       );
     }
