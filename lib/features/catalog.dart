@@ -335,6 +335,12 @@ class DughryAppStateStore {
     final categoryId = UserRoleType.normalizeCategoryKey(
       row['category_key'] as String? ?? '',
     );
+    final price = (row['price'] as num?)?.toDouble() ?? 0;
+    // Supermarket availability is price-driven: a blank/zero price must never
+    // leak into customer-facing catalogues, even if a stale row says "active".
+    if (categoryId == 'supermarkets' && (!price.isFinite || price <= 0)) {
+      return null;
+    }
     final category = categories.firstWhere(
       (item) => item.id == categoryId,
       orElse: () => categories.first,
@@ -348,7 +354,7 @@ class DughryAppStateStore {
       centerAr: provider.addressOrCenter,
       description: row['description'] as String? ?? '',
       imageUrl: row['image_url'] as String?,
-      price: (row['price'] as num?)?.toDouble() ?? 0,
+      price: price,
       unitLabel: row['unit_label'] as String? ?? 'لكل قطعة',
       icon: category.icon,
       badge: 'من مقدم خدمة معتمد',
