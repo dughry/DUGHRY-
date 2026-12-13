@@ -7370,6 +7370,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
   double _globalCommissionRate = 0;
   Map<String, Map<String, dynamic>> _providerCommissionRates = {};
   List<Map<String, dynamic>> _commissionHistory = [];
+  List<Map<String, dynamic>> _commissionLedger = [];
   SupabaseClient get _client => dughryAdminSupabase;
 
   @override
@@ -7404,6 +7405,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
       var globalCommissionRate = 0.0;
       var providerCommissionRates = <String, Map<String, dynamic>>{};
       var commissionHistory = <Map<String, dynamic>>[];
+      var commissionLedger = <Map<String, dynamic>>[];
       try {
         final globalRow = await _client.from('supermarket_commission_settings')
             .select('commission_enabled,commission_rate')
@@ -7425,6 +7427,11 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
             .select('scope,provider_id,commission_enabled,commission_rate,effective_at,changed_at,note')
             .order('changed_at', ascending: false).limit(8);
         commissionHistory = (historyRows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        final ledgerRows = await _client.from('supermarket_commission_ledger')
+            .select('order_id,provider_id,provider_name,order_total,commission_rate,commission_amount,completed_at')
+            .order('completed_at', ascending: false).limit(100);
+        commissionLedger = (ledgerRows as List)
             .map((row) => Map<String, dynamic>.from(row as Map)).toList();
       } catch (error) {
         ordersError = 'تعذر تحميل إعدادات عمولة السوبر ماركت: $error';
@@ -7451,6 +7458,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         _globalCommissionRate = globalCommissionRate;
         _providerCommissionRates = providerCommissionRates;
         _commissionHistory = commissionHistory;
+        _commissionLedger = commissionLedger;
         _loading = false;
       });
     } catch (error) {
@@ -7570,7 +7578,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
     final current = _providerCommissionRates[id];
     final controller = TextEditingController(
       text: ((current?['commission_rate'] as num?)?.toDouble() ?? _globalCommissionRate).toStringAsFixed(2));
-    var enabled = current?['commission_enabled'] == true;
+    var enabled = current == null ? true : current['commission_enabled'] == true;
     final save = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
@@ -7809,6 +7817,42 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         );
       }),
       const Divider(height: 20),
+      Card(
+        color: DughryColors.beigeSurface,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('السجل المالي المستقل للسوبر ماركت',
+              style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 13)),
+            Row(children: [
+              Expanded(child: _adminCountCard('عمليات مكتملة', _commissionLedger.length)),
+              const SizedBox(width: 6),
+              Expanded(child: _adminMoneyCard('إجمالي العمولة', _commissionLedger.fold<double>(0,
+                (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0)))),
+            ]),
+            if (_commissionLedger.isEmpty)
+              const Padding(padding: EdgeInsets.all(8),
+                child: Text('سيظهر هنا سجل العمولة بعد اكتمال الطلب وتأكيد الدفع والاستلام.',
+                  style: TextStyle(color: DughryColors.inkText, fontSize: 10))),
+            ..._commissionLedger.take(20).map((entry) {
+              final date = DateTime.tryParse(entry['completed_at']?.toString() ?? '')?.toLocal();
+              final amount = (entry['commission_amount'] as num?)?.toDouble() ?? 0;
+              final total = (entry['order_total'] as num?)?.toDouble() ?? 0;
+              return ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text('طلب ${entry['order_id'] ?? '—'} • ${entry['provider_name'] ?? 'متجر'}',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 11, fontWeight: FontWeight.w800)),
+                subtitle: Text('قيمة الطلب ${total.toStringAsFixed(2)} ج.م • نسبة ${entry['commission_rate'] ?? 0}% • ${date?.toString().substring(0, 16) ?? '—'}',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+                trailing: Text('${amount.toStringAsFixed(2)} ج.م',
+                  style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 10)),
+              );
+            }),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 8),
       const SizedBox(height: 4),
       TextField(
         controller: _search,
