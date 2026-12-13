@@ -3465,7 +3465,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
               children: [
                 const Expanded(
                   child: Text('طلبات نشاطك',
-                    style: TextStyle(color: DughryColors.textLight,
+                    style: TextStyle(color: DughryColors.inkText,
                       fontWeight: FontWeight.w900, fontSize: 16)),
                 ),
                 IconButton(
