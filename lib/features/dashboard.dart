@@ -7420,7 +7420,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
       final rows = await _client.from('registration_requests')
-          .select('id,full_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at')
+          .select('id,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at')
           .eq('role', 'merchant')
           .eq('primary_detail', 'مواد غذائية وسوبر ماركت')
           .order('created_at', ascending: false);
@@ -7614,7 +7614,7 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
       builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
         AlertDialog(
           backgroundColor: DughryColors.beigeSurface,
-          title: Text('عمولة ${account['full_name'] ?? 'المتجر'}',
+          title: Text('عمولة ${account['store_name']?.toString().trim().isNotEmpty == true ? account['store_name'] : account['full_name'] ?? 'المتجر'}',
             style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             SwitchListTile(
@@ -7689,7 +7689,9 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
                   IconButton(onPressed: () => Navigator.pop(sheetContext),
                     icon: const Icon(Icons.close, color: DughryColors.inkText)),
                 ]),
-                Text(account['full_name']?.toString() ?? 'متجر بدون اسم',
+                Text(account['store_name']?.toString().trim().isNotEmpty == true
+                    ? account['store_name'].toString()
+                    : account['full_name']?.toString() ?? 'متجر بدون اسم',
                   style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
                 Text('إجمالي الأصناف: ${items.length} • المتاح للبيع: $available',
                   style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
@@ -7737,17 +7739,20 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
     final query = _search.text.trim().toLowerCase();
     final filtered = _accounts.where((account) {
       final name = (account['full_name'] ?? '').toString().toLowerCase();
+      final storeName = (account['store_name'] ?? '').toString().toLowerCase();
       final phone = (account['phone'] ?? '').toString().toLowerCase();
       final status = account['status']?.toString() ?? '';
       final matchesStatus = _status == 'الكل' ||
           (_status == 'نشط' && status == 'active') ||
           (_status == 'موقوف' && status == 'suspended') ||
-          (_status == 'معلق' && status == 'pending') ||
+          (_status == 'معلق' && (status == 'pending' || status == 'pendingAdmin')) ||
           (_status == 'مرفوض' && status == 'rejected');
-      return matchesStatus && (query.isEmpty || name.contains(query) || phone.contains(query));
+      return matchesStatus && (query.isEmpty || name.contains(query) ||
+          storeName.contains(query) || phone.contains(query));
     }).toList();
     final active = _accounts.where((a) => a['status'] == 'active').length;
-    final pending = _accounts.where((a) => a['status'] == 'pending').length;
+    final pending = _accounts.where((a) =>
+        a['status'] == 'pending' || a['status'] == 'pendingAdmin').length;
     final suspended = _accounts.where((a) => a['status'] == 'suspended').length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -7783,7 +7788,10 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
               final providerId = entry['provider_id']?.toString();
               final provider = _accounts.where((a) => a['id']?.toString() == providerId).toList();
               final label = entry['scope'] == 'global' ? 'النسبة العامة' :
-                (provider.isEmpty ? 'متجر' : provider.first['full_name']?.toString() ?? 'متجر');
+                (provider.isEmpty ? 'متجر' :
+            provider.first['store_name']?.toString().trim().isNotEmpty == true
+                ? provider.first['store_name'].toString()
+                : provider.first['full_name']?.toString() ?? 'متجر');
               final date = DateTime.tryParse(entry['changed_at']?.toString() ?? '')?.toLocal();
               return Text('$label • ${entry['commission_rate']}% • ${entry['commission_enabled'] == true ? 'مفعّلة' : 'متوقفة'} • ${date?.toString().substring(0, 16) ?? '—'}',
                 style: const TextStyle(color: DughryColors.inkText, fontSize: 10));
@@ -7812,7 +7820,10 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
       ..._orders.take(30).map((order) {
         final providerId = order['assigned_provider_id']?.toString() ?? '';
         final providerMatches = _accounts.where((account) => account['id']?.toString() == providerId).toList();
-        final providerName = providerMatches.isEmpty ? '—' : (providerMatches.first['full_name'] ?? '—');
+        final providerName = providerMatches.isEmpty ? '—' :
+            (providerMatches.first['store_name']?.toString().trim().isNotEmpty == true
+                ? providerMatches.first['store_name']
+                : providerMatches.first['full_name'] ?? '—');
         final items = (order['customer_order_items'] as List? ?? const [])
             .map((item) => Map<String, dynamic>.from(item as Map)).toList();
         final itemSummary = items.map((item) =>
@@ -7921,7 +7932,10 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
             padding: const EdgeInsets.all(10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
-                Expanded(child: Text(account['full_name']?.toString() ?? 'متجر بدون اسم',
+                Expanded(child: Text(
+                  account['store_name']?.toString().trim().isNotEmpty == true
+                      ? account['store_name'].toString()
+                      : account['full_name']?.toString() ?? 'متجر بدون اسم',
                   style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
                 Text(_statusLabel(status), style: TextStyle(
                   color: status == 'active' ? const Color(0xFF247A50) :
@@ -7929,6 +7943,8 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
                   fontSize: 10, fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 4),
+              Text('صاحب المتجر: ${account['full_name'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
               Text('الهاتف: ${account['phone'] ?? '—'} • ${account['governorate_ar'] ?? '—'}',
                 style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
               Text('العنوان: ${account['address_or_center'] ?? '—'}',
