@@ -837,7 +837,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                 borderSide: const BorderSide(color: Color(0xFFB99A62), width: 1.5),
               ),
             ),
-            style: const TextStyle(color: Color(0xFF172A42), fontSize: 14),
+            style: const TextStyle(color: Color(0xFF1B3029), fontSize: 14),
           ),
         ),
         const SizedBox(height: 17),
