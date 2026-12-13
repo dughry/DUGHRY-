@@ -6152,6 +6152,9 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       _adminNavigationTile(
                         Icons.restaurant_rounded, 'إدارة المطاعم', 'restaurants'),
                       const SizedBox(height: 9),
+                      _adminNavigationTile(
+                        Icons.local_grocery_store_rounded, 'إدارة السوبر ماركت', 'supermarkets'),
+                      const SizedBox(height: 9),
                       GridView.count(
                         crossAxisCount: 2,
                         shrinkWrap: true,
@@ -6621,8 +6624,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'supermarkets')
+                    const _DughrySupermarketAdminPanel(),
                   if (_selectedAdminSection == 'restaurants') ...[
                     const _DughryRestaurantAccountsPanel(),
                     const SizedBox(height: 8),
@@ -7342,6 +7347,295 @@ TextButton(
         ),
       ),
     ),
+  );
+}
+
+class _DughrySupermarketAdminPanel extends StatefulWidget {
+  const _DughrySupermarketAdminPanel();
+
+  @override
+  State<_DughrySupermarketAdminPanel> createState() => _DughrySupermarketAdminPanelState();
+}
+
+class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPanel> {
+  bool _loading = true;
+  final Set<String> _busyIds = {};
+  final TextEditingController _search = TextEditingController();
+  String _status = 'الكل';
+  String? _error;
+  List<Map<String, dynamic>> _accounts = [];
+  SupabaseClient get _client => dughryAdminSupabase;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  @override
+  void dispose() { _search.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'إدارة السوبر ماركت تحتاج جلسة إدارة موثقة.';
+      });
+      return;
+    }
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await _client.from('registration_requests')
+          .select('id,full_name,phone,email,governorate_ar,address_or_center,primary_detail,status,created_at,accepted_contract,contract_version,accepted_at')
+          .eq('role', 'merchant')
+          .eq('primary_detail', 'مواد غذائية وسوبر ماركت')
+          .order('created_at', ascending: false);
+      if (!mounted) return;
+      setState(() {
+        _accounts = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'تعذر تحميل متاجر السوبر ماركت: $error';
+      });
+    }
+  }
+
+  String _statusLabel(String value) => switch (value) {
+    'active' => 'نشط',
+    'suspended' => 'موقوف',
+    'rejected' => 'مرفوض',
+    _ => 'بانتظار المراجعة',
+  };
+
+  Future<void> _setStatus(Map<String, dynamic> account, String next) async {
+    final id = account['id']?.toString() ?? '';
+    final current = account['status']?.toString() ?? '';
+    if (id.isEmpty || _busyIds.contains(id)) return;
+    if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('سجّل الدخول بحساب الإدارة قبل تعديل حالة المتجر.')));
+      return;
+    }
+    if (next == 'active' &&
+        (account['accepted_contract'] != true ||
+         (account['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
+         account['accepted_at'] == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('لا يمكن اعتماد المتجر قبل تسجيل موافقة العقد وإصداره وتاريخ الموافقة.')));
+      return;
+    }
+    setState(() => _busyIds.add(id));
+    try {
+      final changed = await _client.from('registration_requests')
+          .update({'status': next})
+          .eq('id', id)
+          .eq('role', 'merchant')
+          .eq('primary_detail', 'مواد غذائية وسوبر ماركت')
+          .eq('status', current)
+          .select('id');
+      if ((changed as List).isEmpty) {
+        throw StateError('تغيرت حالة المتجر. حدّث القائمة وحاول مرة أخرى.');
+      }
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(next == 'active' ? 'تم اعتماد متجر السوبر ماركت.' :
+          next == 'rejected' ? 'تم رفض طلب المتجر.' :
+          next == 'suspended' ? 'تم إيقاف المتجر مؤقتًا.' : 'تمت إعادة تفعيل المتجر.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث حالة المتجر: $error')));
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(id));
+    }
+  }
+
+  Future<void> _showCatalog(Map<String, dynamic> account) async {
+    final id = account['id']?.toString() ?? '';
+    if (id.isEmpty) return;
+    try {
+      final rows = await _client.from('provider_catalog_items')
+          .select('id,name,description,price,unit_label,status,created_at')
+          .eq('provider_id', id)
+          .eq('category_key', 'supermarkets')
+          .order('created_at', ascending: false);
+      if (!mounted) return;
+      final items = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final available = items.where((item) =>
+          item['status'] == 'active' && ((item['price'] as num?)?.toDouble() ?? 0) > 0).length;
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: DughryColors.beigeSurface,
+        builder: (sheetContext) => SafeArea(
+          child: FractionallySizedBox(
+            heightFactor: 0.86,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const Expanded(child: Text('منتجات المتجر وأسعاره',
+                    style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900, fontSize: 16))),
+                  IconButton(onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close, color: DughryColors.inkText)),
+                ]),
+                Text(account['full_name']?.toString() ?? 'متجر بدون اسم',
+                  style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                Text('إجمالي الأصناف: ${items.length} • المتاح للبيع: $available',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                const Divider(),
+                Expanded(child: items.isEmpty
+                  ? const Center(child: Text('لم يضف المتجر منتجات حتى الآن.',
+                      style: TextStyle(color: DughryColors.inkText)))
+                  : ListView.builder(
+                      itemCount: items.length,
+                      itemBuilder: (_, index) {
+                        final item = items[index];
+                        final price = (item['price'] as num?)?.toDouble() ?? 0;
+                        final active = item['status'] == 'active' && price > 0;
+                        return ListTile(
+                          dense: true,
+                          title: Text(item['name']?.toString() ?? 'منتج',
+                            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+                          subtitle: Text(item['description']?.toString() ?? '',
+                            style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+                          trailing: Text(active ? '${price.toStringAsFixed(2)} ج.م' : 'غير متوفر',
+                            style: TextStyle(color: active ? const Color(0xFF247A50) : Colors.deepOrange,
+                              fontSize: 10, fontWeight: FontWeight.w800)),
+                        );
+                      },
+                    )),
+              ]),
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل منتجات المتجر: $error')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) return const Padding(
+      padding: EdgeInsets.all(18), child: Center(child: CircularProgressIndicator()));
+    if (_error != null) return Column(children: [
+      Text(_error!, style: const TextStyle(color: DughryColors.crimsonRed)),
+      TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
+    ]);
+    final query = _search.text.trim().toLowerCase();
+    final filtered = _accounts.where((account) {
+      final name = (account['full_name'] ?? '').toString().toLowerCase();
+      final phone = (account['phone'] ?? '').toString().toLowerCase();
+      final status = account['status']?.toString() ?? '';
+      final matchesStatus = _status == 'الكل' ||
+          (_status == 'نشط' && status == 'active') ||
+          (_status == 'موقوف' && status == 'suspended') ||
+          (_status == 'معلق' && status == 'pending') ||
+          (_status == 'مرفوض' && status == 'rejected');
+      return matchesStatus && (query.isEmpty || name.contains(query) || phone.contains(query));
+    }).toList();
+    final active = _accounts.where((a) => a['status'] == 'active').length;
+    final pending = _accounts.where((a) => a['status'] == 'pending').length;
+    final suspended = _accounts.where((a) => a['status'] == 'suspended').length;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: _adminCountCard('كل المتاجر', _accounts.length)),
+        const SizedBox(width: 6),
+        Expanded(child: _adminCountCard('نشطة', active)),
+        const SizedBox(width: 6),
+        Expanded(child: _adminCountCard('معلقة', pending)),
+        const SizedBox(width: 6),
+        Expanded(child: _adminCountCard('موقوفة', suspended)),
+      ]),
+      const SizedBox(height: 10),
+      TextField(
+        controller: _search,
+        onChanged: (_) => setState(() {}),
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.search),
+          hintText: 'ابحث باسم المتجر أو رقم الهاتف',
+          filled: true,
+          fillColor: DughryColors.beigeSurface,
+        ),
+      ),
+      const SizedBox(height: 8),
+      DropdownButtonFormField<String>(
+        value: _status,
+        decoration: const InputDecoration(labelText: 'حالة المتجر'),
+        items: ['الكل','نشط','معلق','موقوف','مرفوض']
+            .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+        onChanged: (value) => setState(() => _status = value ?? 'الكل'),
+      ),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: Text('نتائج البحث: ${filtered.length}',
+          style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800))),
+        IconButton(onPressed: _load, icon: const Icon(Icons.refresh, color: DughryColors.goldBright)),
+      ]),
+      if (filtered.isEmpty)
+        const Padding(padding: EdgeInsets.all(14),
+          child: Text('لا توجد متاجر مطابقة.', style: TextStyle(color: DughryColors.inkText))),
+      ...filtered.map((account) {
+        final id = account['id']?.toString() ?? '';
+        final status = account['status']?.toString() ?? 'pending';
+        final busy = _busyIds.contains(id);
+        return Card(
+          color: DughryColors.beigeSurface,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Expanded(child: Text(account['full_name']?.toString() ?? 'متجر بدون اسم',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
+                Text(_statusLabel(status), style: TextStyle(
+                  color: status == 'active' ? const Color(0xFF247A50) :
+                    status == 'suspended' ? Colors.deepOrange : DughryColors.goldBright,
+                  fontSize: 10, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 4),
+              Text('الهاتف: ${account['phone'] ?? '—'} • ${account['governorate_ar'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+              Text('العنوان: ${account['address_or_center'] ?? '—'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Wrap(spacing: 4, children: [
+                TextButton(onPressed: () => _showCatalog(account),
+                  child: const Text('عرض المنتجات والأسعار')),
+                if (status != 'active' && status != 'rejected')
+                  TextButton(onPressed: busy ? null : () => _setStatus(account, 'active'),
+                    child: const Text('اعتماد / تفعيل')),
+                if (status == 'active')
+                  TextButton(onPressed: busy ? null : () => _setStatus(account, 'suspended'),
+                    child: const Text('إيقاف مؤقت')),
+                if (status == 'suspended')
+                  TextButton(onPressed: busy ? null : () => _setStatus(account, 'active'),
+                    child: const Text('إعادة تفعيل')),
+                if (status == 'pending')
+                  TextButton(onPressed: busy ? null : () => _setStatus(account, 'rejected'),
+                    child: const Text('رفض الطلب', style: TextStyle(color: DughryColors.crimsonRed))),
+                if (busy) const SizedBox(width: 16, height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2)),
+              ]),
+            ]),
+          ),
+        );
+      }),
+    ]);
+  }
+
+  Widget _adminCountCard(String title, int value) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 3),
+    decoration: BoxDecoration(
+      color: DughryColors.beigeSurface,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: DughryColors.borderSubtle),
+    ),
+    child: Column(children: [
+      Text(value.toString(), style: const TextStyle(
+        color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 18)),
+      Text(title, textAlign: TextAlign.center,
+        style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+    ]),
   );
 }
 
