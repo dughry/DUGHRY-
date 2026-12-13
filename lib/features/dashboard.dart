@@ -3662,6 +3662,12 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
           .select('id,name,price,unit_label,status,description,image_url')
           .eq('provider_id', providerId).order('created_at', ascending: false);
       if (widget.role == UserRoleType.supermarketOwner) {
+        // Keep the supermarket catalogue isolated from any other provider category.
+        rows = await dughrySupabase.from('provider_catalog_items')
+            .select('id,name,price,unit_label,status,description,image_url')
+            .eq('provider_id', providerId)
+            .eq('category_key', 'supermarkets')
+            .order('created_at', ascending: false);
         final existingNames = (rows as List)
             .map((row) => (row as Map)['name']?.toString().trim().toLowerCase() ?? '')
             .toSet();
@@ -3679,7 +3685,9 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
           await dughrySupabase.from('provider_catalog_items').insert(missingProducts);
           rows = await dughrySupabase.from('provider_catalog_items')
               .select('id,name,price,unit_label,status,description,image_url')
-              .eq('provider_id', providerId).order('created_at', ascending: false);
+              .eq('provider_id', providerId)
+              .eq('category_key', 'supermarkets')
+              .order('created_at', ascending: false);
         }
       }
       if (mounted) setState(() {
