@@ -681,31 +681,33 @@ class _CustomerAccountPanelState extends State<CustomerAccountPanel> {
     final base = Theme.of(context);
     const radius = BorderRadius.all(Radius.circular(12));
     return base.copyWith(
-      brightness: Brightness.dark,
-      colorScheme: const ColorScheme.dark(
-        primary: DughryColors.goldBright,
+      brightness: Brightness.light,
+      colorScheme: const ColorScheme.light(
+        primary: DughryColors.royalNavyDeep,
+        onPrimary: Colors.white,
         secondary: DughryColors.goldPrimary,
-        surface: DughryColors.royalNavySurface,
-        onSurface: DughryColors.silverBright,
+        onSecondary: DughryColors.inkText,
+        surface: DughryColors.beigeSurface,
+        onSurface: DughryColors.inkText,
         error: DughryColors.crimsonRed,
       ),
       textTheme: base.textTheme.apply(
-        bodyColor: DughryColors.silverBright,
-        displayColor: DughryColors.silverBright,
+        bodyColor: DughryColors.inkText,
+        displayColor: DughryColors.inkText,
       ),
-      iconTheme: const IconThemeData(color: DughryColors.goldBright),
+      iconTheme: const IconThemeData(color: DughryColors.royalNavyDeep),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: DughryColors.beigeSurface,
         labelStyle: const TextStyle(color: DughryColors.inkText),
-        floatingLabelStyle: const TextStyle(color: DughryColors.goldBright),
+        floatingLabelStyle: const TextStyle(color: DughryColors.royalNavyDeep),
         enabledBorder: OutlineInputBorder(
           borderRadius: radius,
           borderSide: const BorderSide(color: DughryColors.beigeRaised),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: const BorderSide(color: DughryColors.goldBright, width: 1.5),
+          borderSide: const BorderSide(color: DughryColors.royalNavyDeep, width: 1.5),
         ),
       ),
     );
