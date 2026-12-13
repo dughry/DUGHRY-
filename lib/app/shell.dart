@@ -21,36 +21,7 @@ class DughryApp extends StatelessWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: DughryColors.skyBackground,
-        colorScheme: const ColorScheme.light(
-          primary: DughryColors.royalNavyDeep,
-          secondary: DughryColors.goldPrimary,
-          error: DughryColors.crimsonRed,
-          surface: Colors.white,
-          onPrimary: Colors.white,
-          onSurface: DughryColors.royalNavyDeep,
-        ),
-        fontFamily: 'Cairo',
-        textTheme: const TextTheme(
-          headlineMedium: TextStyle(
-            color: DughryColors.royalNavyDeep,
-            fontWeight: FontWeight.w800,
-          ),
-          titleLarge: TextStyle(
-            color: DughryColors.royalNavyDeep,
-            fontWeight: FontWeight.w700,
-          ),
-          bodyLarge: TextStyle(
-            color: DughryColors.royalNavyDeep,
-          ),
-          bodyMedium: TextStyle(
-            color: DughryColors.royalNavyMid,
-          ),
-        ),
-      ),
+      theme: DughryColors.unifiedPageTheme,
       home: DughryNotificationDashboard(
         child: RoleDashboardScreen(
           initialRole: UserRoleType.customer,
