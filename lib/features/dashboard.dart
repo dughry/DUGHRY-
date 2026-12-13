@@ -4092,15 +4092,30 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     if (mounted) setState(() { _loadingRemoteOrders = true; _remoteOrdersError = null; });
     try {
       await DughryAppStateStore.refreshRemoteOrders();
-      final restaurantItems = await dughryAdminSupabase
-          .from('customer_order_items')
-          .select('order_id')
-          .eq('category_id', 'restaurants');
-      _restaurantOrderIds
-        ..clear()
-        ..addAll((restaurantItems as List)
+      // Use the assigned restaurant provider as the source of truth.
+      // Item category_id is a copied snapshot and may not reliably classify
+      // an order if an older catalog item was saved with a different category.
+      final restaurantProviders = await dughryAdminSupabase
+          .from('provider_directory')
+          .select('provider_id')
+          .eq('category_key', 'restaurants');
+      final restaurantProviderIds = (restaurantProviders as List)
+          .map((row) => (row as Map)['provider_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      final restaurantOrderIds = <String>{};
+      if (restaurantProviderIds.isNotEmpty) {
+        final restaurantOrders = await dughryAdminSupabase
+            .from('customer_orders')
+            .select('order_id')
+            .inFilter('assigned_provider_id', restaurantProviderIds);
+        restaurantOrderIds.addAll((restaurantOrders as List)
             .map((row) => (row as Map)['order_id']?.toString() ?? '')
             .where((id) => id.isNotEmpty));
+      }
+      _restaurantOrderIds
+        ..clear()
+        ..addAll(restaurantOrderIds);
       if (mounted) setState(() { _loadingRemoteOrders = false; _remoteOrdersError = null; });
     } catch (error) {
       if (mounted) setState(() {
