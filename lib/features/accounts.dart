@@ -827,12 +827,12 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFFF1E2C8),
+        backgroundColor: const Color(0xFFFFFDF7),
         content: Text(
           isCustomer
               ? 'تم إنشاء حسابك وحفظ بياناته على خادم دوجري'
               : 'تم حفظ طلبك على خادم دوجري بنجاح (${record.status.labelAr})',
-          style: const TextStyle(color: const Color(0xFF202020)),
+          style: const TextStyle(color: const Color(0xFF1B3029)),
         ),
       ),
     );
@@ -846,10 +846,10 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         .toList();
     final isTransport = widget.role == UserRoleType.transportProvider;
     final isSupermarket = widget.role == UserRoleType.supermarketOwner;
-    final surfaceColor = isTransport ? const Color(0xFFF1E2C8) : DughryColors.royalNavyCard;
-    final primaryTextColor = isTransport ? const Color(0xFF202020) : DughryColors.textLight;
-    final secondaryTextColor = isTransport ? const Color(0xFF5F5548) : DughryColors.textSecondary;
-    final headingTextColor = isTransport ? const Color(0xFF17344B) : DughryColors.silverBright;
+    final surfaceColor = isTransport ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard;
+    final primaryTextColor = isTransport ? const Color(0xFF1B3029) : DughryColors.textLight;
+    final secondaryTextColor = isTransport ? const Color(0xFF5E665E) : DughryColors.textSecondary;
+    final headingTextColor = isTransport ? const Color(0xFF123B32) : DughryColors.silverBright;
     if (!govNames.contains(_selectedGov) && govNames.isNotEmpty) {
       _selectedGov = govNames.first;
     }
@@ -857,18 +857,18 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     return Theme(
       data: Theme.of(context).copyWith(
         textTheme: Theme.of(context).textTheme.apply(
-          bodyColor: const Color(0xFF202020),
-          displayColor: const Color(0xFF17344B),
+          bodyColor: const Color(0xFF1B3029),
+          displayColor: const Color(0xFF123B32),
         ),
         inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
-          labelStyle: const TextStyle(color: Color(0xFF17344B)),
-          floatingLabelStyle: const TextStyle(color: Color(0xFF17344B)),
-          hintStyle: const TextStyle(color: Color(0xFF5F5548)),
+          labelStyle: const TextStyle(color: Color(0xFF123B32)),
+          floatingLabelStyle: const TextStyle(color: Color(0xFF123B32)),
+          hintStyle: const TextStyle(color: Color(0xFF5E665E)),
         ),
       ),
       child: Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: const Color(0xFFEAF5FA), borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(color: const Color(0xFFF4F0E6), borderRadius: BorderRadius.circular(18)),
       child: Form(
       key: _formKey,
       child: Column(
@@ -877,7 +877,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           Text(
             'تسجيل حساب ${widget.role.labelAr}',
             style: const TextStyle(
-              color: const Color(0xFF17344B),
+              color: const Color(0xFF123B32),
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -937,7 +937,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   Text(
                     dughrySupabase.auth.currentUser?.email ?? 'لم يتم تسجيل الدخول بعد',
                     textDirection: TextDirection.ltr,
-                    style: const TextStyle(color: const Color(0xFF5F5548)),
+                    style: const TextStyle(color: const Color(0xFF5E665E)),
                   ),
                   if (dughrySupabase.auth.currentUser == null) ...[
                     const SizedBox(height: 10),
@@ -968,7 +968,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 children: [
                   CircleAvatar(
                     radius: 29,
-                    backgroundColor: const Color(0xFFEAF5FA),
+                    backgroundColor: const Color(0xFFF4F0E6),
                     backgroundImage: _profileImage == null
                         ? null
                         : FileImage(_profileImage!),
@@ -1149,7 +1149,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               decoration: BoxDecoration(
                 color: surfaceColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFC49A45).withValues(alpha: 0.35)),
+                border: Border.all(color: const Color(0xFFB99A62).withValues(alpha: 0.35)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1179,7 +1179,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     activeColor: DughryColors.silverPrimary,
-                    checkColor: const Color(0xFF17344B),
+                    checkColor: const Color(0xFF123B32),
                     title: Text(
                       'قرأت الشروط وأوافق على اتفاقية دوجري',
                       style: TextStyle(
