@@ -1,38 +1,23 @@
+begin;
 
-create table if not exists public.electrical_appliances_commission_settings
-  (like public.clothing_commission_settings including all);
-create table if not exists public.electrical_appliances_provider_commission_rates
-  (like public.clothing_provider_commission_rates including all);
-alter table public.electrical_appliances_provider_commission_rates
-  add constraint electrical_appliances_provider_commission_rates_provider_id_fkey
-  foreign key (provider_id) references public.registration_requests(id) on delete cascade;
+create table if not exists public.electrical_appliances_commission_settings (like public.clothing_commission_settings including all);
+create table if not exists public.electrical_appliances_provider_commission_rates (like public.clothing_provider_commission_rates including all);
+alter table public.electrical_appliances_provider_commission_rates drop constraint if exists electrical_appliances_provider_commission_rates_provider_id_fkey;
+alter table public.electrical_appliances_provider_commission_rates add constraint electrical_appliances_provider_commission_rates_provider_id_fkey foreign key (provider_id) references public.registration_requests(id) on delete cascade;
 alter table public.electrical_appliances_commission_settings enable row level security;
 alter table public.electrical_appliances_provider_commission_rates enable row level security;
 grant select, insert, update, delete on public.electrical_appliances_commission_settings, public.electrical_appliances_provider_commission_rates to authenticated;
 drop policy if exists "Dughry admins manage electrical_appliances commission settings" on public.electrical_appliances_commission_settings;
-create policy "Dughry admins manage electrical_appliances commission settings"
-on public.electrical_appliances_commission_settings for all to authenticated
-using (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-);
+create policy "Dughry admins manage electrical_appliances commission settings" on public.electrical_appliances_commission_settings
+for all to authenticated
+using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false));
 drop policy if exists "Dughry admins manage electrical_appliances provider commission rates" on public.electrical_appliances_provider_commission_rates;
-create policy "Dughry admins manage electrical_appliances provider commission rates"
-on public.electrical_appliances_provider_commission_rates for all to authenticated
-using (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-);
-insert into public.electrical_appliances_commission_settings(singleton,commission_enabled,commission_rate)
-values(true,false,0) on conflict(singleton) do nothing;
+create policy "Dughry admins manage electrical_appliances provider commission rates" on public.electrical_appliances_provider_commission_rates
+for all to authenticated
+using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false));
+insert into public.electrical_appliances_commission_settings(singleton,commission_enabled,commission_rate) values(true,false,0) on conflict(singleton) do nothing;
 CREATE OR REPLACE FUNCTION public.review_electrical_appliances_order(p_order_id text, p_decision text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -137,8 +122,7 @@ begin
     'status_text', v_order.status_text
   );
 end;
-$function$
-
+$function$;
 CREATE OR REPLACE FUNCTION public.close_electrical_appliances_financial_period(p_period_type text, p_period_start date)
  RETURNS integer
  LANGUAGE plpgsql
@@ -212,45 +196,28 @@ begin
   get diagnostics v_inserted = row_count;
   return v_inserted;
 end;
-$function$
-
+$function$;
 grant execute on function public.review_electrical_appliances_order(text,text) to authenticated;
 grant execute on function public.close_electrical_appliances_financial_period(text,date) to authenticated;
 
-create table if not exists public.spare_parts_commission_settings
-  (like public.clothing_commission_settings including all);
-create table if not exists public.spare_parts_provider_commission_rates
-  (like public.clothing_provider_commission_rates including all);
-alter table public.spare_parts_provider_commission_rates
-  add constraint spare_parts_provider_commission_rates_provider_id_fkey
-  foreign key (provider_id) references public.registration_requests(id) on delete cascade;
+create table if not exists public.spare_parts_commission_settings (like public.clothing_commission_settings including all);
+create table if not exists public.spare_parts_provider_commission_rates (like public.clothing_provider_commission_rates including all);
+alter table public.spare_parts_provider_commission_rates drop constraint if exists spare_parts_provider_commission_rates_provider_id_fkey;
+alter table public.spare_parts_provider_commission_rates add constraint spare_parts_provider_commission_rates_provider_id_fkey foreign key (provider_id) references public.registration_requests(id) on delete cascade;
 alter table public.spare_parts_commission_settings enable row level security;
 alter table public.spare_parts_provider_commission_rates enable row level security;
 grant select, insert, update, delete on public.spare_parts_commission_settings, public.spare_parts_provider_commission_rates to authenticated;
 drop policy if exists "Dughry admins manage spare_parts commission settings" on public.spare_parts_commission_settings;
-create policy "Dughry admins manage spare_parts commission settings"
-on public.spare_parts_commission_settings for all to authenticated
-using (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-);
+create policy "Dughry admins manage spare_parts commission settings" on public.spare_parts_commission_settings
+for all to authenticated
+using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false));
 drop policy if exists "Dughry admins manage spare_parts provider commission rates" on public.spare_parts_provider_commission_rates;
-create policy "Dughry admins manage spare_parts provider commission rates"
-on public.spare_parts_provider_commission_rates for all to authenticated
-using (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-);
-insert into public.spare_parts_commission_settings(singleton,commission_enabled,commission_rate)
-values(true,false,0) on conflict(singleton) do nothing;
+create policy "Dughry admins manage spare_parts provider commission rates" on public.spare_parts_provider_commission_rates
+for all to authenticated
+using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false));
+insert into public.spare_parts_commission_settings(singleton,commission_enabled,commission_rate) values(true,false,0) on conflict(singleton) do nothing;
 CREATE OR REPLACE FUNCTION public.review_spare_parts_order(p_order_id text, p_decision text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -355,8 +322,7 @@ begin
     'status_text', v_order.status_text
   );
 end;
-$function$
-
+$function$;
 CREATE OR REPLACE FUNCTION public.close_spare_parts_financial_period(p_period_type text, p_period_start date)
  RETURNS integer
  LANGUAGE plpgsql
@@ -430,45 +396,28 @@ begin
   get diagnostics v_inserted = row_count;
   return v_inserted;
 end;
-$function$
-
+$function$;
 grant execute on function public.review_spare_parts_order(text,text) to authenticated;
 grant execute on function public.close_spare_parts_financial_period(text,date) to authenticated;
 
-create table if not exists public.home_tools_commission_settings
-  (like public.clothing_commission_settings including all);
-create table if not exists public.home_tools_provider_commission_rates
-  (like public.clothing_provider_commission_rates including all);
-alter table public.home_tools_provider_commission_rates
-  add constraint home_tools_provider_commission_rates_provider_id_fkey
-  foreign key (provider_id) references public.registration_requests(id) on delete cascade;
+create table if not exists public.home_tools_commission_settings (like public.clothing_commission_settings including all);
+create table if not exists public.home_tools_provider_commission_rates (like public.clothing_provider_commission_rates including all);
+alter table public.home_tools_provider_commission_rates drop constraint if exists home_tools_provider_commission_rates_provider_id_fkey;
+alter table public.home_tools_provider_commission_rates add constraint home_tools_provider_commission_rates_provider_id_fkey foreign key (provider_id) references public.registration_requests(id) on delete cascade;
 alter table public.home_tools_commission_settings enable row level security;
 alter table public.home_tools_provider_commission_rates enable row level security;
 grant select, insert, update, delete on public.home_tools_commission_settings, public.home_tools_provider_commission_rates to authenticated;
 drop policy if exists "Dughry admins manage home_tools commission settings" on public.home_tools_commission_settings;
-create policy "Dughry admins manage home_tools commission settings"
-on public.home_tools_commission_settings for all to authenticated
-using (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-);
+create policy "Dughry admins manage home_tools commission settings" on public.home_tools_commission_settings
+for all to authenticated
+using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false));
 drop policy if exists "Dughry admins manage home_tools provider commission rates" on public.home_tools_provider_commission_rates;
-create policy "Dughry admins manage home_tools provider commission rates"
-on public.home_tools_provider_commission_rates for all to authenticated
-using (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-)
-with check (
-  coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin'
-  and coalesce((select public.is_dughry_owner_admin()), false)
-);
-insert into public.home_tools_commission_settings(singleton,commission_enabled,commission_rate)
-values(true,false,0) on conflict(singleton) do nothing;
+create policy "Dughry admins manage home_tools provider commission rates" on public.home_tools_provider_commission_rates
+for all to authenticated
+using (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false))
+with check (coalesce((auth.jwt() -> 'app_metadata' ->> 'role'), '') = 'admin' and coalesce((select public.is_dughry_owner_admin()), false));
+insert into public.home_tools_commission_settings(singleton,commission_enabled,commission_rate) values(true,false,0) on conflict(singleton) do nothing;
 CREATE OR REPLACE FUNCTION public.review_home_tools_order(p_order_id text, p_decision text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -573,8 +522,7 @@ begin
     'status_text', v_order.status_text
   );
 end;
-$function$
-
+$function$;
 CREATE OR REPLACE FUNCTION public.close_home_tools_financial_period(p_period_type text, p_period_start date)
  RETURNS integer
  LANGUAGE plpgsql
@@ -648,8 +596,7 @@ begin
   get diagnostics v_inserted = row_count;
   return v_inserted;
 end;
-$function$
-
+$function$;
 grant execute on function public.review_home_tools_order(text,text) to authenticated;
 grant execute on function public.close_home_tools_financial_period(text,date) to authenticated;
 CREATE OR REPLACE FUNCTION private.snapshot_provider_commission_rate()
@@ -697,79 +644,52 @@ begin
     return new;
 
   elsif v_category = 'electrical_appliances' then
-    select s.commission_enabled, s.commission_rate
-      into v_enabled, v_rate
-    from public.electrical_appliances_commission_settings s
-    where s.singleton = true;
-
+    select s.commission_enabled, s.commission_rate into v_enabled, v_rate
+    from public.electrical_appliances_commission_settings s where s.singleton = true;
     if not coalesce(v_enabled, false) then
-      new.commission_rate := 0;
-      new.commission_amount := 0;
-      return new;
+      new.commission_rate := 0; new.commission_amount := 0; return new;
     end if;
-
-    select p.commission_enabled, p.commission_rate
-      into v_provider_enabled, v_provider_rate
+    select p.commission_enabled, p.commission_rate into v_provider_enabled, v_provider_rate
     from public.electrical_appliances_provider_commission_rates p
     where p.provider_id = new.assigned_provider_id;
-
     if found then
       v_rate := case when coalesce(v_provider_enabled, false)
         then coalesce(v_provider_rate, 0) else 0 end;
     end if;
-
     new.commission_rate := coalesce(v_rate, 0);
     new.commission_amount := round(coalesce(new.total_amount, 0) * new.commission_rate / 100, 2);
     return new;
 
   elsif v_category = 'spare_parts' then
-    select s.commission_enabled, s.commission_rate
-      into v_enabled, v_rate
-    from public.spare_parts_commission_settings s
-    where s.singleton = true;
-
+    select s.commission_enabled, s.commission_rate into v_enabled, v_rate
+    from public.spare_parts_commission_settings s where s.singleton = true;
     if not coalesce(v_enabled, false) then
-      new.commission_rate := 0;
-      new.commission_amount := 0;
-      return new;
+      new.commission_rate := 0; new.commission_amount := 0; return new;
     end if;
-
-    select p.commission_enabled, p.commission_rate
-      into v_provider_enabled, v_provider_rate
+    select p.commission_enabled, p.commission_rate into v_provider_enabled, v_provider_rate
     from public.spare_parts_provider_commission_rates p
     where p.provider_id = new.assigned_provider_id;
-
     if found then
       v_rate := case when coalesce(v_provider_enabled, false)
         then coalesce(v_provider_rate, 0) else 0 end;
     end if;
-
     new.commission_rate := coalesce(v_rate, 0);
     new.commission_amount := round(coalesce(new.total_amount, 0) * new.commission_rate / 100, 2);
     return new;
 
   elsif v_category = 'home_tools' then
-    select s.commission_enabled, s.commission_rate
-      into v_enabled, v_rate
-    from public.home_tools_commission_settings s
-    where s.singleton = true;
-
+    select s.commission_enabled, s.commission_rate into v_enabled, v_rate
+    from public.home_tools_commission_settings s where s.singleton = true;
     if not coalesce(v_enabled, false) then
-      new.commission_rate := 0;
-      new.commission_amount := 0;
-      return new;
+      new.commission_rate := 0; new.commission_amount := 0; return new;
     end if;
-
-    select p.commission_enabled, p.commission_rate
-      into v_provider_enabled, v_provider_rate
+    select p.commission_enabled, p.commission_rate into v_provider_enabled, v_provider_rate
     from public.home_tools_provider_commission_rates p
     where p.provider_id = new.assigned_provider_id;
-
     if found then
       v_rate := case when coalesce(v_provider_enabled, false)
         then coalesce(v_provider_rate, 0) else 0 end;
     end if;
-
     new.commission_rate := coalesce(v_rate, 0);
     new.commission_amount := round(coalesce(new.total_amount, 0) * new.commission_rate / 100, 2);
     return new;
@@ -818,8 +738,7 @@ begin
 
   return new;
 end;
-$function$
-
+$function$;
 CREATE OR REPLACE FUNCTION private.notify_provider_financial_ledger_entry()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -879,5 +798,5 @@ begin
 
   return new;
 end;
-$function$
-
+$function$;
+commit;
