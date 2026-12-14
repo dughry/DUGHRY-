@@ -339,9 +339,9 @@ class DughryPortalStore {
     final remoteRecords = (rows as List<dynamic>)
         .map((row) => _recordFromRemote(Map<String, dynamic>.from(row as Map)))
         .toList();
-    final remoteIds = remoteRecords.map((record) => record.id).toSet();
-    records.removeWhere((record) =>
-        record.role != UserRoleType.customer && remoteIds.contains(record.id));
+    // The server is authoritative for provider records. Replacing the local
+    // provider cache also removes demo rows that were deleted remotely.
+    records.removeWhere((record) => record.role != UserRoleType.customer);
     records.addAll(remoteRecords);
     records.sort((left, right) => right.createdAt.compareTo(left.createdAt));
     await _persistRecords();
@@ -399,6 +399,11 @@ class DughryPortalStore {
             acceptedAt: DateTime.tryParse(value['acceptedAt'] as String? ?? ''),
           );
         }));
+      records.removeWhere((record) =>
+          record.id.startsWith('DEMO-') ||
+          record.fullName.contains('دوجري التجريبي') ||
+          (record.storeName?.contains('دوجري التجريبي') ?? false));
+      await _persistRecords();
       final activeRecords = records.where((r) => r.status == RegistrationStatus.active).toList();
       final customerRecords = records.where((r) => r.role == UserRoleType.customer).toList();
       latestActiveSession = activeRecords.isEmpty ? null : activeRecords.first;
