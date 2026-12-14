@@ -97,7 +97,8 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
 
   Future<void> _editProvider(Map<String, dynamic> p) async {
     final id = p['id'].toString();
-    final rate = await _askRate('نسبة دوجري لـ ' + (p['full_name']?.toString() ?? 'مقدم الخدمة'), _overrides[id] ?? _defaultRate);
+    final providerName = p['store_name']?.toString().trim().isNotEmpty == true ? p['store_name'].toString() : (p['full_name']?.toString() ?? 'مقدم الخدمة');
+    final rate = await _askRate('نسبة دوجري لـ ' + providerName, _overrides[id] ?? _defaultRate);
     if (rate == null) return;
     setState(() => _saving = true);
     try {
