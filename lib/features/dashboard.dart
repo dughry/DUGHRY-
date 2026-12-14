@@ -3520,6 +3520,8 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     }).toList();
     final statementCommission = statementRows.fold<double>(0, (sum, row) =>
         sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
+    final statementServiceValue = statementRows.fold<double>(0, (sum, row) =>
+        sum + ((row['service_value'] as num?)?.toDouble() ?? 0));
     Future<void> chooseStatementDates() async {
       final picked = await showDateRangePicker(
         context: context,
@@ -3615,10 +3617,13 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   color: DughryColors.beigeRaised,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Row(children: [
-                  Expanded(child: Text('عدد الحركات: ${statementRows.length}',
-                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700))),
-                  Text('عمولة الفترة: ${statementCommission.toStringAsFixed(2)} ج.م',
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('عدد الحركات: ${statementRows.length}',
+                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('إجمالي قيمة الطلبات: ${statementServiceValue.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700)),
+                  Text('إجمالي عمولة دوجري: ${statementCommission.toStringAsFixed(2)} ج.م',
                     style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
                 ]),
               ),
