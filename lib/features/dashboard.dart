@@ -3263,6 +3263,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   List<DughryOrderRecord> _orders = [];
   List<Map<String, dynamic>> _financialLedger = [];
   String? _financialLedgerError;
+  String _statementPeriod = 'all';
+  DateTime? _statementStart;
+  DateTime? _statementEnd;
 
   @override
   void initState() {
@@ -3336,14 +3339,22 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       String? financialLedgerError;
       if (widget.role == UserRoleType.clothingShopOwner) {
         try {
-          final ledgerRows = await dughrySupabase
-              .from('provider_financial_ledger')
-              .select('order_id,provider_name,service_summary,service_value,dughry_rate,dughry_amount,completed_at,customer_full_name')
-              .eq('provider_id', providerId)
-              .order('completed_at', ascending: false)
-              .limit(500);
-          financialLedger = (ledgerRows as List)
-              .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+          // Load all ledger entries in pages for the all-time statement.
+          const pageSize = 500;
+          var offset = 0;
+          while (true) {
+            final ledgerRows = await dughrySupabase
+                .from('provider_financial_ledger')
+                .select('order_id,provider_name,service_summary,service_value,dughry_rate,dughry_amount,completed_at,customer_full_name')
+                .eq('provider_id', providerId)
+                .order('completed_at', ascending: false)
+                .range(offset, offset + pageSize - 1);
+            final page = (ledgerRows as List)
+                .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+            financialLedger.addAll(page);
+            if (page.length < pageSize) break;
+            offset += pageSize;
+          }
         } catch (error) {
           financialLedgerError = 'تعذر تحميل إجمالي عمولة دوجري: $error';
         }
@@ -3484,6 +3495,50 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
     final totalRecordedCommission = _financialLedger.fold<double>(0, (sum, row) =>
         sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
+    final statementRows = _financialLedger.where((row) {
+      final completedAt = DateTime.tryParse(row['completed_at']?.toString() ?? '')?.toLocal();
+      if (completedAt == null) return _statementPeriod == 'all';
+      if (_statementPeriod == 'all') return true;
+      if (_statementPeriod == 'custom') {
+        final start = _statementStart == null ? null : DateTime(_statementStart!.year, _statementStart!.month, _statementStart!.day);
+        final end = _statementEnd == null ? null : DateTime(_statementEnd!.year, _statementEnd!.month, _statementEnd!.day, 23, 59, 59, 999);
+        return (start == null || !completedAt.isBefore(start)) &&
+            (end == null || !completedAt.isAfter(end));
+      }
+      final today = DateTime(now.year, now.month, now.day);
+      if (_statementPeriod == 'daily') {
+        return completedAt.year == today.year && completedAt.month == today.month && completedAt.day == today.day;
+      }
+      if (_statementPeriod == 'weekly') {
+        final weekStart = today.subtract(Duration(days: today.weekday - 1));
+        return !completedAt.isBefore(weekStart) && completedAt.isBefore(weekStart.add(const Duration(days: 7)));
+      }
+      if (_statementPeriod == 'monthly') {
+        return completedAt.year == today.year && completedAt.month == today.month;
+      }
+      return true;
+    }).toList();
+    final statementCommission = statementRows.fold<double>(0, (sum, row) =>
+        sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
+    Future<void> chooseStatementDates() async {
+      final picked = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(2020),
+        lastDate: DateTime.now().add(const Duration(days: 1)),
+        initialDateRange: _statementStart != null && _statementEnd != null
+            ? DateTimeRange(start: _statementStart!, end: _statementEnd!)
+            : null,
+        helpText: 'حدد فترة كشف الحساب',
+        saveText: 'تطبيق الفترة',
+      );
+      if (picked != null && mounted) {
+        setState(() {
+          _statementPeriod = 'custom';
+          _statementStart = picked.start;
+          _statementEnd = picked.end;
+        });
+      }
+    }
     return Card(
       color: DughryColors.beigeSurface,
       child: Padding(
@@ -3529,14 +3584,52 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
               const SizedBox(height: 10),
               const Text('كشف الحساب المالي — الملابس',
                 style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
-              if (_financialLedger.isEmpty)
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                ChoiceChip(label: const Text('يومي'), selected: _statementPeriod == 'daily',
+                  onSelected: (_) => setState(() => _statementPeriod = 'daily')),
+                ChoiceChip(label: const Text('أسبوعي'), selected: _statementPeriod == 'weekly',
+                  onSelected: (_) => setState(() => _statementPeriod = 'weekly')),
+                ChoiceChip(label: const Text('شهري'), selected: _statementPeriod == 'monthly',
+                  onSelected: (_) => setState(() => _statementPeriod = 'monthly')),
+                ChoiceChip(label: const Text('فترة محددة'), selected: _statementPeriod == 'custom',
+                  onSelected: (_) => chooseStatementDates()),
+                ChoiceChip(label: const Text('كل الحركات'), selected: _statementPeriod == 'all',
+                  onSelected: (_) => setState(() => _statementPeriod = 'all')),
+              ]),
+              if (_statementPeriod == 'custom')
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: OutlinedButton.icon(
+                    onPressed: chooseStatementDates,
+                    icon: const Icon(Icons.date_range_rounded),
+                    label: Text(_statementStart == null || _statementEnd == null
+                        ? 'اختيار الفترة الزمنية'
+                        : 'من \${_statementStart!.day}/\${_statementStart!.month}/\${_statementStart!.year} إلى \${_statementEnd!.day}/\${_statementEnd!.month}/\${_statementEnd!.year}'),
+                  ),
+                ),
+              Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 4),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: DughryColors.beigeRaised,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(children: [
+                  Expanded(child: Text('عدد الحركات: \${statementRows.length}',
+                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700))),
+                  Text('عمولة الفترة: \${statementCommission.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+                ]),
+              ),
+              if (statementRows.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Text('لا توجد حركات مالية مسجلة حتى الآن.',
+                  child: Text('لا توجد حركات مالية في الفترة المحددة.',
                     style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
                 )
               else
-                ..._financialLedger.map((entry) {
+                ...statementRows.map((entry) {
                   final completed = DateTime.tryParse(entry['completed_at']?.toString() ?? '')?.toLocal();
                   final dateTime = completed == null ? '—' :
                     '${completed.day.toString().padLeft(2, '0')}/${completed.month.toString().padLeft(2, '0')}/${completed.year} • ${completed.hour.toString().padLeft(2, '0')}:${completed.minute.toString().padLeft(2, '0')}';
