@@ -26,9 +26,9 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
     setState(() { _loading = true; _error = null; });
     try {
       final settings = await _client.from('dughry_commission_settings').select('default_rate').eq('singleton', true).single();
-      final clothingRows = await _client.from('provider_directory')
-          .select('provider_id').eq('category_key', 'clothing');
-      final clothingProviderIds = (clothingRows as List)
+      final departmentRows = await _client.from('provider_directory')
+          .select('provider_id').inFilter('category_key', ['restaurants', 'supermarkets', 'clothing', 'electrical_appliances', 'spare_parts', 'home_tools']);
+      final productDepartmentProviderIds = (departmentRows as List)
           .map((row) => (row as Map)['provider_id']?.toString() ?? '')
           .where((id) => id.isNotEmpty).toSet();
       final search = _searchController.text.trim();
