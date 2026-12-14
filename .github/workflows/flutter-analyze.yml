@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/provider-statements-clothing-restaurants-supermarket-2026-12-14
+      - work/three-commerce-sections-electrical-spares-home-2026-12-14
   workflow_dispatch:
 
 permissions:
