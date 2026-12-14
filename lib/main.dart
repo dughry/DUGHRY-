@@ -33,6 +33,7 @@ part 'features/notifications.dart';
 part 'features/notification_bell.dart';
 part 'features/finance.dart';
 part 'features/commission.dart';
+part 'features/clothing_admin.dart';
 part 'features/provider_profile.dart';
 part 'features/transport_registration.dart';
 part 'features/transport_service.dart';
