@@ -55,12 +55,12 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
           .map((row) => (row as Map)['provider_id']?.toString() ?? '')
           .where((id) => id.isNotEmpty).toSet();
       final typedRows = await _client.from('registration_requests')
-          .select('id,role,provider_type,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at,profile_image_path,business_image_path')
+          .select('id,role,provider_type,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at,accepted_contract_text,profile_image_path,business_image_path')
           .eq('role', 'merchant').eq('provider_type', 'clothingShopOwner')
           .order('created_at', ascending: false);
       final legacyRows = directoryIds.isEmpty ? <dynamic>[] :
           await _client.from('registration_requests')
-              .select('id,role,provider_type,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at,profile_image_path,business_image_path')
+              .select('id,role,provider_type,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at,accepted_contract_text,profile_image_path,business_image_path')
               .eq('role', 'merchant').inFilter('id', directoryIds.toList())
               .order('created_at', ascending: false);
       final byId = <String, Map<String, dynamic>>{};
@@ -479,10 +479,13 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         return Card(color: DughryColors.beigeSurface, child: ListTile(
           title: Text('طلب ${order['order_id'] ?? '—'} • ${(order['total_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-          subtitle: Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}\n'
-            'الأصناف: ${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\n'
-            'الحالة: ${order['status_text'] ?? '—'} • الدفع: ${order['payment_status'] ?? '—'}\n'
-            'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
+          subtitle: Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}\\n'
+            'العنوان: ${order['governorate_ar'] ?? '—'} • ${order['address_text'] ?? '—'}\\n'
+            'الأصناف: ${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\\n'
+            'حالة الطلب: ${order['status_text'] ?? '—'} • موافقة الإدارة: ${order['admin_approval_status'] ?? '—'}\\n'
+            'تأكيد المتجر: ${order['provider_confirmation_status'] ?? '—'} • التجهيز: ${order['preparation_status'] ?? '—'} • التوصيل: ${order['delivery_status'] ?? '—'}\\n'
+            'الدفع: ${order['payment_status'] ?? '—'} • استلام العميل: ${order['customer_received_at'] == null ? 'لم يؤكد' : 'مؤكد'}\\n'
+            'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م • المستلم لدوجري: ${_money(order['dughry_commission_received_amount'])}',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
           trailing: IconButton(
@@ -524,6 +527,8 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             Text('المحافظة: ${account['governorate_ar'] ?? '—'} • العنوان: ${account['address_or_center'] ?? '—'}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             Text('النشاط: ${account['secondary_detail'] ?? account['primary_detail'] ?? 'ملابس'} • الحالة: $status',
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            Text('العقد: ${account['contract_version'] ?? 'غير محدد'} • ${account['accepted_at'] == null ? 'لا يوجد تاريخ موافقة' : _date(account['accepted_at'])} • ${account['accepted_contract_text']?.toString().trim().isNotEmpty == true ? 'نص الموافقة محفوظ' : 'نص النسخة التاريخية غير محفوظ'}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             if (busy) const LinearProgressIndicator(),
             Wrap(spacing: 6, children: [
