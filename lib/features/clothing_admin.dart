@@ -439,7 +439,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
               dense: true,
               title: Text('${row['provider_name'] ?? 'متجر ملابس'} • طلب ${row['order_id'] ?? '—'}',
                   style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
-              subtitle: Text('التاريخ: ${_date(row['completed_at'])} • قيمة الطلب: ${_money(row['service_value'])}\\n'
+              subtitle: Text('التاريخ: ${_date(row['completed_at'])} • قيمة الطلب: ${_money(row['service_value'])}\n'
                   'نسبة دوجري: ${((row['dughry_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}% • العمولة: ${_money(row['dughry_amount'])}',
                   style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
@@ -481,12 +481,12 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         return Card(color: DughryColors.beigeSurface, child: ListTile(
           title: Text('طلب ${order['order_id'] ?? '—'} • ${(order['total_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-          subtitle: Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}\\n'
-            'العنوان: ${order['governorate_ar'] ?? '—'} • ${order['address_text'] ?? '—'}\\n'
-            'الأصناف: ${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\\n'
-            'حالة الطلب: ${order['status_text'] ?? '—'} • موافقة الإدارة: ${order['admin_approval_status'] ?? '—'}\\n'
-            'تأكيد المتجر: ${order['provider_confirmation_status'] ?? '—'} • التجهيز: ${order['preparation_status'] ?? '—'} • التوصيل: ${order['delivery_status'] ?? '—'}\\n'
-            'الدفع: ${order['payment_status'] ?? '—'} • استلام العميل: ${order['customer_received_at'] == null ? 'لم يؤكد' : 'مؤكد'}\\n'
+          subtitle: Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}\n'
+            'العنوان: ${order['governorate_ar'] ?? '—'} • ${order['address_text'] ?? '—'}\n'
+            'الأصناف: ${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\n'
+            'حالة الطلب: ${order['status_text'] ?? '—'} • موافقة الإدارة: ${order['admin_approval_status'] ?? '—'}\n'
+            'تأكيد المتجر: ${order['provider_confirmation_status'] ?? '—'} • التجهيز: ${order['preparation_status'] ?? '—'} • التوصيل: ${order['delivery_status'] ?? '—'}\n'
+            'الدفع: ${order['payment_status'] ?? '—'} • استلام العميل: ${order['customer_received_at'] == null ? 'لم يؤكد' : 'مؤكد'}\n'
             'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م • المستلم لدوجري: ${_money(order['dughry_commission_received_amount'])}',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
