@@ -82,6 +82,12 @@ class DughryMarketListing {
 class DughryMarketplaceStore {
   static final List<DughryMarketListing> listings = [];
 
+  static bool _isDemoListing(DughryMarketListing item) =>
+      item.id.startsWith('DEMO-') ||
+      item.title.contains('دوجري التجريبي') ||
+      item.description.contains('دوجري التجريبي') ||
+      item.sellerName.contains('دوجري التجريبي');
+
   static Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
     try {
@@ -91,6 +97,8 @@ class DughryMarketplaceStore {
         ..addAll(raw.map((item) => DughryMarketListing.fromJson(
           Map<String, dynamic>.from(item as Map),
         )));
+      listings.removeWhere(_isDemoListing);
+      await _persist();
     } catch (_) {
       listings.clear();
     }
@@ -117,7 +125,9 @@ class DughryMarketplaceStore {
           status: MarketListingStatus.approved,
         );
       }).toList();
-      final localPending = listings.where((item) => item.status != MarketListingStatus.approved).toList();
+      final localPending = listings
+          .where((item) => item.status != MarketListingStatus.approved && !_isDemoListing(item))
+          .toList();
       listings
         ..clear()
         ..addAll(localPending)
@@ -157,7 +167,7 @@ class DughryMarketplaceStore {
       );
     }).toList();
     final remoteIds = remoteListings.map((item) => item.id).toSet();
-    listings.removeWhere((item) => remoteIds.contains(item.id));
+    listings.removeWhere((item) => _isDemoListing(item) || remoteIds.contains(item.id));
     listings.addAll(remoteListings);
     listings.sort((left, right) => right.createdAt.compareTo(left.createdAt));
     await _persist();
