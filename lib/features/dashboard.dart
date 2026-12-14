@@ -3484,6 +3484,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         ),
       );
     }
+    final isClothingProvider = widget.role == UserRoleType.clothingShopOwner;
     final isFinancialStatementProvider = {
       UserRoleType.clothingShopOwner,
       UserRoleType.restaurantOwner,
