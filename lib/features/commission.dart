@@ -45,7 +45,7 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
       setState(() {
         _defaultRate = (settings['default_rate'] as num?)?.toDouble() ?? 0;
         _providers = (providers as List).map((e) => Map<String, dynamic>.from(e as Map))
-            .where((provider) => provider['provider_type'] != 'restaurantOwner' && provider['provider_type'] != 'clothingShopOwner' && !clothingProviderIds.contains(provider['id'].toString()))
+            .where((provider) => provider['provider_type'] != 'restaurantOwner' && provider['provider_type'] != 'clothingShopOwner' && provider['provider_type'] != 'electricalApplianceShopOwner' && provider['provider_type'] != 'sparePartsShopOwner' && provider['provider_type'] != 'homeToolsShopOwner' && !clothingProviderIds.contains(provider['id'].toString()))
             .toList();
         _overrides = {for (final e in rates as List) (e as Map)['provider_id'].toString(): ((e['rate'] as num?)?.toDouble() ?? 0)};
         _loading = false;
@@ -60,6 +60,9 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
       case 'doctor': return 'طبيب';
       case 'technician': return 'فني';
       case 'clothingShopOwner': return 'صاحب متجر ملابس';
+      case 'electricalApplianceShopOwner': return 'صاحب متجر أجهزة كهربائية';
+      case 'sparePartsShopOwner': return 'صاحب متجر قطع غيار';
+      case 'homeToolsShopOwner': return 'صاحب متجر أدوات منزلية';
       default: return 'تاجر / مقدم خدمة';
     }
   }
