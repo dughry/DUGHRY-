@@ -179,10 +179,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 Text(errorText!, style: const TextStyle(color: DughryColors.crimsonRed)),
               ],
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: isLoading ? null : () => Navigator.pop(dialogContext, 'preview'),
-                child: const Text('فتح معاينة محلية فقط (بدون صلاحيات الخادم)'),
-              ),
+
             ],
           ),
           actions: [
@@ -216,10 +213,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     );
     emailController.dispose();
     passwordController.dispose();
-    if (result == 'preview') {
-      DughryPortalStore.signInAdminPreview('1234');
-    }
-    if ((result == 'admin' || result == 'preview') && mounted) {
+    if (result == 'admin' && mounted) {
       setState(() {
         _activeRole = UserRoleType.admin;
         _bottomNavIndex = 4;
@@ -3141,7 +3135,7 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
               border: Border.all(color: DughryColors.borderSubtle),
             ),
             child: const Text(
-              'لوحة الإدارة محجوبة في هذه النسخة التجريبية. سيتم تفعيلها بعد ربط تسجيل دخول آمن وخادم لحفظ طلبات التجار والفنيين والأطباء.',
+              'لوحة الإدارة متاحة لمسؤولي دوجري بعد تسجيل الدخول الإداري الموثّق.',
               style: TextStyle(color: DughryColors.inkText),
             ),
           ),
@@ -5538,7 +5532,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               const Padding(
                 padding: EdgeInsets.only(left: 8, right: 8, bottom: 8),
                 child: Text(
-                  'المعاينة للعرض فقط؛ يلزم تسجيل دخول إداري موثّق لاتخاذ قرار.',
+                  'يلزم تسجيل دخول إداري موثّق لاتخاذ القرار.',
                   style: TextStyle(color: DughryColors.inkText, fontSize: 11),
                 ),
               ),
