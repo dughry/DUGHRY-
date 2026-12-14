@@ -3633,7 +3633,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                       title: Text('طلب ${entry['order_id'] ?? '—'} • عمولة ${commissionValue.toStringAsFixed(2)} ج.م',
                         style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
                       subtitle: Text('التاريخ والساعة: $dateTime\n'
-                        'العميل: ${entry['customer_full_name'] ?? '—'} • ${entry['service_summary'] ?? 'ملابس'}\n'
+                        'العميل: ${entry['customer_full_name'] ?? '—'} • ${entry['service_summary'] ?? providerDepartmentLabel}\n'
                         'قيمة الطلب: ${serviceValue.toStringAsFixed(2)} ج.م • نسبة دوجري: ${rate.toStringAsFixed(2)}%',
                         style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                     ),
