@@ -19,6 +19,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
   List<Map<String, dynamic>> _ledger = [];
   List<Map<String, dynamic>> _closings = [];
   Set<String> _clothingProviderIds = {};
+  Map<String, double> _clothingRates = {};
   String? _financeError;
   bool _closing = false;
   final Set<String> _busyIds = {};
@@ -78,6 +79,16 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         ...directoryIds,
         ...accounts.map((row) => row['id']?.toString() ?? '').where((id) => id.isNotEmpty),
       }.toList();
+      var clothingRates = <String, double>{};
+      if (ids.isNotEmpty) {
+        final rateRows = await _client.from('provider_commission_rates')
+            .select('provider_id,rate').inFilter('provider_id', ids);
+        clothingRates = {
+          for (final row in rateRows as List)
+            (row as Map)['provider_id'].toString():
+                ((row['rate'] as num?)?.toDouble() ?? 0),
+        };
+      }
       var orders = <Map<String, dynamic>>[];
       var ledger = <Map<String, dynamic>>[];
       var closings = <Map<String, dynamic>>[];
@@ -110,10 +121,73 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       setState(() {
         _accounts = accounts; _clothingProviderIds = ids.toSet();
         _orders = orders; _ledger = ledger; _closings = closings;
+        _clothingRates = clothingRates;
         _ordersError = ordersError; _financeError = financeError; _loading = false;
       });
     } catch (error) {
       if (mounted) setState(() { _error = 'تعذر تحميل إدارة الملابس: $error'; _loading = false; });
+    }
+  }
+
+
+  Future<void> _editClothingCommission(Map<String, dynamic> account) async {
+    final id = account['id']?.toString() ?? '';
+    if (id.isEmpty || !_clothingProviderIds.contains(id)) return;
+    final name = account['store_name']?.toString().trim().isNotEmpty == true
+        ? account['store_name'].toString().trim()
+        : account['full_name']?.toString() ?? 'متجر الملابس';
+    final controller = TextEditingController(
+        text: (_clothingRates[id] ?? 0).toStringAsFixed(2));
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.beigeSurface,
+        title: Text('عمولة دوجري — $name',
+            style: const TextStyle(color: DughryColors.inkText)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'نسبة دوجري الخاصة بهذا المتجر',
+            suffixText: '%',
+            helperText: 'اكتب 0% لإعفاء المتجر بالكامل. من 0 إلى 100.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+            if (rate != null && rate >= 0 && rate <= 100) {
+              Navigator.pop(dialogContext, true);
+            }
+          }, child: const Text('حفظ')),
+        ],
+      ),
+    );
+    final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+    controller.dispose();
+    if (save != true || rate == null || rate < 0 || rate > 100) return;
+    setState(() => _busyIds.add(id));
+    try {
+      await _client.from('provider_commission_rates').upsert({
+        'provider_id': id,
+        'rate': rate,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_by': _client.auth.currentUser?.id,
+      });
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(rate == 0
+            ? 'تم إعفاء $name من عمولة دوجري.'
+            : 'تم حفظ نسبة $rate% لمتجر $name.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ نسبة متجر الملابس: $error')));
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(id));
     }
   }
 
@@ -454,6 +528,40 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       if (_ordersError != null) Padding(padding: const EdgeInsets.only(top: 6),
         child: Text(_ordersError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
       const SizedBox(height: 14),
+      Card(
+        color: DughryColors.beigeSurface,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('نسب وعمولات إدارة الملابس',
+                style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 4),
+            const Text('كل متجر له نسبة مستقلة تمامًا. نسبة 0% تعني إعفاء المتجر بالكامل. إعدادات الملابس لا تؤثر على أي إدارة أخرى.',
+                style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            const SizedBox(height: 8),
+            ..._accounts.map((account) {
+              final id = account['id']?.toString() ?? '';
+              final name = account['store_name']?.toString().trim().isNotEmpty == true
+                  ? account['store_name'].toString()
+                  : account['full_name']?.toString() ?? 'متجر ملابس';
+              final rate = _clothingRates[id] ?? 0;
+              return ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(name, style: const TextStyle(
+                    color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+                subtitle: Text(rate == 0 ? 'معفى من عمولة دوجري • 0%' : 'عمولة دوجري الخاصة: ${rate.toStringAsFixed(2)}%',
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+                trailing: TextButton(
+                  onPressed: _busyIds.contains(id) ? null : () => _editClothingCommission(account),
+                  child: const Text('تعديل النسبة'),
+                ),
+              );
+            }),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 14),
       const Text('الحسابات والتسويات المالية للملابس',
           style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
       const SizedBox(height: 7),
@@ -517,7 +625,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
                   style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
           )),
-          const Text('الإقفال يحفظ تقريرًا محاسبيًا فقط. تحصيل عمولة دوجري وعرضها لمقدم الخدمة مؤجلان حتى اعتماد النسب لجميع الإدارات، ولا يوجد تحويل أموال آلي.',
+          const Text('إعدادات العمولة مستقلة لكل متجر ملابس. نسبة 0% تعني الإعفاء، وتُحفظ النسبة الفعلية على كل طلب جديد.',
               style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
         ]);
       }),
