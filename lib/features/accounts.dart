@@ -708,6 +708,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
 
     final isCustomer = widget.role == UserRoleType.customer;
     final isSupermarket = widget.role == UserRoleType.supermarketOwner;
+    final isClothing = widget.role == UserRoleType.clothingShopOwner;
+    final isStorefront = isSupermarket || isClothing;
     if (!isCustomer && !_acceptedContract) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -724,6 +726,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           ? _technicianCrafts.first
           : _activityOrSpecCtrl.text.trim(),
       UserRoleType.supermarketOwner => 'مواد غذائية وسوبر ماركت',
+      UserRoleType.clothingShopOwner => 'ملابس وأزياء',
       UserRoleType.customer => 'حساب عميل مباشر',
       UserRoleType.admin => 'إدارة المنصة',
       _ => widget.role.labelAr,
@@ -756,7 +759,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       role: widget.role,
       fullName: _nameCtrl.text.trim(),
       phone: _phoneCtrl.text.trim(),
-      storeName: isSupermarket ? _storeNameCtrl.text.trim() : null,
+      storeName: isStorefront ? _storeNameCtrl.text.trim() : null,
       governorateAr: _selectedGov,
       addressOrCenter: '$_selectedCenter${_addressCtrl.text.trim().isEmpty ? '' : ' - ${_addressCtrl.text.trim()}'}',
       primaryDetail: primaryDetail,
@@ -846,6 +849,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
         .toList();
     final isTransport = widget.role == UserRoleType.transportProvider;
     final isSupermarket = widget.role == UserRoleType.supermarketOwner;
+    final isClothing = widget.role == UserRoleType.clothingShopOwner;
+    final isStorefront = isSupermarket || isClothing;
     final surfaceColor = isTransport ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard;
     final primaryTextColor = isTransport ? const Color(0xFF1B3029) : DughryColors.textLight;
     final secondaryTextColor = isTransport ? const Color(0xFF5E665E) : DughryColors.textSecondary;
@@ -893,17 +898,17 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'يرجى إدخال الاسم' : null,
           ),
-          if (widget.role == UserRoleType.supermarketOwner) ...[
+          if (isStorefront) ...[
             const SizedBox(height: 10),
             TextFormField(
               controller: _storeNameCtrl,
               decoration: InputDecoration(
-                labelText: 'اسم السوبر ماركت / المحل',
+                labelText: isClothing ? 'اسم متجر الملابس' : 'اسم السوبر ماركت / المحل',
                 filled: true,
                 fillColor: surfaceColor,
               ),
               validator: (value) => value == null || value.trim().isEmpty
-                  ? 'يرجى إدخال اسم السوبر ماركت'
+                  ? (isClothing ? 'يرجى إدخال اسم متجر الملابس' : 'يرجى إدخال اسم السوبر ماركت')
                   : null,
             ),
           ],
@@ -984,7 +989,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isSupermarket ? 'صورة المحل أو الشعار' : 'الصورة الشخصية أو شعار النشاط',
+                          isStorefront ? 'صورة المحل أو الشعار' : 'الصورة الشخصية أو شعار النشاط',
                           style: TextStyle(
                             color: primaryTextColor,
                             fontWeight: FontWeight.bold,
