@@ -133,7 +133,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
                   ? account['store_name'].toString()
                   : account['full_name']?.toString() ?? 'متجر ملابس',
                 style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
-              Text('عدد المنتجات: \${items.length}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+              Text('عدد المنتجات: ${items.length}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
               const Divider(),
               Expanded(child: items.isEmpty
                 ? const Center(child: Text('لم يضف المتجر منتجات حتى الآن.', style: TextStyle(color: DughryColors.inkText)))
@@ -150,7 +150,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
                         : const Icon(Icons.checkroom_rounded),
                       title: Text(item['name']?.toString() ?? 'منتج ملابس',
                         style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-                      subtitle: Text('\${price.toStringAsFixed(2)} ج.م • \${item['unit_label'] ?? 'للقطعة'} • $status',
+                      subtitle: Text('${price.toStringAsFixed(2)} ج.م • ${item['unit_label'] ?? 'للقطعة'} • $status',
                         style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) => _setProductStatus(providerId, item['id'].toString(), value),
@@ -181,7 +181,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
   Widget _moneyCard(String label, double value) => Card(
     color: DughryColors.beigeSurface,
     child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [
-      Text('\${value.toStringAsFixed(2)} ج.م', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+      Text('${value.toStringAsFixed(2)} ج.م', style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
       Text(label, style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
     ])),
   );
@@ -232,21 +232,21 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       if (_ordersError != null) Padding(padding: const EdgeInsets.only(top: 6),
         child: Text(_ordersError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
       Row(children: [
-        Expanded(child: Text('طلبات الملابس: \${_orders.length}', style: const TextStyle(
+        Expanded(child: Text('طلبات الملابس: ${_orders.length}', style: const TextStyle(
           color: DughryColors.inkText, fontWeight: FontWeight.w900))),
         TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: const Text('تحديث')),
       ]),
       ..._orders.take(30).map((order) {
         final items = (order['customer_order_items'] as List? ?? const [])
             .map((item) => Map<String, dynamic>.from(item as Map)).toList();
-        final summary = items.map((item) => '\${item['product_name'] ?? 'منتج'} × \${item['quantity'] ?? 1}').join('، ');
+        final summary = items.map((item) => '${item['product_name'] ?? 'منتج'} × ${item['quantity'] ?? 1}').join('، ');
         return Card(color: DughryColors.beigeSurface, child: ListTile(
-          title: Text('طلب \${order['order_id'] ?? '—'} • \${(order['total_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
+          title: Text('طلب ${order['order_id'] ?? '—'} • ${(order['total_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-          subtitle: Text('العميل: \${order['customer_full_name'] ?? '—'} • \${order['customer_phone'] ?? '—'}\n'
-            'الأصناف: \${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\n'
-            'الحالة: \${order['status_text'] ?? '—'} • الدفع: \${order['payment_status'] ?? '—'}\n'
-            'عمولة دوجري: \${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
+          subtitle: Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}\n'
+            'الأصناف: ${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\n'
+            'الحالة: ${order['status_text'] ?? '—'} • الدفع: ${order['payment_status'] ?? '—'}\n'
+            'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
         ));
@@ -278,11 +278,11 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         return Card(color: DughryColors.beigeSurface, child: Padding(padding: const EdgeInsets.all(10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(storeName, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
-            Text('صاحب النشاط: \${account['full_name'] ?? '—'} • الهاتف: \${account['phone'] ?? '—'}',
+            Text('صاحب النشاط: ${account['full_name'] ?? '—'} • الهاتف: ${account['phone'] ?? '—'}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
-            Text('المحافظة: \${account['governorate_ar'] ?? '—'} • العنوان: \${account['address_or_center'] ?? '—'}',
+            Text('المحافظة: ${account['governorate_ar'] ?? '—'} • العنوان: ${account['address_or_center'] ?? '—'}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
-            Text('النشاط: \${account['secondary_detail'] ?? account['primary_detail'] ?? 'ملابس'} • الحالة: $status',
+            Text('النشاط: ${account['secondary_detail'] ?? account['primary_detail'] ?? 'ملابس'} • الحالة: $status',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             if (busy) const LinearProgressIndicator(),
             Wrap(spacing: 6, children: [
