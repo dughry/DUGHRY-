@@ -472,9 +472,6 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         final providerNetConfirmed = confirmedOrders.fold<double>(0, (sum, row) =>
             sum + (((row['total_amount'] as num?)?.toDouble() ?? 0) -
                 ((row['commission_amount'] as num?)?.toDouble() ?? 0)));
-        final receivedCommission = approvedOrders.fold<double>(0, (sum, row) =>
-            sum + ((row['dughry_commission_received_amount'] as num?)?.toDouble() ?? 0));
-        final dueCommission = (confirmedCommission - receivedCommission).clamp(0, double.infinity).toDouble();
         final approvedOrderIds = approvedOrders.map((row) => row['order_id']?.toString() ?? '').toSet();
         final approvedLedger = _ledger.where((row) => approvedOrderIds.contains(row['order_id']?.toString())).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -483,8 +480,6 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             _moneyCard('إجمالي العمولة المسجلة', commissionTotal),
             _moneyCard('عمولة طلبات مدفوعة', confirmedCommission),
             _moneyCard('صافي قيمة المتجر بعد العمولة', providerNetConfirmed),
-            _moneyCard('المحصل لدوجري', receivedCommission),
-            _moneyCard('المتبقي للتحصيل', dueCommission),
           ]),
           if (_financeError != null) Padding(padding: const EdgeInsets.only(top: 6),
             child: Text(_financeError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
@@ -522,7 +517,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
                   style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
           )),
-          const Text('الإقفال يحفظ تقريرًا محاسبيًا فقط، ولا يعني تحصيل العمولة أو تحويل أموال.',
+          const Text('الإقفال يحفظ تقريرًا محاسبيًا فقط. تحصيل عمولة دوجري وعرضها لمقدم الخدمة مؤجلان حتى اعتماد النسب لجميع الإدارات، ولا يوجد تحويل أموال آلي.',
               style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
         ]);
       }),
