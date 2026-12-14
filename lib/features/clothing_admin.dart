@@ -247,6 +247,49 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
 
+  Future<void> _reviewClothingOrder(Map<String, dynamic> order, String decision) async {
+    final orderId = order['order_id']?.toString() ?? '';
+    if (orderId.isEmpty || order['admin_approval_status'] != 'pending') return;
+    if (decision == 'approved' && order['provider_confirmation_status'] != 'confirmed') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('موافقة الإدارة تكون بعد قبول متجر الملابس للطلب أولاً.')));
+      return;
+    }
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.beigeSurface,
+        title: Text(decision == 'approved' ? 'اعتماد طلب الملابس؟' : 'رفض طلب الملابس؟',
+            style: const TextStyle(color: DughryColors.inkText)),
+        content: Text(decision == 'approved'
+            ? 'سيتم اعتماد الطلب وإبلاغ العميل والمتجر، ويستطيع المتجر استكمال التجهيز.'
+            : 'سيتم رفض الطلب وإبلاغ العميل والمتجر. لا يمكن رفض طلب بدأ تجهيزه أو توصيله.',
+            style: const TextStyle(color: DughryColors.inkText)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(decision == 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض')),
+        ],
+      ),
+    );
+    if (approved != true) return;
+    try {
+      await _client.rpc('review_clothing_order', params: {
+        'p_order_id': orderId,
+        'p_decision': decision,
+      });
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(decision == 'approved'
+            ? 'تم اعتماد الطلب وإبلاغ العميل والمتجر.'
+            : 'تم رفض الطلب وإبلاغ العميل والمتجر.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر مراجعة طلب الملابس: $error')));
+    }
+  }
+
   Future<void> _showOrderHistory(String orderId) async {
     final future = _client.from('customer_order_events')
         .select('created_at,actor_role,event_type,note,old_values,new_values')
@@ -490,10 +533,21 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م • المستلم لدوجري: ${_money(order['dughry_commission_received_amount'])}',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
-          trailing: IconButton(
-            tooltip: 'سجل حركة الطلب',
-            onPressed: () => _showOrderHistory(order['order_id'].toString()),
-            icon: const Icon(Icons.history_rounded, color: DughryColors.goldBright),
+          trailing: PopupMenuButton<String>(
+            tooltip: 'إجراءات الطلب',
+            onSelected: (value) {
+              if (value == 'history') _showOrderHistory(order['order_id'].toString());
+              if (value == 'approve') _reviewClothingOrder(order, 'approved');
+              if (value == 'reject') _reviewClothingOrder(order, 'rejected');
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'history', child: Text('سجل حركة الطلب')),
+              if (order['admin_approval_status'] == 'pending' &&
+                  order['provider_confirmation_status'] == 'confirmed')
+                const PopupMenuItem(value: 'approve', child: Text('موافقة الإدارة')),
+              if (order['admin_approval_status'] == 'pending')
+                const PopupMenuItem(value: 'reject', child: Text('رفض الطلب')),
+            ],
           ),
         ));
       }),
