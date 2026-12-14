@@ -26,6 +26,11 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
     setState(() { _loading = true; _error = null; });
     try {
       final settings = await _client.from('dughry_commission_settings').select('default_rate').eq('singleton', true).single();
+      final clothingRows = await _client.from('provider_directory')
+          .select('provider_id').eq('category_key', 'clothing');
+      final clothingProviderIds = (clothingRows as List)
+          .map((row) => (row as Map)['provider_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty).toSet();
       final search = _searchController.text.trim();
       final providerQuery = _client.from('registration_requests')
           .select('id,full_name,store_name,primary_detail,role,provider_type,status')
@@ -40,7 +45,7 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
       setState(() {
         _defaultRate = (settings['default_rate'] as num?)?.toDouble() ?? 0;
         _providers = (providers as List).map((e) => Map<String, dynamic>.from(e as Map))
-            .where((provider) => provider['provider_type'] != 'restaurantOwner' && provider['provider_type'] != 'clothingShopOwner')
+            .where((provider) => provider['provider_type'] != 'restaurantOwner' && provider['provider_type'] != 'clothingShopOwner' && !clothingProviderIds.contains(provider['id'].toString()))
             .toList();
         _overrides = {for (final e in rates as List) (e as Map)['provider_id'].toString(): ((e['rate'] as num?)?.toDouble() ?? 0)};
         _loading = false;
