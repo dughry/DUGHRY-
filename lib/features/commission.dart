@@ -28,12 +28,12 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
       final settings = await _client.from('dughry_commission_settings').select('default_rate').eq('singleton', true).single();
       final search = _searchController.text.trim();
       final providerQuery = _client.from('registration_requests')
-          .select('id,full_name,role,provider_type,status')
+          .select('id,full_name,store_name,primary_detail,role,provider_type,status')
           .eq('status', 'active').inFilter('role', ['merchant', 'doctor', 'technician']);
       final providers = search.isEmpty
           ? await providerQuery.order('full_name').range(0, 99)
           : await providerQuery
-              .or('full_name.ilike.%$search%,primary_detail.ilike.%$search%')
+              .or('full_name.ilike.%$search%,store_name.ilike.%$search%,primary_detail.ilike.%$search%')
               .order('full_name').range(0, 99);
       final rates = await _client.from('provider_commission_rates').select('provider_id,rate');
       if (!mounted) return;
@@ -54,6 +54,7 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
     switch ((p['provider_type'] ?? p['role']).toString()) {
       case 'doctor': return 'طبيب';
       case 'technician': return 'فني';
+      case 'clothingShopOwner': return 'صاحب متجر ملابس';
       default: return 'تاجر / مقدم خدمة';
     }
   }
@@ -196,7 +197,7 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
         final id = p['id'].toString(), custom = _overrides.containsKey(id);
         final rate = _overrides[id] ?? _defaultRate;
         return Card(color: DughryColors.beigeSurface, child: ListTile(
-          title: Text(p['full_name']?.toString() ?? 'مقدم خدمة', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+          title: Text(p['store_name']?.toString().trim().isNotEmpty == true ? p['store_name'].toString() : (p['full_name']?.toString() ?? 'مقدم خدمة'), style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
           subtitle: Text(_role(p) + ' • ' + (custom ? 'نسبة خاصة: ' : 'النسبة الافتراضية: ') + rate.toStringAsFixed(2) + '%', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
           trailing: PopupMenuButton<String>(enabled: !_saving, onSelected: (v) {
             if (v == 'edit') _editProvider(p);
