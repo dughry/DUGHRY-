@@ -464,6 +464,8 @@ class DughryPortalStore {
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
+        if (record.role == UserRoleType.clothingShopOwner)
+          'accepted_contract_text': DughryProviderContract.textForVersion(record.contractVersion),
         if (record.role == UserRoleType.transportProvider) 'transport_details': record.transportDetails,
       });
     }
