@@ -16,6 +16,11 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
   String _statusFilter = 'الكل';
   List<Map<String, dynamic>> _accounts = [];
   List<Map<String, dynamic>> _orders = [];
+  List<Map<String, dynamic>> _ledger = [];
+  List<Map<String, dynamic>> _closings = [];
+  Set<String> _clothingProviderIds = {};
+  String? _financeError;
+  bool _closing = false;
   final Set<String> _busyIds = {};
 
   @override
@@ -38,31 +43,75 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       });
       return;
     }
-    if (mounted) setState(() { _loading = true; _error = null; _ordersError = null; });
+    if (mounted) setState(() {
+      _loading = true; _error = null; _ordersError = null; _financeError = null;
+    });
     try {
-      final rows = await _client.from('registration_requests')
-          .select('id,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at')
-          .eq('role', 'merchant')
-          .eq('provider_type', 'clothingShopOwner')
+      // Active clothing providers are identified by provider_directory.category_key.
+      // Pending applications have no directory row yet, so include their explicit type.
+      final directoryRows = await _client.from('provider_directory')
+          .select('provider_id').eq('category_key', 'clothing');
+      final directoryIds = (directoryRows as List)
+          .map((row) => (row as Map)['provider_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty).toSet();
+      final typedRows = await _client.from('registration_requests')
+          .select('id,role,provider_type,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at,profile_image_path,business_image_path')
+          .eq('role', 'merchant').eq('provider_type', 'clothingShopOwner')
           .order('created_at', ascending: false);
-      final accounts = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
-      final ids = accounts.map((row) => row['id']?.toString() ?? '').where((id) => id.isNotEmpty).toList();
+      final legacyRows = directoryIds.isEmpty ? <dynamic>[] :
+          await _client.from('registration_requests')
+              .select('id,role,provider_type,full_name,store_name,phone,email,governorate_ar,address_or_center,primary_detail,secondary_detail,status,created_at,accepted_contract,contract_version,accepted_at,profile_image_path,business_image_path')
+              .eq('role', 'merchant').inFilter('id', directoryIds.toList())
+              .order('created_at', ascending: false);
+      final byId = <String, Map<String, dynamic>>{};
+      for (final row in legacyRows as List) {
+        final account = Map<String, dynamic>.from(row as Map);
+        byId[account['id'].toString()] = account;
+      }
+      for (final row in typedRows as List) {
+        final account = Map<String, dynamic>.from(row as Map);
+        byId[account['id'].toString()] = account;
+      }
+      final accounts = byId.values.toList()
+        ..sort((a, b) => (b['created_at']?.toString() ?? '').compareTo(a['created_at']?.toString() ?? ''));
+      final ids = <String>{
+        ...directoryIds,
+        ...accounts.map((row) => row['id']?.toString() ?? '').where((id) => id.isNotEmpty),
+      }.toList();
       var orders = <Map<String, dynamic>>[];
+      var ledger = <Map<String, dynamic>>[];
+      var closings = <Map<String, dynamic>>[];
       String? ordersError;
+      String? financeError;
       if (ids.isNotEmpty) {
         try {
           final orderRows = await _client.from('customer_orders')
-              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,payment_status,commission_rate,commission_amount,assigned_provider_id,customer_paid_at,merchant_paid_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
+              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,admin_approval_status,provider_confirmation_status,preparation_status,payment_status,payment_method,commission_rate,commission_amount,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note,assigned_provider_id,customer_paid_at,merchant_paid_at,customer_received_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
               .inFilter('assigned_provider_id', ids)
-              .order('created_at', ascending: false)
-              .limit(200);
+              .order('created_at', ascending: false).limit(300);
           orders = (orderRows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
         } catch (error) {
           ordersError = 'تعذر تحميل طلبات الملابس: $error';
         }
+        try {
+          final ledgerRows = await _client.from('provider_financial_ledger')
+              .select('order_id,provider_id,provider_name,service_summary,governorate_ar,service_value,dughry_rate,dughry_amount,completed_at,customer_full_name,items_snapshot')
+              .inFilter('provider_id', ids).order('completed_at', ascending: false).limit(300);
+          ledger = (ledgerRows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+          final closingRows = await _client.from('provider_financial_closings')
+              .select('id,period_type,period_start,period_end,provider_id,provider_name,completed_orders,service_value_total,dughry_commission_total,confirmed_paid_orders,confirmed_paid_dughry_commission_total,unpaid_orders,unpaid_dughry_commission_total,closed_at')
+              .inFilter('provider_id', ids).order('closed_at', ascending: false).limit(100);
+          closings = (closingRows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        } catch (error) {
+          financeError = 'تعذر تحميل سجل الملابس المالي: $error';
+        }
       }
       if (!mounted) return;
-      setState(() { _accounts = accounts; _orders = orders; _ordersError = ordersError; _loading = false; });
+      setState(() {
+        _accounts = accounts; _clothingProviderIds = ids.toSet();
+        _orders = orders; _ledger = ledger; _closings = closings;
+        _ordersError = ordersError; _financeError = financeError; _loading = false;
+      });
     } catch (error) {
       if (mounted) setState(() { _error = 'تعذر تحميل إدارة الملابس: $error'; _loading = false; });
     }
@@ -71,7 +120,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
   Future<void> _setAccountStatus(Map<String, dynamic> account, String next) async {
     final id = account['id']?.toString() ?? '';
     final current = account['status']?.toString() ?? '';
-    if (id.isEmpty || _busyIds.contains(id)) return;
+    if (id.isEmpty || _busyIds.contains(id) || !_clothingProviderIds.contains(id)) return;
     if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) return;
     if (next == 'active' &&
         (account['accepted_contract'] != true ||
@@ -83,12 +132,19 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
     }
     setState(() => _busyIds.add(id));
     try {
-      final changed = await _client.from('registration_requests').update({'status': next})
-          .eq('id', id).eq('role', 'merchant').eq('provider_type', 'clothingShopOwner')
-          .eq('status', current).select('id');
+      // Persist the category on legacy clothing records before changing status;
+      // the registration trigger can then restore the correct directory entry.
+      final patch = <String, dynamic>{'status': next};
+      if ((account['provider_type']?.toString().isNotEmpty ?? false) == false) {
+        patch['provider_type'] = 'clothingShopOwner';
+      }
+      final changed = await _client.from('registration_requests').update(patch)
+          .eq('id', id).eq('role', 'merchant').eq('status', current).select('id');
       if ((changed as List).isEmpty) throw StateError('تغيرت حالة المتجر. حدّث القائمة وحاول مرة أخرى.');
       if (next == 'active') {
-        final storeName = account['store_name']?.toString().trim() ?? '';
+        final storeName = account['store_name']?.toString().trim().isNotEmpty == true
+            ? account['store_name'].toString().trim()
+            : account['full_name']?.toString().trim() ?? '';
         if (storeName.isNotEmpty) {
           await _client.from('provider_directory').update({'display_name': storeName})
               .eq('provider_id', id).eq('category_key', 'clothing');
@@ -96,7 +152,8 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       }
       await _load();
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المتجر: $error')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحديث حالة المتجر: $error')));
     } finally {
       if (mounted) setState(() => _busyIds.remove(id));
     }
@@ -177,6 +234,115 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
     }
   }
 
+  String _money(dynamic value) =>
+      '${((value as num?)?.toDouble() ?? 0).toStringAsFixed(2)} ج.م';
+
+  String _date(dynamic value) {
+    if (value == null) return '—';
+    final parsed = DateTime.tryParse(value.toString());
+    if (parsed == null) return value.toString();
+    final local = parsed.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
+  }
+
+  Future<void> _showOrderHistory(String orderId) async {
+    final future = _client.from('customer_order_events')
+        .select('created_at,actor_role,event_type,note,old_values,new_values')
+        .eq('order_id', orderId).order('created_at', ascending: true);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.beigeSurface,
+        title: Text('سجل حركة الطلب $orderId',
+            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+        content: SizedBox(width: 520, height: 420,
+          child: FutureBuilder<List<dynamic>>(
+            future: future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) return Text('تعذر تحميل سجل الطلب: ${snapshot.error}',
+                  style: const TextStyle(color: DughryColors.crimsonRed));
+              final rows = snapshot.data ?? const [];
+              if (rows.isEmpty) return const Center(child: Text('لا توجد حركات مسجلة لهذا الطلب.',
+                  style: TextStyle(color: DughryColors.inkText)));
+              return ListView.separated(
+                itemCount: rows.length, separatorBuilder: (_, __) => const Divider(),
+                itemBuilder: (_, index) {
+                  final row = Map<String, dynamic>.from(rows[index] as Map);
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${_date(row['created_at'])} • ${row['actor_role'] ?? 'النظام'}',
+                        style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w800)),
+                    Text(row['note']?.toString().isNotEmpty == true
+                        ? row['note'].toString() : row['event_type']?.toString() ?? 'تحديث',
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 12)),
+                  ]);
+                },
+              );
+            },
+          )),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إغلاق'))],
+      ),
+    );
+  }
+
+  DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  DateTime _weekStart() {
+    final today = _today();
+    return today.subtract(Duration(days: (today.weekday + 1) % 7));
+  }
+
+  Future<void> _closeClothingPeriod(String type) async {
+    if (!DughryPortalStore.isAdminAuthenticated || _closing) return;
+    final start = type == 'daily' ? _today() : _weekStart();
+    final end = type == 'daily' ? start : start.add(const Duration(days: 6));
+    final label = type == 'daily'
+        ? 'اليوم ${_date(start.toIso8601String())}'
+        : 'الأسبوع من ${_date(start.toIso8601String())} إلى ${_date(end.toIso8601String())}';
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.beigeSurface,
+        title: const Text('تأكيد إقفال حسابات الملابس',
+            style: TextStyle(color: DughryColors.inkText)),
+        content: Text('سيتم حفظ إقفال ${label} لمتاجر الملابس فقط. لن يتم إقفال أي قسم آخر، ولن يحدث أي تحويل أو دفع أموال.',
+            style: const TextStyle(color: DughryColors.inkText)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تأكيد الإقفال')),
+        ],
+      ),
+    );
+    if (approved != true) return;
+    setState(() => _closing = true);
+    try {
+      final result = await _client.rpc('close_clothing_financial_period', params: {
+        'p_period_type': type,
+        'p_period_start': start.toIso8601String().substring(0, 10),
+      });
+      await _load();
+      if (mounted) {
+        final count = (result as num?)?.toInt() ?? 0;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(count > 0
+              ? 'تم حفظ الإقفال لمتاجر الملابس بعدد $count.'
+              : 'لا توجد حركات مالية مكتملة للإقفال في هذه الفترة، أو سبق إقفالها.'),
+        ));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إقفال حسابات الملابس: $error')));
+    } finally {
+      if (mounted) setState(() => _closing = false);
+    }
+  }
+
   Widget _countCard(String label, int value) => Card(
     color: DughryColors.beigeSurface,
     child: Padding(padding: const EdgeInsets.all(9), child: Column(children: [
@@ -238,6 +404,69 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       ]),
       if (_ordersError != null) Padding(padding: const EdgeInsets.only(top: 6),
         child: Text(_ordersError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
+      const SizedBox(height: 14),
+      const Text('الحسابات والتسويات المالية للملابس',
+          style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 7),
+      Builder(builder: (context) {
+        final salesTotal = _orders.fold<double>(0, (sum, row) =>
+            sum + ((row['total_amount'] as num?)?.toDouble() ?? 0));
+        final commissionTotal = _orders.fold<double>(0, (sum, row) =>
+            sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
+        final confirmedCommission = _orders.where((row) => row['payment_status'] == 'confirmed')
+            .fold<double>(0, (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
+        final receivedCommission = _orders.fold<double>(0, (sum, row) =>
+            sum + ((row['dughry_commission_received_amount'] as num?)?.toDouble() ?? 0));
+        final dueCommission = (confirmedCommission - receivedCommission).clamp(0, double.infinity).toDouble();
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Wrap(spacing: 7, runSpacing: 7, children: [
+            _moneyCard('إجمالي قيمة الطلبات', salesTotal),
+            _moneyCard('إجمالي العمولة المسجلة', commissionTotal),
+            _moneyCard('عمولة طلبات مدفوعة', confirmedCommission),
+            _moneyCard('المحصل لدوجري', receivedCommission),
+            _moneyCard('المتبقي للتحصيل', dueCommission),
+          ]),
+          if (_financeError != null) Padding(padding: const EdgeInsets.only(top: 6),
+            child: Text(_financeError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
+          const SizedBox(height: 8),
+          Text('حركات مالية مؤكدة: ${_ledger.length}',
+              style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+          ..._ledger.take(15).map((row) => Card(
+            color: DughryColors.beigeSurface,
+            child: ListTile(
+              dense: true,
+              title: Text('${row['provider_name'] ?? 'متجر ملابس'} • طلب ${row['order_id'] ?? '—'}',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
+              subtitle: Text('التاريخ: ${_date(row['completed_at'])} • قيمة الطلب: ${_money(row['service_value'])}\\n'
+                  'نسبة دوجري: ${((row['dughry_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}% • العمولة: ${_money(row['dughry_amount'])}',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            ),
+          )),
+          const SizedBox(height: 7),
+          const Text('إقفال يومي أو أسبوعي — للملابس فقط',
+              style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+          Wrap(spacing: 8, children: [
+            OutlinedButton.icon(onPressed: _closing ? null : () => _closeClothingPeriod('daily'),
+                icon: const Icon(Icons.today_rounded), label: const Text('إقفال اليوم')),
+            OutlinedButton.icon(onPressed: _closing ? null : () => _closeClothingPeriod('weekly'),
+                icon: const Icon(Icons.date_range_rounded), label: const Text('إقفال الأسبوع')),
+          ]),
+          if (_closing) const LinearProgressIndicator(),
+          ..._closings.take(12).map((row) => Card(
+            color: DughryColors.beigeSurface,
+            child: ListTile(
+              dense: true,
+              title: Text('${row['provider_name'] ?? 'متجر ملابس'} • ${row['period_type'] == 'daily' ? 'يومي' : 'أسبوعي'}',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
+              subtitle: Text('${_date(row['period_start'])} إلى ${_date(row['period_end'])} • ${row['completed_orders'] ?? 0} طلب • عمولة ${_money(row['dughry_commission_total'])}',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            ),
+          )),
+          const Text('الإقفال يحفظ تقريرًا محاسبيًا فقط، ولا يعني تحصيل العمولة أو تحويل أموال.',
+              style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
+        ]);
+      }),
+      const SizedBox(height: 10),
       Row(children: [
         Expanded(child: Text('طلبات الملابس: ${_orders.length}', style: const TextStyle(
           color: DughryColors.inkText, fontWeight: FontWeight.w900))),
@@ -256,6 +485,11 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
+          trailing: IconButton(
+            tooltip: 'سجل حركة الطلب',
+            onPressed: () => _showOrderHistory(order['order_id'].toString()),
+            icon: const Icon(Icons.history_rounded, color: DughryColors.goldBright),
+          ),
         ));
       }),
       const SizedBox(height: 10),
