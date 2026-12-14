@@ -3860,7 +3860,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
             ),
           ),
           TextField(controller: unit, decoration: InputDecoration(labelText: 'وحدة ${widget.role.catalogItemLabel}')) ,
-          TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'وصف مختصر (اختياري)')) ,
+          TextField(controller: description, maxLines: 2, decoration: InputDecoration(labelText: widget.role == UserRoleType.clothingShopOwner ? 'المقاسات والألوان والتفاصيل (اختياري)' : 'وصف مختصر (اختياري)')) ,
         ]))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('إلغاء')),
@@ -3991,7 +3991,7 @@ class _ProviderCatalogPanelState extends State<_ProviderCatalogPanel> {
             TextField(controller: name, decoration: const InputDecoration(labelText: 'الاسم')),
             TextField(controller: price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'السعر بالجنيه')),
             TextField(controller: unit, decoration: const InputDecoration(labelText: 'وحدة السعر')),
-            TextField(controller: description, maxLines: 2, decoration: const InputDecoration(labelText: 'الوصف')),
+            TextField(controller: description, maxLines: 2, decoration: InputDecoration(labelText: widget.role == UserRoleType.clothingShopOwner ? 'المقاسات والألوان والتفاصيل' : 'الوصف')),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               initialValue: status,
