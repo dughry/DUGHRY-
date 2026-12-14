@@ -466,8 +466,12 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             row['status_text'] != 'رفضت الإدارة الطلب').toList();
         final commissionTotal = approvedOrders.fold<double>(0, (sum, row) =>
             sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
-        final confirmedCommission = approvedOrders.where((row) => row['payment_status'] == 'confirmed')
-            .fold<double>(0, (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
+        final confirmedOrders = approvedOrders.where((row) => row['payment_status'] == 'confirmed').toList();
+        final confirmedCommission = confirmedOrders.fold<double>(0, (sum, row) =>
+            sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
+        final providerNetConfirmed = confirmedOrders.fold<double>(0, (sum, row) =>
+            sum + (((row['total_amount'] as num?)?.toDouble() ?? 0) -
+                ((row['commission_amount'] as num?)?.toDouble() ?? 0)));
         final receivedCommission = approvedOrders.fold<double>(0, (sum, row) =>
             sum + ((row['dughry_commission_received_amount'] as num?)?.toDouble() ?? 0));
         final dueCommission = (confirmedCommission - receivedCommission).clamp(0, double.infinity).toDouble();
@@ -478,6 +482,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             _moneyCard('إجمالي قيمة الطلبات', salesTotal),
             _moneyCard('إجمالي العمولة المسجلة', commissionTotal),
             _moneyCard('عمولة طلبات مدفوعة', confirmedCommission),
+            _moneyCard('صافي قيمة المتجر بعد العمولة', providerNetConfirmed),
             _moneyCard('المحصل لدوجري', receivedCommission),
             _moneyCard('المتبقي للتحصيل', dueCommission),
           ]),
@@ -493,7 +498,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
               title: Text('${row['provider_name'] ?? 'متجر ملابس'} • طلب ${row['order_id'] ?? '—'}',
                   style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
               subtitle: Text('التاريخ: ${_date(row['completed_at'])} • قيمة الطلب: ${_money(row['service_value'])}\n'
-                  'نسبة دوجري: ${((row['dughry_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}% • العمولة: ${_money(row['dughry_amount'])}',
+                  'نسبة دوجري: ${((row['dughry_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}% • العمولة: ${_money(row['dughry_amount'])} • صافي المتجر: ${_money(((row['service_value'] as num?)?.toDouble() ?? 0) - ((row['dughry_amount'] as num?)?.toDouble() ?? 0))}',
                   style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
           )),
@@ -513,7 +518,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
               dense: true,
               title: Text('${row['provider_name'] ?? 'متجر ملابس'} • ${row['period_type'] == 'daily' ? 'يومي' : 'أسبوعي'}',
                   style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
-              subtitle: Text('${_date(row['period_start'])} إلى ${_date(row['period_end'])} • ${row['completed_orders'] ?? 0} طلب • عمولة ${_money(row['dughry_commission_total'])}',
+              subtitle: Text('${_date(row['period_start'])} إلى ${_date(row['period_end'])} • ${row['completed_orders'] ?? 0} طلب • عمولة ${_money(row['dughry_commission_total'])} • صافي المتاجر ${_money(((row['service_value_total'] as num?)?.toDouble() ?? 0) - ((row['dughry_commission_total'] as num?)?.toDouble() ?? 0))}',
                   style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             ),
           )),
