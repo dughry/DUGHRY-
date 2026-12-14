@@ -3261,6 +3261,8 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   bool _loading = true;
   String? _error;
   List<DughryOrderRecord> _orders = [];
+  List<Map<String, dynamic>> _financialLedger = [];
+  String? _financialLedgerError;
 
   @override
   void initState() {
@@ -3330,9 +3332,27 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                 Map<String, dynamic>.from(raw as Map),
               ))
           .toList();
+      var financialLedger = <Map<String, dynamic>>[];
+      String? financialLedgerError;
+      if (widget.role == UserRoleType.clothingShopOwner) {
+        try {
+          final ledgerRows = await dughrySupabase
+              .from('provider_financial_ledger')
+              .select('order_id,dughry_amount,completed_at')
+              .eq('provider_id', providerId)
+              .order('completed_at', ascending: false)
+              .limit(500);
+          financialLedger = (ledgerRows as List)
+              .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        } catch (error) {
+          financialLedgerError = 'تعذر تحميل إجمالي عمولة دوجري: $error';
+        }
+      }
       if (mounted) setState(() {
         _providerId = providerId;
         _orders = orders;
+        _financialLedger = financialLedger;
+        _financialLedgerError = financialLedgerError;
         _loading = false;
       });
     } catch (error) {
@@ -3454,6 +3474,16 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         ),
       );
     }
+    final isClothingProvider = widget.role == UserRoleType.clothingShopOwner;
+    final now = DateTime.now();
+    final todayCommission = _financialLedger.where((row) {
+      final completedAt = DateTime.tryParse(row['completed_at']?.toString() ?? '')?.toLocal();
+      return completedAt != null && completedAt.year == now.year &&
+          completedAt.month == now.month && completedAt.day == now.day;
+    }).fold<double>(0, (sum, row) =>
+        sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
+    final totalRecordedCommission = _financialLedger.fold<double>(0, (sum, row) =>
+        sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
     return Card(
       color: DughryColors.beigeSurface,
       child: Padding(
@@ -3475,6 +3505,28 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                 ),
               ],
             ),
+            if (isClothingProvider) ...[
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: DughryColors.royalNavyDeep,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: DughryColors.borderSubtle),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('عمولة دوجري اليوم على الطلبات المكتملة: ${todayCommission.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 3),
+                  Text('إجمالي عمولة دوجري المسجلة: ${totalRecordedCommission.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                  if (_financialLedgerError != null)
+                    Text(_financialLedgerError!, style: const TextStyle(color: Colors.orangeAccent, fontSize: 10)),
+                  const Text('يُحتسب مبلغ اليوم بعد اكتمال الطلب وتأكيد الدفع والاستلام.',
+                    style: TextStyle(color: DughryColors.textLight, fontSize: 10)),
+                ]),
+              ),
+            ],
             if (_orders.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 14),
@@ -3524,6 +3576,12 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                             fontWeight: FontWeight.w900)),
                       ],
                     ),
+                    if (isClothingProvider) ...[
+                      const SizedBox(height: 5),
+                      Text('نسبة دوجري وقت الطلب: ${order.commissionRate.toStringAsFixed(2)}% • عمولة دوجري على الطلب: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
+                        style: const TextStyle(color: DughryColors.goldBright, fontSize: 11,
+                          fontWeight: FontWeight.w800)),
+                    ],
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: _actions(order)),
                   ],
