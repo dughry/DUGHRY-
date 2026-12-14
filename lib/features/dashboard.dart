@@ -3263,9 +3263,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   List<DughryOrderRecord> _orders = [];
   List<Map<String, dynamic>> _financialLedger = [];
   String? _financialLedgerError;
-  String _statementPeriod = 'all';
-  DateTime? _statementStart;
-  DateTime? _statementEnd;
+  String _statementPeriod = 'weekly';
 
   @override
   void initState() {
@@ -3282,28 +3280,29 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
       String? providerId;
-      if (widget.role == UserRoleType.restaurantOwner) {
+      final departmentCategory = switch (widget.role) {
+        UserRoleType.restaurantOwner => 'restaurants',
+        UserRoleType.supermarketOwner => 'supermarkets',
+        UserRoleType.clothingShopOwner => 'clothing',
+        _ => null,
+      };
+      if (departmentCategory != null) {
         final requests = await dughrySupabase
             .from('registration_requests')
-            .select('id,provider_type')
+            .select('id')
             .eq('user_id', user.id)
             .eq('role', 'merchant')
             .eq('status', 'active')
             .order('created_at', ascending: false)
-            .limit(20);
+            .limit(30);
         for (final raw in requests as List) {
-          final row = Map<String, dynamic>.from(raw as Map);
-          final candidateId = row['id'] as String;
-          if (row['provider_type'] == 'restaurantOwner') {
-            providerId = candidateId;
-            break;
-          }
+          final candidateId = (raw as Map)['id'] as String;
           final directory = await dughrySupabase
               .from('provider_directory')
               .select('category_key')
               .eq('provider_id', candidateId)
               .maybeSingle();
-          if (directory?['category_key'] == 'restaurants') {
+          if (directory?['category_key'] == departmentCategory) {
             providerId = candidateId;
             break;
           }
@@ -3337,7 +3336,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
           .toList();
       var financialLedger = <Map<String, dynamic>>[];
       String? financialLedgerError;
-      if (widget.role == UserRoleType.clothingShopOwner) {
+      if (departmentCategory != null) {
         try {
           // Load all ledger entries in pages for the all-time statement.
           const pageSize = 500;
@@ -3485,62 +3484,43 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         ),
       );
     }
-    final isClothingProvider = widget.role == UserRoleType.clothingShopOwner;
+    final isFinancialStatementProvider = {
+      UserRoleType.clothingShopOwner,
+      UserRoleType.restaurantOwner,
+      UserRoleType.supermarketOwner,
+    }.contains(widget.role);
+    final providerDepartmentLabel = switch (widget.role) {
+      UserRoleType.clothingShopOwner => 'الملابس',
+      UserRoleType.restaurantOwner => 'المطاعم',
+      UserRoleType.supermarketOwner => 'السوبر ماركت',
+      _ => 'النشاط',
+    };
     final now = DateTime.now();
-    final todayCommission = _financialLedger.where((row) {
+    final today = DateTime(now.year, now.month, now.day);
+    final todayRows = _financialLedger.where((row) {
       final completedAt = DateTime.tryParse(row['completed_at']?.toString() ?? '')?.toLocal();
-      return completedAt != null && completedAt.year == now.year &&
-          completedAt.month == now.month && completedAt.day == now.day;
-    }).fold<double>(0, (sum, row) =>
-        sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
-    final totalRecordedCommission = _financialLedger.fold<double>(0, (sum, row) =>
+      return completedAt != null && completedAt.year == today.year &&
+          completedAt.month == today.month && completedAt.day == today.day;
+    }).toList();
+    final todayCommission = todayRows.fold<double>(0, (sum, row) =>
         sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
     final statementRows = _financialLedger.where((row) {
       final completedAt = DateTime.tryParse(row['completed_at']?.toString() ?? '')?.toLocal();
-      if (completedAt == null) return _statementPeriod == 'all';
-      if (_statementPeriod == 'all') return true;
-      if (_statementPeriod == 'custom') {
-        final start = _statementStart == null ? null : DateTime(_statementStart!.year, _statementStart!.month, _statementStart!.day);
-        final end = _statementEnd == null ? null : DateTime(_statementEnd!.year, _statementEnd!.month, _statementEnd!.day, 23, 59, 59, 999);
-        return (start == null || !completedAt.isBefore(start)) &&
-            (end == null || !completedAt.isAfter(end));
-      }
-      final today = DateTime(now.year, now.month, now.day);
+      if (completedAt == null) return false;
       if (_statementPeriod == 'daily') {
         return completedAt.year == today.year && completedAt.month == today.month && completedAt.day == today.day;
-      }
-      if (_statementPeriod == 'weekly') {
-        final weekStart = today.subtract(Duration(days: today.weekday - 1));
-        return !completedAt.isBefore(weekStart) && completedAt.isBefore(weekStart.add(const Duration(days: 7)));
       }
       if (_statementPeriod == 'monthly') {
         return completedAt.year == today.year && completedAt.month == today.month;
       }
-      return true;
+      final weekStart = today.subtract(Duration(days: today.weekday - 1));
+      return !completedAt.isBefore(weekStart) && completedAt.isBefore(weekStart.add(const Duration(days: 7)));
     }).toList();
     final statementCommission = statementRows.fold<double>(0, (sum, row) =>
         sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
     final statementServiceValue = statementRows.fold<double>(0, (sum, row) =>
         sum + ((row['service_value'] as num?)?.toDouble() ?? 0));
-    Future<void> chooseStatementDates() async {
-      final picked = await showDateRangePicker(
-        context: context,
-        firstDate: DateTime(2020),
-        lastDate: DateTime.now().add(const Duration(days: 1)),
-        initialDateRange: _statementStart != null && _statementEnd != null
-            ? DateTimeRange(start: _statementStart!, end: _statementEnd!)
-            : null,
-        helpText: 'حدد فترة كشف الحساب',
-        saveText: 'تطبيق الفترة',
-      );
-      if (picked != null && mounted) {
-        setState(() {
-          _statementPeriod = 'custom';
-          _statementStart = picked.start;
-          _statementEnd = picked.end;
-        });
-      }
-    }
+    final providerNetAmount = statementServiceValue - statementCommission;
     return Card(
       color: DughryColors.beigeSurface,
       child: Padding(
@@ -3562,7 +3542,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                 ),
               ],
             ),
-            if (isClothingProvider) ...[
+            if (isFinancialStatementProvider) ...[
               Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
@@ -3584,7 +3564,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                 ]),
               ),
               const SizedBox(height: 10),
-              const Text('كشف الحساب المالي — الملابس',
+              Text('كشف الحساب المالي — $providerDepartmentLabel',
                 style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -3594,22 +3574,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   onSelected: (_) => setState(() => _statementPeriod = 'weekly')),
                 ChoiceChip(label: const Text('شهري'), selected: _statementPeriod == 'monthly',
                   onSelected: (_) => setState(() => _statementPeriod = 'monthly')),
-                ChoiceChip(label: const Text('فترة محددة'), selected: _statementPeriod == 'custom',
-                  onSelected: (_) => chooseStatementDates()),
-                ChoiceChip(label: const Text('كل الحركات'), selected: _statementPeriod == 'all',
-                  onSelected: (_) => setState(() => _statementPeriod = 'all')),
               ]),
-              if (_statementPeriod == 'custom')
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: OutlinedButton.icon(
-                    onPressed: chooseStatementDates,
-                    icon: const Icon(Icons.date_range_rounded),
-                    label: Text(_statementStart == null || _statementEnd == null
-                        ? 'اختيار الفترة الزمنية'
-                        : 'من ${_statementStart!.day}/${_statementStart!.month}/${_statementStart!.year} إلى ${_statementEnd!.day}/${_statementEnd!.month}/${_statementEnd!.year}'),
-                  ),
-                ),
               Container(
                 margin: const EdgeInsets.only(top: 8, bottom: 4),
                 padding: const EdgeInsets.all(10),
@@ -3623,8 +3588,10 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   const SizedBox(height: 4),
                   Text('إجمالي قيمة الطلبات: ${statementServiceValue.toStringAsFixed(2)} ج.م',
                     style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700)),
-                  Text('إجمالي عمولة دوجري: ${statementCommission.toStringAsFixed(2)} ج.م',
+                  Text('مستحق دوجري: ${statementCommission.toStringAsFixed(2)} ج.م',
                     style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+                  Text('صافي مستحق مؤدي الخدمة: ${providerNetAmount.toStringAsFixed(2)} ج.م',
+                    style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700)),
                 ]),
               ),
               if (statementRows.isEmpty)
