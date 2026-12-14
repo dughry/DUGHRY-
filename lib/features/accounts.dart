@@ -13,13 +13,15 @@ enum RegistrationStatus {
 /// Versioned provider agreement text. Never edit an existing version; add a
 /// new version key when the wording changes so old acceptances remain readable.
 class DughryProviderContract {
-  static const String currentVersion = 'DEMO-1.0';
-  static const String currentTitle = 'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0';
+  static const String currentVersion = '1.0';
+  static const String currentTitle = 'اتفاقية مقدم الخدمة - إصدار 1.0';
   static const String currentText =
       'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.';
 
   static const Map<String, String> versionedText = {
+    // Preserve the historical key for already accepted provider contracts.
     'DEMO-1.0': currentText,
+    '1.0': currentText,
   };
 
   static String? textForVersion(String? version) =>
@@ -168,17 +170,8 @@ class DughryPortalStore {
 
   static RegistrationRequestRecord? latestCustomerSession;
   static RegistrationRequestRecord? latestActiveSession;
-  static bool _adminPreviewSession = false;
-  static bool get isAdminPreviewSession => _adminPreviewSession;
-
-  // وضع معاينة محلي لفتح واجهة الإدارة دون اتصال بحساب خادمي.
-  // لا يمنح صلاحيات Supabase ولا يتيح اعتماد الطلبات على الخادم.
-  static void signInAdminPreview(String pin) {
-    if (pin != '1234') {
-      throw StateError('الرقم السري غير صحيح.');
-    }
-    _adminPreviewSession = true;
-  }
+  // Local-only admin preview is disabled; all admin actions require a verified server session.
+  static bool get isAdminPreviewSession => false;
 
   static bool get isAdminAuthenticated {
     final user = dughryAdminSupabase.auth.currentUser;
@@ -201,7 +194,6 @@ class DughryPortalStore {
       await dughryAdminSupabase.auth.signOut();
       throw StateError('هذا الحساب غير مصرح له بدخول لوحة الإدارة.');
     }
-    _adminPreviewSession = false;
     dughryAdminSupabase.auth.startAutoRefresh();
     await DughryAdminSessionStore.persistCurrent();
     try {
@@ -213,9 +205,7 @@ class DughryPortalStore {
 
   static Future<void> signOutAdmin() async {
     // Leave local cart and customer-side cached data untouched when switching
-    // away from the admin identity. Preview mode must not hide a real admin
-    // session that is still active underneath it.
-    _adminPreviewSession = false;
+    // away from the admin identity.
     if (isAdminAuthenticated) {
       await DughryNotificationStore.stopRealtime();
       await dughryAdminSupabase.auth.signOut();
@@ -351,11 +341,6 @@ class DughryPortalStore {
     String id,
     RegistrationStatus newStatus,
   ) async {
-    if (_adminPreviewSession) {
-      updateStatus(id, newStatus);
-      await _persistRecords();
-      return;
-    }
     if (!isAdminAuthenticated) {
       throw StateError('انتهت جلسة الإدارة. سجل الدخول مرة أخرى.');
     }
@@ -535,11 +520,6 @@ class DughryPortalStore {
   }
 
   static Future<void> deleteRemoteRecord(String id) async {
-    if (_adminPreviewSession) {
-      records.removeWhere((record) => record.id == id);
-      await _persistRecords();
-      return;
-    }
     if (!isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
