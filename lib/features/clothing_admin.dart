@@ -19,7 +19,9 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
   List<Map<String, dynamic>> _ledger = [];
   List<Map<String, dynamic>> _closings = [];
   Set<String> _clothingProviderIds = {};
-  Map<String, double> _clothingRates = {};
+  bool _clothingCommissionEnabled = false;
+  double _clothingDefaultRate = 0;
+  Map<String, Map<String, dynamic>> _clothingProviderCommissionRates = {};
   String? _financeError;
   bool _closing = false;
   final Set<String> _busyIds = {};
@@ -79,14 +81,17 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         ...directoryIds,
         ...accounts.map((row) => row['id']?.toString() ?? '').where((id) => id.isNotEmpty),
       }.toList();
-      var clothingRates = <String, double>{};
+      final clothingSettings = await _client.from('clothing_commission_settings')
+          .select('commission_enabled,commission_rate')
+          .eq('singleton', true).maybeSingle();
+      var clothingProviderRates = <String, Map<String, dynamic>>{};
       if (ids.isNotEmpty) {
-        final rateRows = await _client.from('provider_commission_rates')
-            .select('provider_id,rate').inFilter('provider_id', ids);
-        clothingRates = {
+        final rateRows = await _client.from('clothing_provider_commission_rates')
+            .select('provider_id,commission_enabled,commission_rate')
+            .inFilter('provider_id', ids);
+        clothingProviderRates = {
           for (final row in rateRows as List)
-            (row as Map)['provider_id'].toString():
-                ((row['rate'] as num?)?.toDouble() ?? 0),
+            (row as Map)['provider_id'].toString(): Map<String, dynamic>.from(row as Map),
         };
       }
       var orders = <Map<String, dynamic>>[];
@@ -121,7 +126,9 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       setState(() {
         _accounts = accounts; _clothingProviderIds = ids.toSet();
         _orders = orders; _ledger = ledger; _closings = closings;
-        _clothingRates = clothingRates;
+        _clothingCommissionEnabled = clothingSettings?['commission_enabled'] == true;
+        _clothingDefaultRate = (clothingSettings?['commission_rate'] as num?)?.toDouble() ?? 0;
+        _clothingProviderCommissionRates = clothingProviderRates;
         _ordersError = ordersError; _financeError = financeError; _loading = false;
       });
     } catch (error) {
@@ -130,64 +137,149 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
   }
 
 
+  Future<void> _editClothingDepartmentCommission() async {
+    final controller = TextEditingController(text: _clothingDefaultRate.toStringAsFixed(2));
+    var enabled = _clothingCommissionEnabled;
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
+        AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: const Text('إعدادات عمولة إدارة الملابس',
+              style: TextStyle(color: DughryColors.inkText)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('تفعيل عمولة الملابس'),
+              subtitle: Text(enabled ? 'تُطبق النسبة على المتاجر التي لا تملك استثناءً خاصًا' : 'العمولة متوقفة عن إدارة الملابس بالكامل'),
+              value: enabled,
+              onChanged: (value) => setDialogState(() => enabled = value),
+            ),
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'النسبة الافتراضية لإدارة الملابس',
+                suffixText: '%',
+                helperText: 'من 0 إلى 100%. يمكن إعفاء متجر بعينه من إعدادات المتجر.',
+              ),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('إلغاء')),
+            FilledButton(onPressed: () {
+              final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+              if (rate != null && rate >= 0 && rate <= 100) {
+                Navigator.pop(dialogContext, true);
+              }
+            }, child: const Text('حفظ إعدادات الملابس')),
+          ],
+        ),
+      ),
+    );
+    final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+    controller.dispose();
+    if (save != true || rate == null || rate < 0 || rate > 100) return;
+    try {
+      await _client.from('clothing_commission_settings').upsert({
+        'singleton': true,
+        'commission_enabled': enabled,
+        'commission_rate': rate,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'updated_by': _client.auth.currentUser?.id,
+      });
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(enabled ? 'تم حفظ نسبة الملابس الافتراضية: $rate%.' : 'تم إيقاف عمولة إدارة الملابس بالكامل.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ إعدادات عمولة الملابس: $error')));
+    }
+  }
+
   Future<void> _editClothingCommission(Map<String, dynamic> account) async {
     final id = account['id']?.toString() ?? '';
     if (id.isEmpty || !_clothingProviderIds.contains(id)) return;
     final name = account['store_name']?.toString().trim().isNotEmpty == true
         ? account['store_name'].toString().trim()
         : account['full_name']?.toString() ?? 'متجر الملابس';
+    final current = _clothingProviderCommissionRates[id];
+    final hasOverride = current != null;
     final controller = TextEditingController(
-        text: (_clothingRates[id] ?? 0).toStringAsFixed(2));
-    final save = await showDialog<bool>(
+      text: ((current?['commission_rate'] as num?)?.toDouble() ?? _clothingDefaultRate).toStringAsFixed(2));
+    var enabled = current?['commission_enabled'] as bool? ?? _clothingCommissionEnabled;
+    final action = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.beigeSurface,
-        title: Text('عمولة دوجري — $name',
-            style: const TextStyle(color: DughryColors.inkText)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'نسبة دوجري الخاصة بهذا المتجر',
-            suffixText: '%',
-            helperText: 'اكتب 0% لإعفاء المتجر بالكامل. من 0 إلى 100.',
-          ),
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) =>
+        AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: Text('عمولة دوجري — $name',
+              style: const TextStyle(color: DughryColors.inkText)),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('تفعيل العمولة لهذا المتجر'),
+              subtitle: Text(enabled ? 'تُحسب العمولة على طلبات المتجر الجديدة' : 'المتجر معفى من عمولة دوجري'),
+              value: enabled,
+              onChanged: (value) => setDialogState(() => enabled = value),
+            ),
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'النسبة الخاصة بالمتجر',
+                suffixText: '%',
+                helperText: 'من 0 إلى 100%. يمكنك إيقاف العمولة تمامًا.',
+              ),
+            ),
+            if (hasOverride)
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, 'inherit'),
+                child: const Text('إرجاع المتجر لإعدادات إدارة الملابس'),
+              ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, 'cancel'),
+                child: const Text('إلغاء')),
+            FilledButton(onPressed: () {
+              final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
+              if (rate != null && rate >= 0 && rate <= 100) {
+                Navigator.pop(dialogContext, 'save');
+              }
+            }, child: const Text('حفظ نسبة المتجر')),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('إلغاء')),
-          FilledButton(onPressed: () {
-            final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
-            if (rate != null && rate >= 0 && rate <= 100) {
-              Navigator.pop(dialogContext, true);
-            }
-          }, child: const Text('حفظ')),
-        ],
       ),
     );
     final rate = double.tryParse(controller.text.trim().replaceAll(',', '.'));
     controller.dispose();
-    if (save != true || rate == null || rate < 0 || rate > 100) return;
-    setState(() => _busyIds.add(id));
+    if (action == 'cancel' || action == null) return;
     try {
-      await _client.from('provider_commission_rates').upsert({
-        'provider_id': id,
-        'rate': rate,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-        'updated_by': _client.auth.currentUser?.id,
-      });
+      if (action == 'inherit') {
+        await _client.from('clothing_provider_commission_rates').delete().eq('provider_id', id);
+      } else if (action == 'save' && rate != null && rate >= 0 && rate <= 100) {
+        await _client.from('clothing_provider_commission_rates').upsert({
+          'provider_id': id,
+          'commission_enabled': enabled,
+          'commission_rate': rate,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'updated_by': _client.auth.currentUser?.id,
+        });
+      } else {
+        return;
+      }
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(rate == 0
-            ? 'تم إعفاء $name من عمولة دوجري.'
-            : 'تم حفظ نسبة $rate% لمتجر $name.'),
+        content: Text(action == 'inherit'
+            ? 'عاد $name إلى إعدادات إدارة الملابس.'
+            : enabled ? 'تم حفظ نسبة $rate% لمتجر $name.'
+            : 'تم إعفاء $name من عمولة دوجري.'),
       ));
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('تعذر حفظ نسبة متجر الملابس: $error')));
-    } finally {
-      if (mounted) setState(() => _busyIds.remove(id));
     }
   }
 
@@ -536,25 +628,39 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             const Text('نسب وعمولات إدارة الملابس',
                 style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
-            const Text('كل متجر له نسبة مستقلة تمامًا. نسبة 0% تعني إعفاء المتجر بالكامل. إعدادات الملابس لا تؤثر على أي إدارة أخرى.',
+            Text('العمولة العامة للملابس: ${_clothingCommissionEnabled ? _clothingDefaultRate.toStringAsFixed(2) + '%' : 'متوقفة'}',
+                style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+            const Text('إعداد مستقل للملابس فقط. يمكنك إيقاف العمولة عن الإدارة كلها أو تحديد استثناء ونسبة خاصة لكل متجر.',
                 style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
-            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _editClothingDepartmentCommission,
+                icon: const Icon(Icons.settings_outlined),
+                label: const Text('إعدادات عمولة إدارة الملابس'),
+              ),
+            ),
+            const Divider(),
             ..._accounts.map((account) {
               final id = account['id']?.toString() ?? '';
               final name = account['store_name']?.toString().trim().isNotEmpty == true
                   ? account['store_name'].toString()
                   : account['full_name']?.toString() ?? 'متجر ملابس';
-              final rate = _clothingRates[id] ?? 0;
+              final override = _clothingProviderCommissionRates[id];
+              final enabled = override?['commission_enabled'] as bool? ?? _clothingCommissionEnabled;
+              final rate = (override?['commission_rate'] as num?)?.toDouble() ?? _clothingDefaultRate;
+              final label = override == null ? 'إعداد إدارة الملابس' :
+                  (enabled ? 'نسبة خاصة بالمتجر' : 'إعفاء خاص بالمتجر');
               return ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(name, style: const TextStyle(
                     color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-                subtitle: Text(rate == 0 ? 'معفى من عمولة دوجري • 0%' : 'عمولة دوجري الخاصة: ${rate.toStringAsFixed(2)}%',
+                subtitle: Text('$label • ${enabled ? rate.toStringAsFixed(2) + '%' : 'معفى من العمولة'}',
                     style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
                 trailing: TextButton(
-                  onPressed: _busyIds.contains(id) ? null : () => _editClothingCommission(account),
-                  child: const Text('تعديل النسبة'),
+                  onPressed: () => _editClothingCommission(account),
+                  child: const Text('تعديل'),
                 ),
               );
             }),
