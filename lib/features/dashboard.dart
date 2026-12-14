@@ -3284,6 +3284,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         UserRoleType.restaurantOwner => 'restaurants',
         UserRoleType.supermarketOwner => 'supermarkets',
         UserRoleType.clothingShopOwner => 'clothing',
+        UserRoleType.electricalApplianceShopOwner => 'electrical_appliances',
+        UserRoleType.sparePartsShopOwner => 'spare_parts',
+        UserRoleType.homeToolsShopOwner => 'home_tools',
         _ => null,
       };
       if (departmentCategory != null) {
@@ -3484,16 +3487,27 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         ),
       );
     }
-    final isClothingProvider = widget.role == UserRoleType.clothingShopOwner;
+    final isClothingProvider = {
+      UserRoleType.clothingShopOwner,
+      UserRoleType.electricalApplianceShopOwner,
+      UserRoleType.sparePartsShopOwner,
+      UserRoleType.homeToolsShopOwner,
+    }.contains(widget.role);
     final isFinancialStatementProvider = {
       UserRoleType.clothingShopOwner,
       UserRoleType.restaurantOwner,
       UserRoleType.supermarketOwner,
+      UserRoleType.electricalApplianceShopOwner,
+      UserRoleType.sparePartsShopOwner,
+      UserRoleType.homeToolsShopOwner,
     }.contains(widget.role);
     final providerDepartmentLabel = switch (widget.role) {
       UserRoleType.clothingShopOwner => 'الملابس',
       UserRoleType.restaurantOwner => 'المطاعم',
       UserRoleType.supermarketOwner => 'السوبر ماركت',
+      UserRoleType.electricalApplianceShopOwner => 'الأجهزة الكهربائية',
+      UserRoleType.sparePartsShopOwner => 'قطع الغيار',
+      UserRoleType.homeToolsShopOwner => 'الأدوات والمستلزمات المنزلية',
       _ => 'النشاط',
     };
     final now = DateTime.now();
@@ -6343,6 +6357,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       _adminNavigationTile(
                         Icons.checkroom_rounded, 'إدارة الملابس', 'clothing'),
                       const SizedBox(height: 9),
+                      _adminNavigationTile(Icons.electrical_services_rounded, 'إدارة الأجهزة الكهربائية', 'electrical_appliances'),
+                      const SizedBox(height: 9),
+                      _adminNavigationTile(Icons.car_repair_rounded, 'إدارة قطع الغيار', 'spare_parts'),
+                      const SizedBox(height: 9),
+                      _adminNavigationTile(Icons.home_repair_service_rounded, 'إدارة الأدوات والمستلزمات المنزلية', 'home_tools'),
+                      const SizedBox(height: 9),
                       GridView.count(
                         crossAxisCount: 2,
                         shrinkWrap: true,
@@ -6812,12 +6832,18 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'electrical_appliances' || _selectedAdminSection == 'spare_parts' || _selectedAdminSection == 'home_tools' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'supermarkets')
                     const _DughrySupermarketAdminPanel(),
                   if (_selectedAdminSection == 'clothing')
                     const _DughryClothingAdminPanel(),
+                  if (_selectedAdminSection == 'electrical_appliances')
+                    const _DughryElectricalAppliancesAdminPanel(),
+                  if (_selectedAdminSection == 'spare_parts')
+                    const _DughrySparePartsAdminPanel(),
+                  if (_selectedAdminSection == 'home_tools')
+                    const _DughryHomeToolsAdminPanel(),
                   if (_selectedAdminSection == 'restaurants') ...[
                     const _DughryRestaurantAccountsPanel(),
                     const SizedBox(height: 8),
