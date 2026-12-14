@@ -3338,7 +3338,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         try {
           final ledgerRows = await dughrySupabase
               .from('provider_financial_ledger')
-              .select('order_id,dughry_amount,completed_at')
+              .select('order_id,provider_name,service_summary,service_value,dughry_rate,dughry_amount,completed_at,customer_full_name')
               .eq('provider_id', providerId)
               .order('completed_at', ascending: false)
               .limit(500);
@@ -3526,6 +3526,37 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                     style: TextStyle(color: DughryColors.textLight, fontSize: 10)),
                 ]),
               ),
+              const SizedBox(height: 10),
+              const Text('كشف الحساب المالي — الملابس',
+                style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              if (_financialLedger.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('لا توجد حركات مالية مسجلة حتى الآن.',
+                    style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                )
+              else
+                ..._financialLedger.map((entry) {
+                  final completed = DateTime.tryParse(entry['completed_at']?.toString() ?? '')?.toLocal();
+                  final dateTime = completed == null ? '—' :
+                    '${completed.day.toString().padLeft(2, '0')}/${completed.month.toString().padLeft(2, '0')}/${completed.year} • ${completed.hour.toString().padLeft(2, '0')}:${completed.minute.toString().padLeft(2, '0')}';
+                  final serviceValue = (entry['service_value'] as num?)?.toDouble() ?? 0;
+                  final rate = (entry['dughry_rate'] as num?)?.toDouble() ?? 0;
+                  final commissionValue = (entry['dughry_amount'] as num?)?.toDouble() ?? 0;
+                  return Card(
+                    color: DughryColors.beigeRaised,
+                    margin: const EdgeInsets.only(top: 6),
+                    child: ListTile(
+                      dense: true,
+                      title: Text('طلب ${entry['order_id'] ?? '—'} • عمولة ${commissionValue.toStringAsFixed(2)} ج.م',
+                        style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800, fontSize: 11)),
+                      subtitle: Text('التاريخ والساعة: $dateTime\\n'
+                        'العميل: ${entry['customer_full_name'] ?? '—'} • ${entry['service_summary'] ?? 'ملابس'}\\n'
+                        'قيمة الطلب: ${serviceValue.toStringAsFixed(2)} ج.م • نسبة دوجري: ${rate.toStringAsFixed(2)}%',
+                        style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+                    ),
+                  );
+                }),
             ],
             if (_orders.isEmpty)
               const Padding(
