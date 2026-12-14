@@ -125,7 +125,9 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
     if (next == 'active' &&
         (account['accepted_contract'] != true ||
          (account['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
-         account['accepted_at'] == null)) {
+         account['accepted_at'] == null ||
+         (current == 'pendingAdmin' &&
+          (account['accepted_contract_text']?.toString().trim().isNotEmpty ?? false) == false))) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('لا يمكن اعتماد المتجر قبل تسجيل موافقته على العقد وإصداره وتاريخه.')));
       return;
