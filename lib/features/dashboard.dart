@@ -3504,6 +3504,8 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     }).toList();
     final todayCommission = todayRows.fold<double>(0, (sum, row) =>
         sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
+    final totalRecordedCommission = _financialLedger.fold<double>(0, (sum, row) =>
+        sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
     final statementRows = _financialLedger.where((row) {
       final completedAt = DateTime.tryParse(row['completed_at']?.toString() ?? '')?.toLocal();
       if (completedAt == null) return false;
