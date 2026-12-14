@@ -3605,7 +3605,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                     icon: const Icon(Icons.date_range_rounded),
                     label: Text(_statementStart == null || _statementEnd == null
                         ? 'اختيار الفترة الزمنية'
-                        : 'من \${_statementStart!.day}/\${_statementStart!.month}/\${_statementStart!.year} إلى \${_statementEnd!.day}/\${_statementEnd!.month}/\${_statementEnd!.year}'),
+                        : 'من ${_statementStart!.day}/${_statementStart!.month}/${_statementStart!.year} إلى ${_statementEnd!.day}/${_statementEnd!.month}/${_statementEnd!.year}'),
                   ),
                 ),
               Container(
@@ -3616,9 +3616,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(children: [
-                  Expanded(child: Text('عدد الحركات: \${statementRows.length}',
+                  Expanded(child: Text('عدد الحركات: ${statementRows.length}',
                     style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700))),
-                  Text('عمولة الفترة: \${statementCommission.toStringAsFixed(2)} ج.م',
+                  Text('عمولة الفترة: ${statementCommission.toStringAsFixed(2)} ج.م',
                     style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
                 ]),
               ),
