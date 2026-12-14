@@ -87,6 +87,13 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
           .eq('id', id).eq('role', 'merchant').eq('provider_type', 'clothingShopOwner')
           .eq('status', current).select('id');
       if ((changed as List).isEmpty) throw StateError('تغيرت حالة المتجر. حدّث القائمة وحاول مرة أخرى.');
+      if (next == 'active') {
+        final storeName = account['store_name']?.toString().trim() ?? '';
+        if (storeName.isNotEmpty) {
+          await _client.from('provider_directory').update({'display_name': storeName})
+              .eq('provider_id', id).eq('category_key', 'clothing');
+        }
+      }
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث حالة المتجر: $error')));
