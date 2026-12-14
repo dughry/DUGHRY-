@@ -512,6 +512,13 @@ class DughryAppStateStore {
     } catch (_) {
       orders.clear();
     }
+    // Remove the known demo order from older offline device caches as well as
+    // any future locally cached rows carrying an explicit demo marker.
+    orders.removeWhere((order) =>
+        order.orderId == 'ORD-1797158922089428-fa7bd438' ||
+        order.orderId.startsWith('DEMO-') ||
+        order.summaryText.contains('دوجري التجريبي'));
+    await _persistOrders();
     if (DughryCustomerAuthStore.isSignedIn) {
       // A signed-in account must never inherit another account's device cache.
       // The authenticated server rows are the sole source of truth.
