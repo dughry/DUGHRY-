@@ -464,7 +464,7 @@ class DughryPortalStore {
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
-        if (record.role == UserRoleType.clothingShopOwner)
+        if ({UserRoleType.clothingShopOwner, UserRoleType.electricalApplianceShopOwner, UserRoleType.sparePartsShopOwner, UserRoleType.homeToolsShopOwner}.contains(record.role))
           'accepted_contract_text': DughryProviderContract.textForVersion(record.contractVersion),
         if (record.role == UserRoleType.transportProvider) 'transport_details': record.transportDetails,
       });
@@ -711,7 +711,12 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     final isCustomer = widget.role == UserRoleType.customer;
     final isSupermarket = widget.role == UserRoleType.supermarketOwner;
     final isClothing = widget.role == UserRoleType.clothingShopOwner;
-    final isStorefront = isSupermarket || isClothing;
+    final isProductDepartmentStore = {
+      UserRoleType.electricalApplianceShopOwner,
+      UserRoleType.sparePartsShopOwner,
+      UserRoleType.homeToolsShopOwner,
+    }.contains(widget.role);
+    final isStorefront = isSupermarket || isClothing || isProductDepartmentStore;
     if (!isCustomer && !_acceptedContract) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -729,6 +734,9 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           : _activityOrSpecCtrl.text.trim(),
       UserRoleType.supermarketOwner => 'مواد غذائية وسوبر ماركت',
       UserRoleType.clothingShopOwner => 'ملابس وأزياء',
+      UserRoleType.electricalApplianceShopOwner => 'أجهزة كهربائية',
+      UserRoleType.sparePartsShopOwner => 'قطع غيار',
+      UserRoleType.homeToolsShopOwner => 'أدوات ومستلزمات منزلية',
       UserRoleType.customer => 'حساب عميل مباشر',
       UserRoleType.admin => 'إدارة المنصة',
       _ => widget.role.labelAr,
@@ -852,7 +860,12 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     final isTransport = widget.role == UserRoleType.transportProvider;
     final isSupermarket = widget.role == UserRoleType.supermarketOwner;
     final isClothing = widget.role == UserRoleType.clothingShopOwner;
-    final isStorefront = isSupermarket || isClothing;
+    final isProductDepartmentStore = {
+      UserRoleType.electricalApplianceShopOwner,
+      UserRoleType.sparePartsShopOwner,
+      UserRoleType.homeToolsShopOwner,
+    }.contains(widget.role);
+    final isStorefront = isSupermarket || isClothing || isProductDepartmentStore;
     final surfaceColor = isTransport ? const Color(0xFFFFFDF7) : DughryColors.royalNavyCard;
     final primaryTextColor = isTransport ? const Color(0xFF1B3029) : DughryColors.textLight;
     final secondaryTextColor = isTransport ? const Color(0xFF5E665E) : DughryColors.textSecondary;
@@ -905,12 +918,12 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             TextFormField(
               controller: _storeNameCtrl,
               decoration: InputDecoration(
-                labelText: isClothing ? 'اسم متجر الملابس' : 'اسم السوبر ماركت / المحل',
+                labelText: isClothing ? 'اسم متجر الملابس' : isSupermarket ? 'اسم السوبر ماركت' : 'اسم المحل / المتجر',
                 filled: true,
                 fillColor: surfaceColor,
               ),
               validator: (value) => value == null || value.trim().isEmpty
-                  ? (isClothing ? 'يرجى إدخال اسم متجر الملابس' : 'يرجى إدخال اسم السوبر ماركت')
+                  ? (isClothing ? 'يرجى إدخال اسم متجر الملابس' : isSupermarket ? 'يرجى إدخال اسم السوبر ماركت' : 'يرجى إدخال اسم المحل / المتجر')
                   : null,
             ),
           ],
