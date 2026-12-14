@@ -9,6 +9,7 @@ on:
       - work/clothing-admin-from-build-799-2026-12-14
       - work/clothing-commission-display-from-822-2026-12-14
       - work/clothing-department-own-commission-from-824-2026-12-14
+      - work/provider-statements-clothing-restaurants-supermarket-2026-12-14
   workflow_dispatch:
 
 concurrency:
