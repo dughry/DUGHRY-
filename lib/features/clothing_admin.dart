@@ -540,7 +540,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             'حالة الطلب: ${order['status_text'] ?? '—'} • موافقة الإدارة: ${order['admin_approval_status'] ?? '—'}\n'
             'تأكيد المتجر: ${order['provider_confirmation_status'] ?? '—'} • التجهيز: ${order['preparation_status'] ?? '—'} • التوصيل: ${order['delivery_status'] ?? '—'}\n'
             'الدفع: ${order['payment_status'] ?? '—'} • استلام العميل: ${order['customer_received_at'] == null ? 'لم يؤكد' : 'مؤكد'}\n'
-            'عمولة دوجري المسجلة: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
+            'نسبة دوجري وقت الطلب: ${((order['commission_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}% • عمولة دوجري المسجلة: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
           trailing: PopupMenuButton<String>(
