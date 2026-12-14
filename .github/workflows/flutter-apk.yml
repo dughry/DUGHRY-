@@ -7,6 +7,7 @@ on:
       - work/emerald-cream-global-colors-from-793-2026-12-13
       - work/emerald-readable-text-unified-bottom-nav-from-798-2026-12-13
       - work/clothing-admin-from-build-799-2026-12-14
+      - work/clothing-commission-display-from-822-2026-12-14
   workflow_dispatch:
 
 concurrency:
