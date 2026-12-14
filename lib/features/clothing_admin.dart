@@ -428,8 +428,12 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
     final active = _accounts.where((a) => a['status'] == 'active').length;
     final pending = _accounts.where((a) => a['status'] == 'pendingAdmin').length;
     final suspended = _accounts.where((a) => a['status'] == 'suspended').length;
+    final commissionOrders = _orders.where((row) =>
+        row['admin_approval_status'] == 'approved' &&
+        row['provider_confirmation_status'] != 'declined' &&
+        row['status_text'] != 'رفضت الإدارة الطلب').toList();
     final sales = _orders.fold<double>(0, (sum, row) => sum + ((row['total_amount'] as num?)?.toDouble() ?? 0));
-    final commission = _orders.fold<double>(0, (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
+    final commission = commissionOrders.fold<double>(0, (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -456,13 +460,19 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       Builder(builder: (context) {
         final salesTotal = _orders.fold<double>(0, (sum, row) =>
             sum + ((row['total_amount'] as num?)?.toDouble() ?? 0));
-        final commissionTotal = _orders.fold<double>(0, (sum, row) =>
+        final approvedOrders = _orders.where((row) =>
+            row['admin_approval_status'] == 'approved' &&
+            row['provider_confirmation_status'] != 'declined' &&
+            row['status_text'] != 'رفضت الإدارة الطلب').toList();
+        final commissionTotal = approvedOrders.fold<double>(0, (sum, row) =>
             sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
-        final confirmedCommission = _orders.where((row) => row['payment_status'] == 'confirmed')
+        final confirmedCommission = approvedOrders.where((row) => row['payment_status'] == 'confirmed')
             .fold<double>(0, (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
-        final receivedCommission = _orders.fold<double>(0, (sum, row) =>
+        final receivedCommission = approvedOrders.fold<double>(0, (sum, row) =>
             sum + ((row['dughry_commission_received_amount'] as num?)?.toDouble() ?? 0));
         final dueCommission = (confirmedCommission - receivedCommission).clamp(0, double.infinity).toDouble();
+        final approvedOrderIds = approvedOrders.map((row) => row['order_id']?.toString() ?? '').toSet();
+        final approvedLedger = _ledger.where((row) => approvedOrderIds.contains(row['order_id']?.toString())).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(spacing: 7, runSpacing: 7, children: [
             _moneyCard('إجمالي قيمة الطلبات', salesTotal),
@@ -474,9 +484,9 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
           if (_financeError != null) Padding(padding: const EdgeInsets.only(top: 6),
             child: Text(_financeError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
           const SizedBox(height: 8),
-          Text('حركات مالية مؤكدة: ${_ledger.length}',
+          Text('حركات مالية مؤكدة لطلبات معتمدة: ${approvedLedger.length}',
               style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-          ..._ledger.take(15).map((row) => Card(
+          ...approvedLedger.take(15).map((row) => Card(
             color: DughryColors.beigeSurface,
             child: ListTile(
               dense: true,
