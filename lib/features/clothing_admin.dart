@@ -86,7 +86,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       if (ids.isNotEmpty) {
         try {
           final orderRows = await _client.from('customer_orders')
-              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,admin_approval_status,provider_confirmation_status,preparation_status,payment_status,payment_method,commission_rate,commission_amount,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note,assigned_provider_id,customer_paid_at,merchant_paid_at,customer_received_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
+              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,admin_approval_status,provider_confirmation_status,preparation_status,payment_status,payment_method,commission_rate,commission_amount,assigned_provider_id,customer_paid_at,merchant_paid_at,customer_received_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
               .inFilter('assigned_provider_id', ids)
               .order('created_at', ascending: false).limit(300);
           orders = (orderRows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
@@ -540,7 +540,7 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
             'حالة الطلب: ${order['status_text'] ?? '—'} • موافقة الإدارة: ${order['admin_approval_status'] ?? '—'}\n'
             'تأكيد المتجر: ${order['provider_confirmation_status'] ?? '—'} • التجهيز: ${order['preparation_status'] ?? '—'} • التوصيل: ${order['delivery_status'] ?? '—'}\n'
             'الدفع: ${order['payment_status'] ?? '—'} • استلام العميل: ${order['customer_received_at'] == null ? 'لم يؤكد' : 'مؤكد'}\n'
-            'عمولة دوجري: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م • المستلم لدوجري: ${_money(order['dughry_commission_received_amount'])}',
+            'عمولة دوجري المسجلة: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
           trailing: PopupMenuButton<String>(
