@@ -641,29 +641,8 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
               ),
             ),
             const Divider(),
-            ..._accounts.map((account) {
-              final id = account['id']?.toString() ?? '';
-              final name = account['store_name']?.toString().trim().isNotEmpty == true
-                  ? account['store_name'].toString()
-                  : account['full_name']?.toString() ?? 'متجر ملابس';
-              final override = _clothingProviderCommissionRates[id];
-              final enabled = override?['commission_enabled'] as bool? ?? _clothingCommissionEnabled;
-              final rate = (override?['commission_rate'] as num?)?.toDouble() ?? _clothingDefaultRate;
-              final label = override == null ? 'إعداد إدارة الملابس' :
-                  (enabled ? 'نسبة خاصة بالمتجر' : 'إعفاء خاص بالمتجر');
-              return ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(name, style: const TextStyle(
-                    color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-                subtitle: Text('$label • ${enabled ? rate.toStringAsFixed(2) + '%' : 'معفى من العمولة'}',
-                    style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
-                trailing: TextButton(
-                  onPressed: () => _editClothingCommission(account),
-                  child: const Text('تعديل'),
-                ),
-              );
-            }),
+            const Text('تظهر نسبة كل متجر بجوار حسابه مرة واحدة فقط بالأسفل.',
+              style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
           ]),
         ),
       ),
@@ -810,16 +789,31 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
             Text('العقد: ${account['contract_version'] ?? 'غير محدد'} • ${account['accepted_at'] == null ? 'لا يوجد تاريخ موافقة' : _date(account['accepted_at'])} • ${account['accepted_contract_text']?.toString().trim().isNotEmpty == true ? 'نص الموافقة محفوظ' : 'نص النسخة التاريخية غير محفوظ'}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            Builder(builder: (context) {
+              final override = _clothingProviderCommissionRates[id];
+              final commissionEnabled = override?['commission_enabled'] as bool? ?? _clothingCommissionEnabled;
+              final rate = (override?['commission_rate'] as num?)?.toDouble() ?? _clothingDefaultRate;
+              final rateLabel = override == null ? 'النسبة الافتراضية' :
+                (commissionEnabled ? 'نسبة خاصة' : 'معفى من العمولة');
+              return Text('عمولة دوجري: $rateLabel • ${commissionEnabled ? rate.toStringAsFixed(2) + '%' : 'متوقفة'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10, fontWeight: FontWeight.w800));
+            }),
             if (busy) const LinearProgressIndicator(),
-            Wrap(spacing: 6, children: [
+            Wrap(spacing: 6, runSpacing: 4, children: [
               TextButton.icon(onPressed: busy ? null : () => _showCatalog(account),
                 icon: const Icon(Icons.inventory_2_outlined), label: const Text('البضاعة')),
+              OutlinedButton.icon(onPressed: busy ? null : () => _editClothingCommission(account),
+                icon: const Icon(Icons.percent_rounded), label: const Text('تعديل النسبة')),
               if (status == 'pendingAdmin') ...[
                 TextButton(onPressed: busy ? null : () => _setAccountStatus(account, 'rejected'), child: const Text('رفض')),
                 FilledButton(onPressed: busy ? null : () => _setAccountStatus(account, 'active'), child: const Text('اعتماد')),
               ],
-              if (status == 'active') TextButton(onPressed: busy ? null : () => _setAccountStatus(account, 'suspended'), child: const Text('إيقاف مؤقت')),
-              if (status == 'suspended') FilledButton(onPressed: busy ? null : () => _setAccountStatus(account, 'active'), child: const Text('إعادة تفعيل')),
+              if (status == 'active') TextButton.icon(
+                onPressed: busy ? null : () => _setAccountStatus(account, 'suspended'),
+                icon: const Icon(Icons.pause_circle_outline), label: const Text('إيقاف')),
+              if (status == 'suspended') FilledButton.icon(
+                onPressed: busy ? null : () => _setAccountStatus(account, 'active'),
+                icon: const Icon(Icons.play_circle_outline), label: const Text('تفعيل')),
             ]),
           ]),
         ));
