@@ -151,12 +151,12 @@ void main() {
     }
   });
 
-  test('Minya is available only in El Adwa', () {
+  test('all Minya centers are available for nationwide testing', () {
     DughryLocationStore.selectedGovernorateId = 'minya';
     DughryLocationStore.selectedCenter = 'مركز العدوة';
     expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
     DughryLocationStore.selectedCenter = 'مركز بني مزار';
-    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
   });
 
   test('admin can suspend and reactivate an approved provider account', () {
@@ -181,14 +181,18 @@ void main() {
     DughryPortalStore.records.clear();
   });
 
-  test('center availability defaults match the launch rollout', () {
-    expect(DughryLocationStore.isCenterAvailable('cairo', 'مدينة نصر'), isTrue);
-    expect(DughryLocationStore.isCenterAvailable('giza', 'الدقي'), isTrue);
-    expect(DughryLocationStore.isCenterAvailable('minya', 'مركز العدوة'), isTrue);
-    expect(DughryLocationStore.isGovernorateAvailable(DughryLocationStore.currentGovernorate), isTrue);
-    expect(DughryLocationStore.isCenterAvailable('minya', 'العدوة'), isTrue);
-    expect(DughryLocationStore.isCenterAvailable('minya', 'مغاغة'), isFalse);
-    expect(DughryLocationStore.isCenterAvailable('alexandria', 'سموحة'), isFalse);
+  test('all 27 governorates and listed city areas are open for nationwide testing', () {
+    expect(DughryLocationStore.governorates, hasLength(27));
+    for (final governorate in DughryLocationStore.governorates) {
+      expect(DughryLocationStore.isGovernorateAvailable(governorate), isTrue,
+          reason: '${governorate.nameAr} should be open');
+      final areas = DughryLocationStore.areasForGovernorate(governorate.id);
+      expect(areas, isNotEmpty);
+      for (final area in areas) {
+        expect(DughryLocationStore.isCenterAvailable(governorate.id, area), isTrue,
+            reason: '${governorate.nameAr} - $area should be open');
+      }
+    }
   });
 
   test('closing a governorate closes its otherwise enabled centers', () {
@@ -201,14 +205,15 @@ void main() {
     expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
   });
 
-  test('admin center overrides control current area availability', () {
+  test('admin center overrides can still close and reopen an enabled area', () {
     DughryLocationStore.selectedGovernorateId = 'alexandria';
     DughryLocationStore.selectedCenter = 'سموحة';
+    expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+    DughryLocationStore.centerAvailabilityOverrides['alexandria::سموحة'] = false;
     expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
     DughryLocationStore.centerAvailabilityOverrides['alexandria::سموحة'] = true;
-    expect(DughryLocationStore.isCurrentAreaAvailable, isFalse);
-    DughryLocationStore.availabilityOverrides['alexandria'] = true;
     expect(DughryLocationStore.isCurrentAreaAvailable, isTrue);
+    DughryLocationStore.centerAvailabilityOverrides.remove('alexandria::سموحة');
   });
 
   test('admin can hide and restore a customer category', () {
@@ -222,6 +227,7 @@ void main() {
   test('checkout rejects an unavailable delivery area', () async {
     DughryLocationStore.selectedGovernorateId = 'alexandria';
     DughryLocationStore.selectedCenter = 'سموحة';
+    DughryLocationStore.centerAvailabilityOverrides['alexandria::سموحة'] = false;
     final product = DughryCatalogProduct(
       id: 'TEST-CAIRO-1',
       nameAr: 'منتج اختبار القاهرة',
@@ -238,6 +244,7 @@ void main() {
     expect(await DughryAppStateStore.checkoutCart('الإسكندرية - سموحة'), isNull);
     expect(DughryAppStateStore.cartItems, hasLength(1));
     expect(DughryAppStateStore.orders, isEmpty);
+    DughryLocationStore.centerAvailabilityOverrides.remove('alexandria::سموحة');
   });
 
   test('checkout rejects a cart item from another governorate', () async {
