@@ -2960,6 +2960,49 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
     }
   }
 
+  Future<void> _signOutProvider() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.beigeSurface,
+        title: const Text('تسجيل الخروج', style: TextStyle(color: DughryColors.inkText)),
+        content: const Text('هل تريد تسجيل الخروج من حساب مؤدي الخدمة؟',
+            style: TextStyle(color: DughryColors.inkText)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.logout_rounded),
+            label: const Text('تسجيل الخروج'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await DughryPortalStore.signOutProvider();
+      if (!mounted) return;
+      _roleWasManuallySelected = false;
+      setState(() {
+        _approvedProviderRole = null;
+        _formRole = UserRoleType.customer;
+        _showProfileEditor = false;
+        _showActivityManager = false;
+      });
+      widget.onRoleChanged(UserRoleType.customer);
+      widget.onRefresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تسجيل الخروج: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAdminMode = widget.activeRole == UserRoleType.admin;
@@ -3215,6 +3258,22 @@ class _AccountAndAdminTabViewState extends State<_AccountAndAdminTabView> {
                           ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _signOutProvider,
+                      icon: const Icon(Icons.logout_rounded),
+                      label: const Text('تسجيل الخروج'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _formRole == UserRoleType.transportProvider
+                            ? const Color(0xFF123B32)
+                            : DughryColors.goldBright,
+                        side: BorderSide(
+                          color: _formRole == UserRoleType.transportProvider
+                              ? const Color(0xFF123B32)
+                              : DughryColors.goldBright,
+                        ),
+                      ),
                     ),
                   ],
                 ),
