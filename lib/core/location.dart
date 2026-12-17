@@ -178,177 +178,177 @@ class DughryLocationStore {
     GovernorateItem(
       id: 'alexandria',
       nameAr: 'الإسكندرية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 31.2001,
       lng: 29.9187,
     ),
     GovernorateItem(
       id: 'qalyubia',
       nameAr: 'القليوبية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.3292,
       lng: 31.2168,
     ),
     GovernorateItem(
       id: 'sharqia',
       nameAr: 'الشرقية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.7327,
       lng: 31.7195,
     ),
     GovernorateItem(
       id: 'dakahlia',
       nameAr: 'الدقهلية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 31.0409,
       lng: 31.3785,
     ),
     GovernorateItem(
       id: 'gharbia',
       nameAr: 'الغربية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.8754,
       lng: 31.0335,
     ),
     GovernorateItem(
       id: 'monufia',
       nameAr: 'المنوفية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.5972,
       lng: 30.9876,
     ),
     GovernorateItem(
       id: 'beheira',
       nameAr: 'البحيرة',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.8481,
       lng: 30.3436,
     ),
     GovernorateItem(
       id: 'kafr_el_sheikh',
       nameAr: 'كفر الشيخ',
-      isAvailable: false,
+      isAvailable: true,
       lat: 31.1107,
       lng: 30.94,
     ),
     GovernorateItem(
       id: 'damietta',
       nameAr: 'دمياط',
-      isAvailable: false,
+      isAvailable: true,
       lat: 31.4175,
       lng: 31.8144,
     ),
     GovernorateItem(
       id: 'port_said',
       nameAr: 'بورسعيد',
-      isAvailable: false,
+      isAvailable: true,
       lat: 31.2653,
       lng: 32.3019,
     ),
     GovernorateItem(
       id: 'ismailia',
       nameAr: 'الإسماعيلية',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.5965,
       lng: 32.2715,
     ),
     GovernorateItem(
       id: 'suez',
       nameAr: 'السويس',
-      isAvailable: false,
+      isAvailable: true,
       lat: 29.9668,
       lng: 32.5498,
     ),
     GovernorateItem(
       id: 'north_sinai',
       nameAr: 'شمال سيناء',
-      isAvailable: false,
+      isAvailable: true,
       lat: 30.5833,
       lng: 33.0833,
     ),
     GovernorateItem(
       id: 'south_sinai',
       nameAr: 'جنوب سيناء',
-      isAvailable: false,
+      isAvailable: true,
       lat: 28.2417,
       lng: 33.6222,
     ),
     GovernorateItem(
       id: 'new_valley',
       nameAr: 'الوادي الجديد',
-      isAvailable: false,
+      isAvailable: true,
       lat: 25.4479,
       lng: 30.5464,
     ),
     GovernorateItem(
       id: 'matrouh',
       nameAr: 'مطروح',
-      isAvailable: false,
+      isAvailable: true,
       lat: 31.3543,
       lng: 27.2373,
     ),
     GovernorateItem(
       id: 'fayoum',
       nameAr: 'الفيوم',
-      isAvailable: false,
+      isAvailable: true,
       lat: 29.3084,
       lng: 30.8428,
     ),
     GovernorateItem(
       id: 'beni_suef',
       nameAr: 'بني سويف',
-      isAvailable: false,
+      isAvailable: true,
       lat: 29.0661,
       lng: 31.0994,
     ),
     GovernorateItem(
       id: 'minya',
       nameAr: 'المنيا',
-      isAvailable: false,
+      isAvailable: true,
       availableCenters: ['العدوة'],
-      comingSoonNote: 'مركز العدوة متاح حالياً - باقي مراكز المنيا قريباً',
+      comingSoonNote: 'جميع مراكز ومدن المنيا متاحة',
       lat: 28.1099,
       lng: 30.7503,
     ),
     GovernorateItem(
       id: 'assiut',
       nameAr: 'أسيوط',
-      isAvailable: false,
+      isAvailable: true,
       lat: 27.1809,
       lng: 31.1837,
     ),
     GovernorateItem(
       id: 'sohag',
       nameAr: 'سوهاج',
-      isAvailable: false,
+      isAvailable: true,
       lat: 26.5569,
       lng: 31.6948,
     ),
     GovernorateItem(
       id: 'qena',
       nameAr: 'قنا',
-      isAvailable: false,
+      isAvailable: true,
       lat: 26.1551,
       lng: 32.716,
     ),
     GovernorateItem(
       id: 'luxor',
       nameAr: 'الأقصر',
-      isAvailable: false,
+      isAvailable: true,
       lat: 25.6872,
       lng: 32.6396,
     ),
     GovernorateItem(
       id: 'aswan',
       nameAr: 'أسوان',
-      isAvailable: false,
+      isAvailable: true,
       lat: 24.0889,
       lng: 32.8998,
     ),
     GovernorateItem(
       id: 'red_sea',
       nameAr: 'البحر الأحمر',
-      isAvailable: false,
+      isAvailable: true,
       lat: 27.2579,
       lng: 33.8116,
     ),
@@ -469,7 +469,10 @@ class DughryLocationStore {
   // Villages stay in the free-text delivery/service address and never clutter
   // the main location dropdown.
   static List<String> areasForGovernorate(String governorateId) {
-    final cities = majorCities[governorateId] ?? const <String>[];
+    final cities = <String>[
+      ...?majorCities[governorateId],
+      ...?officialDistricts[governorateId],
+    ];
     final unique = <String, String>{};
     for (final area in cities) {
       final canonical = canonicalAreaLabel(area);
@@ -499,8 +502,9 @@ class DughryLocationStore {
     final key = '$governorateId::${canonicalAreaLabel(center)}';
     final saved = centerAvailabilityOverrides[key];
     if (saved != null) return saved;
-    if (governorateId == 'cairo' || governorateId == 'giza') return true;
-    return governorateId == 'minya' && (center == 'مركز العدوة' || center == 'العدوة');
+    // All Egyptian governorates and listed centers are enabled by default.
+    // Admin overrides are the only mechanism that can close an area.
+    return true;
   }
 
   static Future<void> setCenterAvailability(
@@ -517,12 +521,8 @@ class DughryLocationStore {
   static bool isGovernorateAvailable(GovernorateItem gov) =>
       availabilityOverrides[gov.id] ?? (gov.isAvailable || gov.id == 'minya');
 
-  static String governorateAvailabilityLabel(GovernorateItem gov) {
-    if (gov.id == 'minya' && !availabilityOverrides.containsKey(gov.id)) {
-      return 'متاحة جزئياً — العدوة فقط';
-    }
-    return isGovernorateAvailable(gov) ? 'متاحة للعملاء' : 'مغلقة / قريباً';
-  }
+  static String governorateAvailabilityLabel(GovernorateItem gov) =>
+      isGovernorateAvailable(gov) ? 'متاحة للعملاء' : 'مغلقة / قريباً';
 
   static Future<void> setGovernorateAvailability(String id, bool enabled) async {
     availabilityOverrides[id] = enabled;
@@ -532,6 +532,23 @@ class DughryLocationStore {
 
   static Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
+
+    // One-time rollout: clear the old Cairo/Giza-only defaults and start the
+    // whole country enabled. Future admin closures remain persisted normally.
+    const nationwideAvailabilityKey = 'dughry_nationwide_availability_v1';
+    if (!(prefs.getBool(nationwideAvailabilityKey) ?? false)) {
+      for (final gov in governorates) {
+        availabilityOverrides[gov.id] = true;
+        await prefs.setBool('governorate_enabled_' + gov.id, true);
+        for (final center in areasForGovernorate(gov.id)) {
+          final key = gov.id + '::' + canonicalAreaLabel(center);
+          centerAvailabilityOverrides[key] = true;
+          await prefs.setBool('center_enabled_' + key, true);
+        }
+      }
+      await prefs.setBool(nationwideAvailabilityKey, true);
+    }
+
     selectedGovernorateId = prefs.getString('location_governorate') ?? selectedGovernorateId;
     selectedCenter = canonicalAreaLabel(prefs.getString('location_center') ?? selectedCenter);
     currentLatitude = prefs.getDouble('location_latitude');
