@@ -6,6 +6,7 @@ on:
       - development/**
       - feature/admin-panel-golden-131
       - transport/**
+      - work/commission-close-no-admin-approval-3-departments-2026-12-17
   pull_request:
     branches:
       - main
