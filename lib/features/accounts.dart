@@ -224,6 +224,12 @@ class DughryPortalStore {
     }
   }
 
+  static Future<void> signOutProvider() async {
+    await DughryNotificationStore.stopRealtime();
+    await dughrySupabase.auth.signOut();
+    dughrySupabase.auth.stopAutoRefresh();
+  }
+
   static RegistrationRequestRecord _recordFromRemote(Map<String, dynamic> row) {
     final providerType = row['provider_type'] as String?;
     final roleName = providerType != null && providerType.isNotEmpty
