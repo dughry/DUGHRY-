@@ -11,6 +11,7 @@ on:
       - work/clothing-department-own-commission-from-824-2026-12-14
       - work/provider-statements-clothing-restaurants-supermarket-2026-12-14
       - work/three-commerce-sections-electrical-spares-home-2026-12-14
+      - work/commission-close-no-admin-approval-3-departments-2026-12-17
   workflow_dispatch:
 
 concurrency:
