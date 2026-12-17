@@ -149,11 +149,9 @@ class _GovernorateGpsSheetState extends State<_GovernorateGpsSheet> {
                 itemBuilder: (context, index) {
                   final item = DughryLocationStore.governorates[index];
                   final selected = item.id == _tempGovId;
-                  final label = item.id == 'minya'
-                      ? '${item.nameAr} (جزئي)'
-                      : item.isAvailable
-                          ? item.nameAr
-                          : '${item.nameAr} (قريباً)';
+                  final label = item.isAvailable
+                      ? item.nameAr
+                      : '${item.nameAr} (قريباً)';
                   return ChoiceChip(
                     label: Text(label, textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 10)),
