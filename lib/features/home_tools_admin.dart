@@ -102,7 +102,7 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
       if (ids.isNotEmpty) {
         try {
           final orderRows = await _client.from('customer_orders')
-              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,admin_approval_status,provider_confirmation_status,preparation_status,payment_status,payment_method,commission_rate,commission_amount,assigned_provider_id,customer_paid_at,merchant_paid_at,customer_received_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
+              .select('order_id,created_at,customer_full_name,customer_phone,address_text,governorate_ar,summary_text,total_amount,status_text,provider_confirmation_status,preparation_status,payment_status,payment_method,commission_rate,commission_amount,assigned_provider_id,customer_paid_at,merchant_paid_at,customer_received_at,delivery_status,customer_order_items(product_name,quantity,unit_price)')
               .inFilter('assigned_provider_id', ids)
               .order('created_at', ascending: false).limit(300);
           orders = (orderRows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
@@ -413,49 +413,6 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
   }
 
-  Future<void> _reviewHomeToolsOrder(Map<String, dynamic> order, String decision) async {
-    final orderId = order['order_id']?.toString() ?? '';
-    if (orderId.isEmpty || order['admin_approval_status'] != 'pending') return;
-    if (decision == 'approved' && order['provider_confirmation_status'] != 'confirmed') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('موافقة الإدارة تكون بعد قبول متجر الأدوات والمستلزمات المنزلية للطلب أولاً.')));
-      return;
-    }
-    final approved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: DughryColors.beigeSurface,
-        title: Text(decision == 'approved' ? 'اعتماد طلب الأدوات والمستلزمات المنزلية؟' : 'رفض طلب الأدوات والمستلزمات المنزلية؟',
-            style: const TextStyle(color: DughryColors.inkText)),
-        content: Text(decision == 'approved'
-            ? 'سيتم اعتماد الطلب وإبلاغ العميل والمتجر، ويستطيع المتجر استكمال التجهيز.'
-            : 'سيتم رفض الطلب وإبلاغ العميل والمتجر. لا يمكن رفض طلب بدأ تجهيزه أو توصيله.',
-            style: const TextStyle(color: DughryColors.inkText)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(decision == 'approved' ? 'تأكيد الموافقة' : 'تأكيد الرفض')),
-        ],
-      ),
-    );
-    if (approved != true) return;
-    try {
-      await _client.rpc('review_home_tools_order', params: {
-        'p_order_id': orderId,
-        'p_decision': decision,
-      });
-      await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(decision == 'approved'
-            ? 'تم اعتماد الطلب وإبلاغ العميل والمتجر.'
-            : 'تم رفض الطلب وإبلاغ العميل والمتجر.'),
-      ));
-    } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر مراجعة طلب الأدوات والمستلزمات المنزلية: $error')));
-    }
-  }
-
   Future<void> _showOrderHistory(String orderId) async {
     final future = _client.from('customer_order_events')
         .select('created_at,actor_role,event_type,note,old_values,new_values')
@@ -594,12 +551,10 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
     final active = _accounts.where((a) => a['status'] == 'active').length;
     final pending = _accounts.where((a) => a['status'] == 'pendingAdmin').length;
     final suspended = _accounts.where((a) => a['status'] == 'suspended').length;
-    final commissionOrders = _orders.where((row) =>
-        row['admin_approval_status'] == 'approved' &&
-        row['provider_confirmation_status'] != 'declined' &&
-        row['status_text'] != 'رفضت الإدارة الطلب').toList();
-    final sales = _orders.fold<double>(0, (sum, row) => sum + ((row['total_amount'] as num?)?.toDouble() ?? 0));
-    final commission = commissionOrders.fold<double>(0, (sum, row) => sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
+    final sales = _ledger.fold<double>(0, (sum, row) =>
+        sum + ((row['service_value'] as num?)?.toDouble() ?? 0));
+    final commission = _ledger.fold<double>(0, (sum, row) =>
+        sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -651,22 +606,17 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
           style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
       const SizedBox(height: 7),
       Builder(builder: (context) {
-        final salesTotal = _orders.fold<double>(0, (sum, row) =>
-            sum + ((row['total_amount'] as num?)?.toDouble() ?? 0));
-        final approvedOrders = _orders.where((row) =>
-            row['admin_approval_status'] == 'approved' &&
-            row['provider_confirmation_status'] != 'declined' &&
-            row['status_text'] != 'رفضت الإدارة الطلب').toList();
-        final commissionTotal = approvedOrders.fold<double>(0, (sum, row) =>
-            sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
-        final confirmedOrders = approvedOrders.where((row) => row['payment_status'] == 'confirmed').toList();
-        final confirmedCommission = confirmedOrders.fold<double>(0, (sum, row) =>
-            sum + ((row['commission_amount'] as num?)?.toDouble() ?? 0));
-        final providerNetConfirmed = confirmedOrders.fold<double>(0, (sum, row) =>
-            sum + (((row['total_amount'] as num?)?.toDouble() ?? 0) -
-                ((row['commission_amount'] as num?)?.toDouble() ?? 0)));
-        final approvedOrderIds = approvedOrders.map((row) => row['order_id']?.toString() ?? '').toSet();
-        final approvedLedger = _ledger.where((row) => approvedOrderIds.contains(row['order_id']?.toString())).toList();
+        final salesTotal = _ledger.fold<double>(0, (sum, row) =>
+            sum + ((row['service_value'] as num?)?.toDouble() ?? 0));
+        // The financial ledger is written only after customer receipt and provider payment confirmation.
+        // Do not require a separate admin approval for any completed transaction.
+        final completedLedger = _ledger;
+        final commissionTotal = completedLedger.fold<double>(0, (sum, row) =>
+            sum + ((row['dughry_amount'] as num?)?.toDouble() ?? 0));
+        final confirmedCommission = commissionTotal;
+        final providerNetConfirmed = completedLedger.fold<double>(0, (sum, row) =>
+            sum + (((row['service_value'] as num?)?.toDouble() ?? 0) -
+                ((row['dughry_amount'] as num?)?.toDouble() ?? 0)));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(spacing: 7, runSpacing: 7, children: [
             _moneyCard('إجمالي قيمة الطلبات', salesTotal),
@@ -677,9 +627,9 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
           if (_financeError != null) Padding(padding: const EdgeInsets.only(top: 6),
             child: Text(_financeError!, style: const TextStyle(color: DughryColors.crimsonRed, fontSize: 10))),
           const SizedBox(height: 8),
-          Text('حركات مالية مؤكدة لطلبات معتمدة: ${approvedLedger.length}',
+          Text('حركات مالية مكتملة ومؤكدة: ${completedLedger.length}',
               style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
-          ...approvedLedger.take(15).map((row) => Card(
+          ...completedLedger.take(15).map((row) => Card(
             color: DughryColors.beigeSurface,
             child: ListTile(
               dense: true,
@@ -730,26 +680,17 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
           subtitle: Text('العميل: ${order['customer_full_name'] ?? '—'} • ${order['customer_phone'] ?? '—'}\n'
             'العنوان: ${order['governorate_ar'] ?? '—'} • ${order['address_text'] ?? '—'}\n'
             'الأصناف: ${summary.isEmpty ? order['summary_text'] ?? '—' : summary}\n'
-            'حالة الطلب: ${order['status_text'] ?? '—'} • موافقة الإدارة: ${order['admin_approval_status'] ?? '—'}\n'
+            'حالة الطلب: ${order['status_text'] ?? '—'}\n'
             'تأكيد المتجر: ${order['provider_confirmation_status'] ?? '—'} • التجهيز: ${order['preparation_status'] ?? '—'} • التوصيل: ${order['delivery_status'] ?? '—'}\n'
             'الدفع: ${order['payment_status'] ?? '—'} • استلام العميل: ${order['customer_received_at'] == null ? 'لم يؤكد' : 'مؤكد'}\n'
             'نسبة دوجري وقت الطلب: ${((order['commission_rate'] as num?)?.toDouble() ?? 0).toStringAsFixed(2)}% • عمولة دوجري المسجلة: ${(order['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00'} ج.م',
             style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
           isThreeLine: true,
           trailing: PopupMenuButton<String>(
-            tooltip: 'إجراءات الطلب',
-            onSelected: (value) {
-              if (value == 'history') _showOrderHistory(order['order_id'].toString());
-              if (value == 'approve') _reviewHomeToolsOrder(order, 'approved');
-              if (value == 'reject') _reviewHomeToolsOrder(order, 'rejected');
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'history', child: Text('سجل حركة الطلب')),
-              if (order['admin_approval_status'] == 'pending' &&
-                  order['provider_confirmation_status'] == 'confirmed')
-                const PopupMenuItem(value: 'approve', child: Text('موافقة الإدارة')),
-              if (order['admin_approval_status'] == 'pending')
-                const PopupMenuItem(value: 'reject', child: Text('رفض الطلب')),
+            tooltip: 'سجل الطلب',
+            onSelected: (_) => _showOrderHistory(order['order_id'].toString()),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'history', child: Text('سجل حركة الطلب')),
             ],
           ),
         ));
