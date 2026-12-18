@@ -2074,6 +2074,18 @@ class _CategoriesTabView extends StatelessWidget {
   }
 }
 
+String _professionalServiceModeLabel(String mode) {
+  switch (mode) {
+    case 'clinic': return 'في العيادة';
+    case 'home_visit': return 'زيارة منزلية';
+    case 'online': return 'أونلاين';
+    case 'workshop': return 'في مقر الفني';
+    case 'office': return 'في مكتب المحامي';
+    case 'phone': return 'استشارة هاتفية';
+    default: return 'طريقة الخدمة غير محددة';
+  }
+}
+
 Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   if (DughryCustomerAuthStore.isSignedIn &&
       DughryCustomerAuthStore.profile != null) {
@@ -3864,6 +3876,10 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                       style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
                     Text('العنوان: ${order.governorateAr} - ${order.addressText}',
                       style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
+                    if (order.serviceScheduledAt != null)
+                      Text('الموعد المطلوب: ${order.serviceScheduledAt!.toLocal().toString().substring(0, 16)} • ${_professionalServiceModeLabel(order.serviceMode)}'
+                        ${order.serviceNotes.isEmpty ? '' : '\\nملاحظات العميل: ${order.serviceNotes}'} ,
+                        style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
                     Text(
                       order.paymentStatus == 'confirmed'
                           ? 'الدفع: تم تأكيده من العميل والتاجر'
