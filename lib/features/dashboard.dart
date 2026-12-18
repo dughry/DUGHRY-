@@ -2227,10 +2227,9 @@ Future<Map<String, dynamic>?> _collectProfessionalServiceSchedule(
           )).toList();
         }
         String categoryTitle(String id) {
-          return DughryAppStateStore.categories
-              .where((item) => item.id == id)
-              .map((item) => item.titleAr)
-              .firstOrNull ?? id;
+          final matches = DughryAppStateStore.categories
+              .where((item) => item.id == id).toList();
+          return matches.isEmpty ? id : matches.first.titleAr;
         }
         return AlertDialog(
           backgroundColor: DughryColors.beigeSurface,
@@ -3535,7 +3534,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       }
       final rows = await dughrySupabase
           .from('customer_orders')
-          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,customer_order_items(product_name,quantity,unit_price)')
+          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,service_scheduled_at,service_mode,service_notes,customer_order_items(product_name,quantity,unit_price)')
           .eq('assigned_provider_id', providerId)
           .order('created_at', ascending: false)
           .limit(100);
