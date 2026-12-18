@@ -159,3 +159,28 @@ Customer administration work is source/documentation only so far, including impr
 - Transport source files, transport tables, policies, triggers, RPCs and accounting were not modified.
 - The quality-check workflow now includes this work branch, but GitHub returned no workflow run for the latest commit. Flutter formatting, analysis, tests, APK build, and device testing remain unverified.
 - Do not merge, promote, or replace Build 851 until the user has tested and explicitly approved the result.
+
+
+## 11. Continued work checkpoint — 2026-12-18
+
+- The work branch remains based on the exact approved Build 851 baseline. No baseline or main branch was moved.
+- Added a dedicated professional-department admin panel with:
+  - provider list, search, status and department commission rates;
+  - owner-admin approval/rejection of pending applications, requiring accepted contract/version/timestamp and compare-and-set checks;
+  - suspend/reactivate controls;
+  - provider catalogue entries, service descriptions, prices and units;
+  - category-tagged orders, existing financial ledger and prior closings.
+- The three provider roles reuse the existing provider catalogue editor: doctors can publish examinations/diagnostics such as X-rays and scans, technicians can publish repair/visit services and rates, and lawyers can publish consultation types and prices. Each item is stored with its provider and category key.
+- Lawyers is kept as the final customer category, consistent with the agreed 12-category order. The home category sequence also places legal services last.
+- Automated CI findings:
+  - On commit `d2693c7`-based branch initial code, Dart formatting and Flutter analyze passed; tests exposed stale expected counts (10 provider types and 11 categories).
+  - Those expectations were updated to 11 provider types and 12 categories, and an explicit lawyer provider-record resolution assertion was added.
+  - A subsequent CI run caught a UI compile issue: `Wrap(mainAxisSize:...)` used an unsupported parameter. That was corrected to `Wrap(children:...)`.
+  - The latest full CI run for the current branch head is pending/has not yet been confirmed; do not claim current branch checks are green until the run for the latest SHA completes.
+- Read-only Supabase inspection confirmed the existing schema and policies intentionally store lawyer applications using `role='merchant'` with `provider_type='lawyer'`. This fits the existing role constraints, owner-admin review policies, provider catalog policies, and public directory role constraints. The directory-sync trigger still needs a guarded mapping for `provider_type='lawyer'` to category `lawyers`.
+- The category-scoped financial close SQL draft now filters by the durable registration record's `provider_type`, not `provider_directory`, so historical ledger entries remain included even if a provider is suspended and removed from the active directory.
+- The existing provider catalogue is suitable for doctor diagnostics, technician services, and legal consultations; appointment/visit date-time and consultation mode are not yet represented as dedicated order fields.
+- No live Supabase schema, RLS, trigger, RPC, or production data was changed. SQL remains review-only.
+- No APK has been built from this branch. No device testing has been performed.
+- Transport source files are still absent from the branch diff; do not modify transport or its accounting.
+- Keep `baseline/build-851` unchanged and do not merge/promote until user manual testing and explicit approval.
