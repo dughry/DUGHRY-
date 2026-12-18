@@ -934,26 +934,26 @@ class DughryAppStateStore {
         final result = Map<String, dynamic>.from(response as Map);
         final remoteOrders = (result['orders'] as List? ?? const []);
         if (remoteOrders.isEmpty) throw StateError('لم ينشئ الخادم أي طلب.');
+        final scheduledOrderIds = <String>[];
+        final scheduledModes = <String, String>{};
+        final scheduledAt = serviceSchedule?['scheduledAt'] as DateTime?;
+        final modes = serviceSchedule?['modes'] as Map<String, dynamic>? ?? const {};
+        final notes = serviceSchedule?['notes']?.toString() ?? '';
         for (final raw in remoteOrders) {
           final row = Map<String, dynamic>.from(raw as Map);
           final providerId = row['provider_id'] as String;
           final providerItems = cartItems.where((entry) => entry.product.providerId == providerId).toList();
           final total = (row['total_amount'] as num).toDouble();
           final categoryId = providerItems.isEmpty ? '' : providerItems.first.product.categoryId;
-          final modes = serviceSchedule?['modes'] as Map<String, dynamic>? ?? const {};
           final mode = modes[categoryId]?.toString() ?? '';
-          final scheduledAt = serviceSchedule?['scheduledAt'] as DateTime?;
-          final notes = serviceSchedule?['notes']?.toString() ?? '';
-          if (scheduledAt != null && mode.isNotEmpty && const {'doctor_booking','technicians','lawyers'}.contains(categoryId)) {
-            await dughrySupabase.rpc('set_customer_order_service_schedule', params: {
-              'p_order_id': row['order_id'] as String,
-              'p_scheduled_at': scheduledAt.toUtc().toIso8601String(),
-              'p_service_mode': mode,
-              'p_notes': notes,
-            });
+          final orderId = row['order_id'] as String;
+          if (scheduledAt != null && mode.isNotEmpty &&
+              const {'doctor_booking','technicians','lawyers'}.contains(categoryId)) {
+            scheduledOrderIds.add(orderId);
+            scheduledModes[categoryId] = mode;
           }
           createdRecords.add(DughryOrderRecord(
-            orderId: row['order_id'] as String,
+            orderId: orderId,
             createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? createdAt,
             governorateAr: selectedGovernorate,
             summaryText: 'طلب من تاجر دوجري',
@@ -965,10 +965,18 @@ class DughryAppStateStore {
             customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
             addressText: locationLabel,
             itemsSummary: providerItems.map((entry) => '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)').join('، '),
-            serviceScheduledAt: scheduledAt,
-            serviceMode: mode,
-            serviceNotes: notes,
+            serviceScheduledAt: scheduledOrderIds.contains(orderId) ? scheduledAt : null,
+            serviceMode: scheduledOrderIds.contains(orderId) ? mode : '',
+            serviceNotes: scheduledOrderIds.contains(orderId) ? notes : '',
           ));
+        }
+        if (scheduledOrderIds.isNotEmpty && scheduledAt != null) {
+          await dughrySupabase.rpc('set_customer_orders_service_schedule', params: {
+            'p_order_ids': scheduledOrderIds,
+            'p_scheduled_at': scheduledAt.toUtc().toIso8601String(),
+            'p_modes': scheduledModes,
+            'p_notes': notes,
+          });
         }
       }
 
