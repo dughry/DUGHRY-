@@ -21,6 +21,7 @@ class _DughryProfessionalDepartmentAdminPanelState
   String? _error;
   List<Map<String, dynamic>> _providers = [];
   List<Map<String, dynamic>> _orders = [];
+  List<Map<String, dynamic>> _catalogItems = [];
   List<Map<String, dynamic>> _ledger = [];
   List<Map<String, dynamic>> _closings = [];
   Map<String, Map<String, dynamic>> _rates = {};
@@ -69,10 +70,22 @@ class _DughryProfessionalDepartmentAdminPanelState
         });
       }
       var orders = <Map<String, dynamic>>[];
+      var catalogItems = <Map<String, dynamic>>[];
       var ledger = <Map<String, dynamic>>[];
       var closings = <Map<String, dynamic>>[];
       var rates = <String, Map<String, dynamic>>{};
       if (ids.isNotEmpty) {
+        final rawCatalog = await _client.from('provider_catalog_items')
+            .select('id,provider_id,name,description,price,unit_label,status,image_url')
+            .eq('category_key', widget.categoryKey)
+            .inFilter('provider_id', ids.toList())
+            .order('created_at', ascending: false);
+        catalogItems = (rawCatalog as List).map((r) {
+          final item = Map<String, dynamic>.from(r as Map);
+          final provider = byId[item['provider_id'].toString()];
+          item['provider_name'] = provider?['full_name'] ?? provider?['display_name'] ?? '';
+          return item;
+        }).toList();
         final items = await _client.from('customer_order_items')
             .select('order_id,product_name,category_id,assigned_provider_id')
             .eq('category_id', widget.categoryKey);
@@ -100,7 +113,7 @@ class _DughryProfessionalDepartmentAdminPanelState
       if (!mounted) return;
       setState(() {
         _providers = byId.values.toList();
-        _orders = orders; _ledger = ledger; _closings = closings; _rates = rates;
+        _orders = orders; _catalogItems = catalogItems; _ledger = ledger; _closings = closings; _rates = rates;
         _loading = false;
       });
     } catch (e) {
@@ -348,6 +361,23 @@ class _DughryProfessionalDepartmentAdminPanelState
           isThreeLine: true,
         ));
       }),
+      _section('الخدمات والتخصصات والأسعار المعلنة'),
+      if (_catalogItems.isEmpty) _empty('لم يضف مقدمو الخدمة خدمات أو أسعارًا إلى ملفاتهم بعد.'),
+      ..._catalogItems.take(100).map((item) => Card(
+        color: DughryColors.beigeSurface,
+        child: ListTile(
+          title: Text((item['name'] ?? 'خدمة').toString(),
+            style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+          subtitle: Text((item['provider_name'] ?? '').toString() +
+            '\\n' + (item['description'] ?? '').toString() +
+            '\\n' + (item['unit_label'] ?? '').toString() +
+            ' • الحالة: ' + (item['status'] ?? '').toString(),
+            style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 10)),
+          trailing: Text(((item['price'] as num?)?.toStringAsFixed(2) ?? '0.00') + ' ج.م',
+            style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+          isThreeLine: true,
+        ),
+      )),
       _section('الطلبات والحجوزات'),
       if (_orders.isEmpty) _empty('لا توجد طلبات أو حجوزات مسجلة لهذا القسم.'),
       ..._orders.take(50).map((r) => Card(color: DughryColors.beigeSurface, child: ListTile(
