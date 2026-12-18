@@ -22,7 +22,7 @@ $migration$;
 
 -- 2) Close only one professional department. This is a SECURITY INVOKER
 -- function, guarded by the existing owner-admin check and an explicit allowlist.
--- It snapshots existing ledger entries; it does not calculate/create commission.
+-- It snapshots existing ledger entries; it does not calculate/create commission.\n-- Department identity is resolved from the provider registration record, not\n-- provider_directory, so suspended providers' historic ledger entries remain included.
 CREATE OR REPLACE FUNCTION public.close_provider_department_financial_period(
   p_category_key text,
   p_period_type text,
@@ -86,8 +86,16 @@ BEGIN
     (SELECT auth.uid())
   FROM public.provider_financial_ledger l
   JOIN public.customer_orders o ON o.order_id = l.order_id
-  JOIN public.provider_directory d ON d.provider_id = l.provider_id
-  WHERE d.category_key = p_category_key
+  JOIN public.registration_requests r ON r.id = l.provider_id
+  WHERE (
+      (p_category_key = 'doctor_booking' AND
+        (r.provider_type = 'doctor' OR (r.provider_type IS NULL AND r.role = 'doctor')))
+      OR
+      (p_category_key = 'technicians' AND
+        (r.provider_type = 'technician' OR (r.provider_type IS NULL AND r.role = 'technician')))
+      OR
+      (p_category_key = 'lawyers' AND r.provider_type = 'lawyer')
+    )
     AND (timezone('Africa/Cairo', l.completed_at))::date BETWEEN p_period_start AND v_period_end
   GROUP BY l.provider_id, l.provider_name, l.provider_role
   ON CONFLICT (provider_id, period_type, period_start) DO NOTHING;
