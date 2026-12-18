@@ -24,6 +24,7 @@ class _DughryProfessionalDepartmentAdminPanelState
   List<Map<String, dynamic>> _ledger = [];
   List<Map<String, dynamic>> _closings = [];
   Map<String, Map<String, dynamic>> _rates = {};
+  final Set<String> _updatingProviderIds = {};
 
   @override
   void initState() { super.initState(); _load(); }
@@ -37,7 +38,7 @@ class _DughryProfessionalDepartmentAdminPanelState
     }
     setState(() { _loading = true; _error = null; });
     try {
-      const cols = 'id,role,provider_type,full_name,phone,governorate_ar,address_or_center,primary_detail,status,created_at,profile_image_path';
+      const cols = 'id,role,provider_type,full_name,phone,governorate_ar,address_or_center,primary_detail,status,created_at,profile_image_path,accepted_contract,contract_version,accepted_at';
       final byId = <String, Map<String, dynamic>>{};
       final typed = await _client.from('registration_requests').select(cols)
           .eq('provider_type', widget.role.name).order('created_at', ascending: false);
@@ -139,6 +140,91 @@ class _DughryProfessionalDepartmentAdminPanelState
     }
   }
 
+  Future<void> _changeProviderStatus(Map<String, dynamic> provider, String nextStatus) async {
+    final id = provider['id'].toString();
+    final currentStatus = (provider['status'] ?? '').toString();
+    if (_updatingProviderIds.contains(id) || !DughryPortalStore.isAdminAuthenticated ||
+        DughryPortalStore.isAdminPreviewSession) return;
+    final isApproval = currentStatus == 'pendingAdmin' && nextStatus == 'active';
+    if (isApproval &&
+        (provider['accepted_contract'] != true ||
+         (provider['contract_version']?.toString().trim().isNotEmpty ?? false) == false ||
+         provider['accepted_at'] == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('لا يمكن اعتماد مقدم الخدمة قبل التحقق من موافقته على العقد وحفظ نسخته وتاريخها.')));
+      return;
+    }
+    final activating = nextStatus == 'active';
+    final title = isApproval ? 'اعتماد مقدم الخدمة؟' :
+        activating ? 'إعادة تفعيل مقدم الخدمة؟' :
+        nextStatus == 'rejected' ? 'رفض طلب الانضمام؟' : 'إيقاف مقدم الخدمة؟';
+    final confirmed = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      backgroundColor: DughryColors.beigeSurface,
+      title: Text(title, style: const TextStyle(color: DughryColors.inkText)),
+      content: Text(
+        isApproval ? 'سيتم اعتماد الحساب وإظهاره في دليل هذا القسم.' :
+        nextStatus == 'rejected' ? 'سيتم رفض طلب الانضمام مع الاحتفاظ بسجله.' :
+        activating ? 'سيعود الحساب للعمل والظهور في دليل هذا القسم.' :
+        'سيتم إيقاف الحساب مؤقتًا وإخفاؤه من الدليل مع الاحتفاظ بسجلاته.',
+        style: const TextStyle(color: DughryColors.inkText)),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true),
+          child: Text(isApproval ? 'اعتماد' : nextStatus == 'rejected' ? 'رفض الطلب' : activating ? 'تفعيل' : 'إيقاف')),
+      ],
+    ));
+    if (confirmed != true || !mounted) return;
+    setState(() => _updatingProviderIds.add(id));
+    try {
+      final fresh = await _client.from('registration_requests')
+          .select('id,role,provider_type,status,accepted_contract,contract_version,accepted_at')
+          .eq('id', id).maybeSingle();
+      if (fresh == null || fresh['status'] != currentStatus) {
+        throw StateError('تغيرت حالة الحساب بالفعل. حدّث القائمة وحاول مرة أخرى.');
+      }
+      final currentType = (fresh['provider_type']?.toString().trim().isNotEmpty == true)
+          ? fresh['provider_type'].toString() : fresh['role'].toString();
+      if (currentType != widget.role.name) {
+        throw StateError('الحساب لا يتبع هذا القسم.');
+      }
+      if (isApproval &&
+          (fresh['accepted_contract'] != true ||
+           fresh['contract_version'] != provider['contract_version'] ||
+           fresh['accepted_at'] != provider['accepted_at'])) {
+        throw StateError('بيانات موافقة العقد تغيرت. أعد تحميل الطلب وراجع بياناته.');
+      }
+      var update = _client.from('registration_requests')
+          .update({'status': nextStatus})
+          .eq('id', id).eq('role', fresh['role'])
+          .eq('status', currentStatus);
+      if (fresh['provider_type'] == null) {
+        update = update.isFilter('provider_type', null);
+      } else {
+        update = update.eq('provider_type', fresh['provider_type']);
+      }
+      if (isApproval) {
+        update = update.eq('accepted_contract', true)
+            .eq('contract_version', fresh['contract_version'])
+            .eq('accepted_at', fresh['accepted_at']);
+      }
+      final changed = await update.select('id');
+      if ((changed as List).isEmpty) {
+        throw StateError('لم يتم تغيير الحالة لأن الطلب تغير أثناء المراجعة.');
+      }
+      await DughryPortalStore.refreshRemoteRequests();
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isApproval ? 'تم اعتماد مقدم الخدمة.' :
+          nextStatus == 'rejected' ? 'تم رفض طلب الانضمام.' :
+          activating ? 'تمت إعادة تفعيل مقدم الخدمة.' : 'تم إيقاف مقدم الخدمة.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تعذر تحديث حالة مقدم الخدمة: ' + e.toString())));
+    } finally {
+      if (mounted) setState(() => _updatingProviderIds.remove(id));
+    }
+  }
+
   DateTime _today() { final n = DateTime.now(); return DateTime(n.year, n.month, n.day); }
   DateTime _weekStart() { final d = _today(); return d.subtract(Duration(days: (d.weekday + 1) % 7)); }
   String _date(dynamic value) {
@@ -236,8 +322,29 @@ class _DughryProfessionalDepartmentAdminPanelState
             '\nالحالة: ' + (p['status'] ?? 'غير محددة').toString() +
             '\nنسبة دوجري: ' + (rate == null ? 'لم تحدد' : rate.toString() + '%'),
             style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 10)),
-          trailing: IconButton(onPressed: () => _setRate(p),
-            icon: const Icon(Icons.percent_rounded, color: DughryColors.goldBright)),
+          trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(onPressed: () => _setRate(p),
+              tooltip: 'تحديد نسبة دوجري',
+              icon: const Icon(Icons.percent_rounded, color: DughryColors.goldBright)),
+            if (_updatingProviderIds.contains(id))
+              const SizedBox(width: 38, height: 38, child: Padding(
+                padding: EdgeInsets.all(9), child: CircularProgressIndicator(strokeWidth: 2)))
+            else if (p['status'] == 'pendingAdmin')
+              PopupMenuButton<String>(
+                tooltip: 'مراجعة طلب الانضمام',
+                onSelected: (value) => _changeProviderStatus(p, value),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'active', child: Text('اعتماد الحساب')),
+                  PopupMenuItem(value: 'rejected', child: Text('رفض الطلب')),
+                ],
+              )
+            else if (p['status'] == 'active')
+              IconButton(tooltip: 'إيقاف الحساب', onPressed: () => _changeProviderStatus(p, 'suspended'),
+                icon: const Icon(Icons.pause_circle_outline, color: DughryColors.crimsonRed))
+            else if (p['status'] == 'suspended')
+              IconButton(tooltip: 'إعادة تفعيل الحساب', onPressed: () => _changeProviderStatus(p, 'active'),
+                icon: const Icon(Icons.play_circle_outline, color: DughryColors.goldBright)),
+          ]),
           isThreeLine: true,
         ));
       }),
