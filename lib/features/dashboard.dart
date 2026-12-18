@@ -6011,8 +6011,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
       final feeLedgerRows = await dughryAdminSupabase
           .from('marketplace_fee_ledger')
           .select('listing_id,seller_name,amount,verified_at')
-          .order('verified_at', ascending: false)
-          .limit(50);
+          .order('verified_at', ascending: false);
       final feeLedger = (feeLedgerRows as List)
           .map((row) => Map<String, dynamic>.from(row as Map)).toList();
       final verifiedFees = feeLedger.fold<double>(0,
