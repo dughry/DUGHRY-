@@ -93,7 +93,7 @@ class _DughryProfessionalDepartmentAdminPanelState
         final orderIds = itemRows.map((r) => r['order_id'].toString()).toSet().toList();
         if (orderIds.isNotEmpty) {
           final rawOrders = await _client.from('customer_orders')
-              .select('order_id,created_at,customer_full_name,governorate_ar,summary_text,total_amount,status_text,payment_status')
+              .select('order_id,created_at,customer_full_name,governorate_ar,summary_text,total_amount,status_text,payment_status,service_scheduled_at,service_mode,service_notes')
               .inFilter('order_id', orderIds).order('created_at', ascending: false).limit(200);
           orders = (rawOrders as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         }
@@ -246,6 +246,24 @@ class _DughryProfessionalDepartmentAdminPanelState
     return d.day.toString().padLeft(2, '0') + '/' + d.month.toString().padLeft(2, '0') + '/' + d.year.toString();
   }
 
+  String _dateTime(dynamic value) {
+    final d = DateTime.tryParse(value?.toString() ?? '')?.toLocal();
+    if (d == null) return '—';
+    return d.day.toString().padLeft(2, '0') + '/' +
+      d.month.toString().padLeft(2, '0') + '/' + d.year.toString() +
+      ' ' + d.hour.toString().padLeft(2, '0') + ':' +
+      d.minute.toString().padLeft(2, '0');
+  }
+
+  String _serviceModeLabel(String mode) {
+    const labels = {
+      'clinic': 'في العيادة', 'home_visit': 'زيارة منزلية',
+      'online': 'أونلاين', 'workshop': 'في مقر الفني',
+      'office': 'في مكتب المحامي', 'phone': 'استشارة هاتفية',
+    };
+    return labels[mode] ?? 'غير محددة';
+  }
+
   Future<void> _close(String type) async {
     if (_closing || !DughryPortalStore.isAdminAuthenticated) return;
     final start = type == 'daily' ? _today() : _weekStart();
@@ -386,7 +404,12 @@ class _DughryProfessionalDepartmentAdminPanelState
           style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
         subtitle: Text((r['summary_text'] ?? '').toString() + '\n' +
           (r['governorate_ar'] ?? '').toString() + ' • ' + (r['status_text'] ?? '').toString() +
-          '\nالدفع: ' + (r['payment_status'] ?? 'غير محدد').toString(),
+          '\nالدفع: ' + (r['payment_status'] ?? 'غير محدد').toString() +
+          (r['service_scheduled_at'] == null ? '' :
+            '\nالموعد المطلوب: ' + _dateTime(r['service_scheduled_at']) +
+            ' • ' + _serviceModeLabel(r['service_mode']?.toString() ?? '') +
+            ((r['service_notes']?.toString().trim().isNotEmpty ?? false)
+              ? '\nملاحظات العميل: ' + r['service_notes'].toString() : '')),
           style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 10)),
         trailing: Text(_date(r['created_at']), style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 9)),
         isThreeLine: true,
