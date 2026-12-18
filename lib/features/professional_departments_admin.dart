@@ -322,7 +322,7 @@ class _DughryProfessionalDepartmentAdminPanelState
             '\nالحالة: ' + (p['status'] ?? 'غير محددة').toString() +
             '\nنسبة دوجري: ' + (rate == null ? 'لم تحدد' : rate.toString() + '%'),
             style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 10)),
-          trailing: Wrap(mainAxisSize: MainAxisSize.min, children: [
+          trailing: Wrap(children: [
             IconButton(onPressed: () => _setRate(p),
               tooltip: 'تحديد نسبة دوجري',
               icon: const Icon(Icons.percent_rounded, color: DughryColors.goldBright)),
