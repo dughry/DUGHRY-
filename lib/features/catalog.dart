@@ -162,6 +162,13 @@ class DughryAppStateStore {
       groupType: 'صحة',
     ),
     DughryCategoryItem(
+      id: 'lawyers',
+      titleAr: 'محامون واستشارات قانونية',
+      icon: Icons.gavel_rounded,
+      accentColor: Color(0xFF7C5A31),
+      groupType: 'خدمات قانونية',
+    ),
+    DughryCategoryItem(
       id: 'hotels',
       titleAr: 'فنادق',
       icon: Icons.hotel_rounded,
