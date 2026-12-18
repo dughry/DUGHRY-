@@ -925,6 +925,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
             const homeOrder = [
               'hotels',
               'doctor_booking',
+              'lawyers',
               'transport',
               'home_tools',
               'technicians',
@@ -6422,6 +6423,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       const SizedBox(height: 9),
                       _adminNavigationTile(Icons.home_repair_service_rounded, 'إدارة الأدوات والمستلزمات المنزلية', 'home_tools'),
                       const SizedBox(height: 9),
+                      _adminNavigationTile(Icons.medical_services_rounded, 'إدارة الأطباء', 'doctors'),
+                      const SizedBox(height: 9),
+                      _adminNavigationTile(Icons.handyman_rounded, 'إدارة الفنيين والعمال', 'technicians'),
+                      const SizedBox(height: 9),
+                      _adminNavigationTile(Icons.gavel_rounded, 'إدارة المحامين والاستشارات القانونية', 'lawyers'),
+                      const SizedBox(height: 9),
                       GridView.count(
                         crossAxisCount: 2,
                         shrinkWrap: true,
@@ -6891,8 +6898,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'electrical_appliances' || _selectedAdminSection == 'spare_parts' || _selectedAdminSection == 'home_tools' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'electrical_appliances' || _selectedAdminSection == 'spare_parts' || _selectedAdminSection == 'home_tools' || _selectedAdminSection == 'doctors' || _selectedAdminSection == 'technicians' || _selectedAdminSection == 'lawyers' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'doctors' ? 'إدارة الأطباء والحجوزات الطبية' : _selectedAdminSection == 'technicians' ? 'إدارة الفنيين والعمال وطلبات الصيانة' : _selectedAdminSection == 'lawyers' ? 'إدارة المحامين والاستشارات القانونية' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'supermarkets')
                     const _DughrySupermarketAdminPanel(),
                   if (_selectedAdminSection == 'clothing')
@@ -6903,6 +6910,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     const _DughrySparePartsAdminPanel(),
                   if (_selectedAdminSection == 'home_tools')
                     const _DughryHomeToolsAdminPanel(),
+                  if (_selectedAdminSection == 'doctors')
+                    const _DughryProfessionalDepartmentAdminPanel(role: UserRoleType.doctor, categoryKey: 'doctor_booking', title: 'إدارة الأطباء'),
+                  if (_selectedAdminSection == 'technicians')
+                    const _DughryProfessionalDepartmentAdminPanel(role: UserRoleType.technician, categoryKey: 'technicians', title: 'إدارة الفنيين والعمال'),
+                  if (_selectedAdminSection == 'lawyers')
+                    const _DughryProfessionalDepartmentAdminPanel(role: UserRoleType.lawyer, categoryKey: 'lawyers', title: 'إدارة المحامين'),
                   if (_selectedAdminSection == 'restaurants') ...[
                     const _DughryRestaurantAccountsPanel(),
                     const SizedBox(height: 8),
