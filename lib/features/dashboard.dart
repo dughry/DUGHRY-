@@ -1505,7 +1505,7 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
                                     ? 'عرض الخدمات والحجز'
                                     : widget.categoryId == 'transport'
                                         ? 'اطلب الخدمة'
-                                        : (widget.categoryId == 'doctor_booking' || widget.categoryId == 'technicians')
+                                        : (widget.categoryId == 'doctor_booking' || widget.categoryId == 'technicians' || widget.categoryId == 'lawyers')
                                             ? 'عرض الخدمات والأسعار'
                                             : widget.categoryId == 'open_market'
                                             ? 'عرض المنتج'
@@ -8317,7 +8317,16 @@ class _DughryFloatingCategoryImageState
   Widget build(BuildContext context) {
     final index = _atlasIndexes[widget.categoryId];
     if (index == null) {
-      return SizedBox(width: widget.size, height: widget.size);
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(colors: [Colors.white, DughryColors.beigeRaised]),
+          border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.52)),
+        ),
+        child: const Icon(Icons.gavel_rounded, color: DughryColors.royalNavyMid),
+      );
     }
     final crop = ClipRect(
       child: LayoutBuilder(
