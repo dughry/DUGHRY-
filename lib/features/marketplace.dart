@@ -327,12 +327,53 @@ class DughryMarketplaceTabView extends StatefulWidget {
 
 class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
   List<Map<String, dynamic>> _myRequests = [];
+  Set<String> _myListingIds = {};
   bool _loadingRequests = false;
 
   @override
   void initState() {
     super.initState();
     _refreshMyRequests();
+    _refreshMyListingIds();
+  }
+
+  Future<void> _refreshMyListingIds() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() => _myListingIds = {});
+      return;
+    }
+    try {
+      final rows = await dughrySupabase
+          .from('market_listings')
+          .select('id')
+          .eq('owner_user_id', user.id)
+          .eq('status', 'approved');
+      if (mounted) {
+        setState(() => _myListingIds = (rows as List)
+            .map((row) => (row as Map)['id'].toString()).toSet());
+      }
+    } catch (_) {
+      // Keep the market usable if ownership lookup is temporarily unavailable.
+    }
+  }
+
+  Future<void> _openListingDetails(DughryMarketListing item) async {
+    final isMine = _myListingIds.contains(item.id);
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => _MarketplaceListingDetailsPage(
+        item: item,
+        isMine: isMine,
+        onBuy: isMine ? null : () {
+          Navigator.of(context).pop();
+          _requestPurchase(item);
+        },
+        onReport: isMine ? null : () {
+          Navigator.of(context).pop();
+          _reportListing(item);
+        },
+      ),
+    ));
   }
 
   Future<void> _refreshMyRequests() async {
@@ -783,36 +824,154 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
               textAlign: TextAlign.center,
               style: TextStyle(color: DughryColors.inkText)),
           ),
-        ...visible.map((item) => Card(
-          color: DughryColors.beigeSurface,
-          child: ListTile(
-            minLeadingWidth: 88,
-            leading: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
-                ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl!, width: 54, height: 54, fit: BoxFit.cover))
-              else
-                const CircleAvatar(child: Icon(Icons.sell_outlined)),
-              if (item.imageUrl2 != null && item.imageUrl2!.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl2!, width: 30, height: 54, fit: BoxFit.cover)),
-              ],
-            ]),
-            title: Text(item.title, style: const TextStyle(color: DughryColors.inkText)),
-            subtitle: Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}',
-              style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-            isThreeLine: true,
-            onTap: () => _requestPurchase(item),
-            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('${item.price.toStringAsFixed(0)} ج.م',
-                style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
-              TextButton(onPressed: () => _requestPurchase(item),
-                  child: const Text('طلب شراء', style: TextStyle(fontSize: 10))),
-              TextButton(onPressed: () => _reportListing(item),
-                  child: const Text('إبلاغ', style: TextStyle(fontSize: 10))),
-            ]),
-          ),
-        )),
+        ...visible.map((item) {
+          final isMine = _myListingIds.contains(item.id);
+          return Card(
+            color: DughryColors.beigeSurface,
+            child: ListTile(
+              minLeadingWidth: 88,
+              leading: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                  ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl!, width: 54, height: 54, fit: BoxFit.cover))
+                else
+                  const CircleAvatar(child: Icon(Icons.sell_outlined)),
+                if (item.imageUrl2 != null && item.imageUrl2!.isNotEmpty) ...[
+                  const SizedBox(width: 4),
+                  ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl2!, width: 30, height: 54, fit: BoxFit.cover)),
+                ],
+              ]),
+              title: Text(item.title, style: const TextStyle(color: DughryColors.inkText)),
+              subtitle: Text('${item.description}\n${item.sellerName}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+              isThreeLine: true,
+              onTap: () => _openListingDetails(item),
+              trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text('${item.price.toStringAsFixed(0)} ج.م',
+                  style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+                if (isMine)
+                  const Text('إعلانك', style: TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w900))
+                else
+                  const Text('عرض التفاصيل', style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              ]),
+            ),
+          );
+        }),
       ],
     );
   }
 }
+ 
+class _MarketplaceListingDetailsPage extends StatelessWidget {
+  final DughryMarketListing item;
+  final bool isMine;
+  final VoidCallback? onBuy;
+  final VoidCallback? onReport;
+
+  const _MarketplaceListingDetailsPage({
+    required this.item,
+    required this.isMine,
+    required this.onBuy,
+    required this.onReport,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final images = <String>[
+      if (item.imageUrl != null && item.imageUrl!.isNotEmpty) item.imageUrl!,
+      if (item.imageUrl2 != null && item.imageUrl2!.isNotEmpty) item.imageUrl2!,
+    ];
+    return Scaffold(
+      backgroundColor: DughryColors.beigeSurface,
+      appBar: AppBar(
+        title: const Text('تفاصيل الإعلان'),
+        backgroundColor: DughryColors.beigeSurface,
+        foregroundColor: DughryColors.inkText,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+        children: [
+          if (images.isNotEmpty)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: images.length == 1
+                    ? Image.network(images.first, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Center(
+                          child: Icon(Icons.broken_image_outlined, size: 56)))
+                    : PageView.builder(
+                        itemCount: images.length,
+                        itemBuilder: (_, index) => Image.network(
+                          images[index],
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.broken_image_outlined, size: 56)),
+                        ),
+                      ),
+              ),
+            )
+          else
+            const AspectRatio(
+              aspectRatio: 1,
+              child: Center(child: Icon(Icons.sell_outlined, size: 64)),
+            ),
+          if (images.length > 1)
+            const Padding(
+              padding: EdgeInsets.only(top: 7),
+              child: Text('اسحب لمشاهدة الصورة الأخرى',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+            ),
+          const SizedBox(height: 16),
+          Text(item.title,
+            style: const TextStyle(color: DughryColors.inkText,
+              fontSize: 21, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text('${item.price.toStringAsFixed(0)} جنيه',
+            style: const TextStyle(color: DughryColors.goldBright,
+              fontSize: 20, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 12),
+          if (isMine)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: DughryColors.beigeRaised,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: DughryColors.goldPrimary),
+              ),
+              child: const Text('ده إعلانك — لا يمكنك طلب شراء إعلانك بنفس الحساب.',
+                style: TextStyle(color: DughryColors.inkText,
+                  fontWeight: FontWeight.w800)),
+            ),
+          const SizedBox(height: 10),
+          Text(item.description,
+            style: const TextStyle(color: DughryColors.inkText, fontSize: 15)),
+          const SizedBox(height: 12),
+          Text('التصنيف: ${item.category}',
+            style: const TextStyle(color: DughryColors.inkText)),
+          Text('المحافظة: ${item.governorateAr}',
+            style: const TextStyle(color: DughryColors.inkText)),
+          Text('صاحب الإعلان: ${item.sellerName}',
+            style: const TextStyle(color: DughryColors.inkText)),
+          const SizedBox(height: 22),
+          if (!isMine && onBuy != null)
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onBuy,
+                icon: const Icon(Icons.shopping_cart_checkout_rounded),
+                label: const Text('طلب شراء'),
+              ),
+            ),
+          if (!isMine && onReport != null)
+            TextButton.icon(
+              onPressed: onReport,
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('إبلاغ عن الإعلان'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
