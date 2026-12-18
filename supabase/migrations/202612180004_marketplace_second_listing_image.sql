@@ -1,0 +1,1 @@
+alter table public.market_listings add column if not exists image_url_2 text;
