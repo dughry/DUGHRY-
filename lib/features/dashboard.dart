@@ -3877,8 +3877,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                     Text('العنوان: ${order.governorateAr} - ${order.addressText}',
                       style: const TextStyle(color: DughryColors.textLight, fontSize: 11)),
                     if (order.serviceScheduledAt != null)
-                      Text('الموعد المطلوب: ${order.serviceScheduledAt!.toLocal().toString().substring(0, 16)} • ${_professionalServiceModeLabel(order.serviceMode)}'
-                        ${order.serviceNotes.isEmpty ? '' : '\\nملاحظات العميل: ${order.serviceNotes}'} ,
+                      Text(
+                        'الموعد المطلوب: ${order.serviceScheduledAt!.toLocal().toString().substring(0, 16)} • ${_professionalServiceModeLabel(order.serviceMode)}' +
+                        (order.serviceNotes.isEmpty ? '' : '\nملاحظات العميل: ${order.serviceNotes}'),
                         style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
                     Text(
                       order.paymentStatus == 'confirmed'
