@@ -117,7 +117,7 @@ class DughryMarketplaceStore {
     try {
       final remote = await dughrySupabase
           .from('market_listings')
-          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,image_url_2,created_at,status')
+          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,image_url_2,created_at,status,payment_status,payment_fee_amount')
           .eq('status', 'approved')
           .order('created_at', ascending: false);
       final approved = (remote as List).map((row) {
@@ -135,6 +135,8 @@ class DughryMarketplaceStore {
           imageUrl2: value['image_url_2'] as String?,
           createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
           status: MarketListingStatus.approved,
+          paymentStatus: value['payment_status'] as String? ?? 'pending',
+          paymentFeeAmount: (value['payment_fee_amount'] as num?)?.toDouble() ?? 10,
         );
       }).toList();
       final localPending = listings.where((item) => item.status != MarketListingStatus.approved).toList();
@@ -943,6 +945,9 @@ class _MarketplaceListingDetailsPage extends StatelessWidget {
                 style: TextStyle(color: DughryColors.inkText,
                   fontWeight: FontWeight.w800)),
             ),
+          if (isMine)
+            Text('رسوم الإعلان: ${item.paymentFeeAmount.toStringAsFixed(0)} جنيه • ${item.paymentStatus == 'verified' ? 'تم السداد واعتماده' : 'بانتظار مراجعة السداد'}',
+              style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Text(item.description,
             style: const TextStyle(color: DughryColors.inkText, fontSize: 15)),
