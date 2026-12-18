@@ -6004,6 +6004,10 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .from('marketplace_messages')
           .select('id,request_id,sender_user_id,body,created_at')
           .order('created_at', ascending: false).limit(30);
+      final reports = await dughryAdminSupabase
+          .from('marketplace_reports')
+          .select('id,listing_id,reporter_user_id,reason,status,created_at')
+          .order('created_at', ascending: false).limit(40);
       final verifiedFees = DughryMarketplaceStore.listings
           .where((item) => item.paymentStatus == 'verified')
           .fold<double>(0, (sum, item) => sum + item.paymentFeeAmount);
@@ -6062,6 +6066,25 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                       style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
                   subtitle: Text('طلب: ${message['request_id']} • مرسل: ${message['sender_user_id']}',
                       style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+                );
+              }),
+              const Divider(),
+              Text('البلاغات (${(reports as List).length})',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              ...(reports as List).map((row) {
+                final report = Map<String, dynamic>.from(row as Map);
+                final resolved = report['status'] == 'resolved';
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(report['reason']?.toString() ?? '', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                  subtitle: Text('الإعلان: ${report['listing_id']} • الحالة: ${report['status']}',
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+                  trailing: resolved ? const Icon(Icons.check_circle, color: DughryColors.goldBright)
+                      : TextButton(onPressed: () async {
+                          await dughryAdminSupabase.from('marketplace_reports')
+                              .update({'status': 'resolved', 'reviewed_at': DateTime.now().toUtc().toIso8601String()})
+                              .eq('id', report['id']);
+                        }, child: const Text('تمت المراجعة')),
                 );
               }),
             ]),
