@@ -583,7 +583,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
                   if (file != null) setFormState(() => pickedImage = file);
                 },
                 icon: const Icon(Icons.add_photo_alternate_rounded),
-                label: Text(pickedImage == null ? 'إضافة صورة للسلعة (اختياري)' : 'تم اختيار صورة • تغيير الصورة'),
+                label: Text(pickedImage == null ? 'إضافة صورة للسلعة (مطلوبة)' : 'تم اختيار الصورة الأولى • تغيير الصورة'),
               ),
               if (pickedImage != null) Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -609,7 +609,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
               ),
               if (pickedImage2 != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(pickedImage2!.path), height: 90, fit: BoxFit.cover))),
               _field(title, 'اسم السلعة أو الإعلان', requiredField: true),
-              _field(description, 'الوصف والتفاصيل', maxLines: 3),
+              _field(description, 'الوصف والتفاصيل', maxLines: 3, requiredField: true),
               _field(category, 'التصنيف'),
               _field(price, 'السعر بالجنيه', numeric: true, requiredField: true),
               _field(seller, 'اسم صاحب الإعلان', requiredField: true),
@@ -622,6 +622,10 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
             child: const Text('إلغاء')),
           FilledButton(onPressed: () {
             if (formKey.currentState?.validate() ?? false) {
+              if (pickedImage == null) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('أضف صورة واحدة على الأقل للسلعة.')));
+                return;
+              }
               if (pickedPaymentProof == null) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('أرفق صورة إثبات التحويل أولاً.')));
                 return;
