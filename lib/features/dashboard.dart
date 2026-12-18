@@ -6008,9 +6008,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
           .from('marketplace_reports')
           .select('id,listing_id,reporter_user_id,reason,status,created_at')
           .order('created_at', ascending: false).limit(40);
-      final verifiedFees = DughryMarketplaceStore.listings
-          .where((item) => item.paymentStatus == 'verified')
-          .fold<double>(0, (sum, item) => sum + item.paymentFeeAmount);
+      final feeLedgerRows = await dughryAdminSupabase
+          .from('marketplace_fee_ledger')
+          .select('listing_id,seller_name,amount,verified_at')
+          .order('verified_at', ascending: false)
+          .limit(50);
+      final feeLedger = (feeLedgerRows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final verifiedFees = feeLedger.fold<double>(0,
+          (sum, row) => sum + ((row['amount'] as num?)?.toDouble() ?? 0));
       final pendingFees = DughryMarketplaceStore.listings
           .where((item) => item.paymentStatus == 'pending')
           .fold<double>(0, (sum, item) => sum + item.paymentFeeAmount);
@@ -6027,6 +6033,18 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             child: ListView(children: [
               Text('الإعلانات: ${DughryMarketplaceStore.listings.length} • رسوم تم التحقق منها: ${verifiedFees.toStringAsFixed(0)} ج.م • رسوم بانتظار المراجعة: ${pendingFees.toStringAsFixed(0)} ج.م',
                   style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+              const Divider(),
+              Text('دفتر رسوم السوق المفتوح — إجمالي المقبوض: ${verifiedFees.toStringAsFixed(0)} ج.م',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              if (feeLedger.isEmpty)
+                const Padding(padding: EdgeInsets.all(8), child: Text('لا توجد رسوم معتمدة مسجلة بعد.', style: TextStyle(color: DughryColors.inkText))),
+              ...feeLedger.map((entry) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('${entry['seller_name'] ?? 'صاحب إعلان'} • ${((entry['amount'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} ج.م',
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                subtitle: Text('الإعلان: ${entry['listing_id']} • ${entry['verified_at'] ?? ''}',
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+              )),
               const Divider(),
               const Text('الإعلانات وحالاتها', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
               ...DughryMarketplaceStore.listings.map((item) => ListTile(
