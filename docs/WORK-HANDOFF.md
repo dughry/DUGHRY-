@@ -143,3 +143,19 @@ Customer administration work is source/documentation only so far, including impr
 3. After explicit approval and successful isolated testing, plan the Flutter read-only geography repository and admin RPC UI in a separate increment.
 4. Add server-side coverage revalidation for non-transport checkout only after its call path is fully traced and regression boundaries are defined. Never modify transport checkout.
 5. Continue to report that Flutter analyze/tests, device regression, APK/AAB build, and SQL runtime validation have not been performed unless they are actually run.
+
+
+## 10. Latest checkpoint — 2026-12-18 (supersedes earlier baseline notes above)
+
+- User-approved baseline: Build 851, branch `baseline/build-851`, commit `d2693c7534fee5baf6d4ec1d2b56be0adfee471f`.
+- New feature branch: `work/doctors-technicians-lawyers-from-851-2026-12-18`, created directly from that exact Build 851 commit. Baseline branch and `main` were not modified.
+- Approved scope: implement separate administration for doctors, technicians/workers, and lawyers/legal consultations, sharing safe common administration code while keeping each category scoped independently.
+- Source changes so far: lawyer provider role and category added; legal specialty and bar/office registration fields added to provider registration; lawyers category added to customer catalogue and homepage order; three separate admin navigation entries and one shared category-scoped admin panel added; new panel reads provider-specific rates, category-tagged orders, existing financial ledger and previous closings.
+- New documents: `docs/professional-departments-plan.md` and review-only SQL draft `docs/sql-drafts/20261218_professional_departments_admin_draft.sql`.
+- Read-only live schema review found that `sync_provider_directory_from_registration()` does not yet map `provider_type='lawyer'` to `lawyers`. The SQL draft includes a guarded patch for that mapping and a new category-scoped closing RPC.
+- Do not call the existing `close_provider_financial_period(text,date)` from an individual department panel: it closes across the shared provider ledger. The new UI calls `close_provider_department_financial_period`, which does not exist in the live database until its draft is separately reviewed and approved.
+- Existing `customer_orders` / `customer_order_items` support category-tagged service orders, but there are no dedicated appointment date/time or consultation-mode fields yet. Those booking-specific fields need a separate design before claiming full appointment scheduling.
+- No live Supabase schema, RLS, trigger, RPC, or production data was changed. No migration was deployed.
+- Transport source files, transport tables, policies, triggers, RPCs and accounting were not modified.
+- The quality-check workflow now includes this work branch, but GitHub returned no workflow run for the latest commit. Flutter formatting, analysis, tests, APK build, and device testing remain unverified.
+- Do not merge, promote, or replace Build 851 until the user has tested and explicitly approved the result.
