@@ -1,4 +1,4 @@
-name: DUGHRY Flutter Analyze
+name: DUGHRY Flutter Analyze # Marketplace branch analysis enabled
 
 on:
   push:
