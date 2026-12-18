@@ -2179,6 +2179,131 @@ Future<bool> _ensureCustomerReadyForCheckout(BuildContext context) async {
   return confirmed == true;
 }
 
+
+Future<Map<String, dynamic>?> _collectProfessionalServiceSchedule(
+  BuildContext context,
+  Set<String> categories,
+) async {
+  final now = DateTime.now();
+  DateTime selectedDate = DateTime(now.year, now.month, now.day + 1);
+  TimeOfDay selectedTime = const TimeOfDay(hour: 10, minute: 0);
+  final modes = <String, String>{
+    for (final category in categories)
+      category: category == 'doctor_booking'
+          ? 'clinic'
+          : category == 'technicians'
+              ? 'home_visit'
+              : 'office',
+  };
+  final notes = TextEditingController();
+  final result = await showDialog<Map<String, dynamic>>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialogState) {
+        String dateLabel(DateTime value) =>
+            '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
+        String timeLabel(TimeOfDay value) =>
+            '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+        List<DropdownMenuItem<String>> choices(String category) {
+          final values = category == 'doctor_booking'
+              ? const [('clinic','في العيادة'),('home_visit','زيارة منزلية'),('online','استشارة أونلاين')]
+              : category == 'technicians'
+                  ? const [('home_visit','زيارة منزلية'),('workshop','في مقر الفني')]
+                  : const [('office','في مكتب المحامي'),('online','استشارة أونلاين'),('phone','استشارة هاتفية')];
+          return values.map((v) => DropdownMenuItem<String>(
+            value: v.$1, child: Text(v.$2, style: const TextStyle(color: DughryColors.inkText)),
+          )).toList();
+        }
+        String categoryTitle(String id) {
+          return DughryAppStateStore.categories
+              .where((item) => item.id == id)
+              .map((item) => item.titleAr)
+              .firstOrNull ?? id;
+        }
+        return AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: const Text('تحديد موعد الخدمة', style: TextStyle(color: DughryColors.inkText)),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('حدد الموعد المطلوب. الموعد يُرسل لمقدم الخدمة لتأكيد التوفر، وليس تأكيدًا فوريًا للحجز.',
+                style: TextStyle(color: DughryColors.royalNavyMid, fontSize: 12)),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: dialogContext,
+                    initialDate: selectedDate,
+                    firstDate: DateTime(now.year, now.month, now.day),
+                    lastDate: now.add(const Duration(days: 90)),
+                  );
+                  if (picked != null) setDialogState(() => selectedDate = picked);
+                },
+                icon: const Icon(Icons.calendar_month),
+                label: Text('التاريخ: ${dateLabel(selectedDate)}'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showTimePicker(context: dialogContext, initialTime: selectedTime);
+                  if (picked != null) setDialogState(() => selectedTime = picked);
+                },
+                icon: const Icon(Icons.access_time),
+                label: Text('الساعة: ${timeLabel(selectedTime)}'),
+              ),
+              const SizedBox(height: 8),
+              ...categories.map((category) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: DropdownButtonFormField<String>(
+                  value: modes[category],
+                  decoration: InputDecoration(labelText: 'طريقة الخدمة — ${categoryTitle(category)}'),
+                  items: choices(category),
+                  onChanged: (value) {
+                    if (value != null) setDialogState(() => modes[category] = value);
+                  },
+                ),
+              )),
+              TextField(
+                controller: notes,
+                maxLines: 2,
+                maxLength: 500,
+                decoration: const InputDecoration(
+                  labelText: 'ملاحظات لمقدم الخدمة (اختياري)',
+                  hintText: 'اكتب تفاصيل تساعد مقدم الخدمة',
+                ),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(
+              onPressed: () {
+                final scheduled = DateTime(
+                  selectedDate.year, selectedDate.month, selectedDate.day,
+                  selectedTime.hour, selectedTime.minute,
+                );
+                if (!scheduled.isAfter(DateTime.now().add(const Duration(minutes: 15))) ||
+                    scheduled.isAfter(DateTime.now().add(const Duration(days: 90)))) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Text('اختر موعدًا بعد 15 دقيقة وخلال 90 يومًا.'),
+                  ));
+                  return;
+                }
+                Navigator.pop(dialogContext, {
+                  'scheduledAt': scheduled,
+                  'modes': Map<String, String>.from(modes),
+                  'notes': notes.text.trim(),
+                });
+              },
+              child: const Text('حفظ الموعد والمتابعة'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  notes.dispose();
+  return result;
+}
+
 class _CartTabView extends StatelessWidget {
   final String locationLabel;
   final VoidCallback onChanged;
@@ -2403,8 +2528,18 @@ class _CartTabView extends StatelessWidget {
                 onPressed: () async {
                   final ready = await _ensureCustomerReadyForCheckout(context);
                   if (!ready) return;
+                  final serviceCategories = items
+                      .map((entry) => entry.product.categoryId)
+                      .where((id) => const {'doctor_booking','technicians','lawyers'}.contains(id))
+                      .toSet();
+                  Map<String, dynamic>? serviceSchedule;
+                  if (serviceCategories.isNotEmpty) {
+                    serviceSchedule = await _collectProfessionalServiceSchedule(context, serviceCategories);
+                    if (serviceSchedule == null) return;
+                  }
                   try {
-                    final created = await DughryAppStateStore.checkoutCart(locationLabel);
+                    final created = await DughryAppStateStore.checkoutCart(
+                      locationLabel, serviceSchedule: serviceSchedule);
                     if (created == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
