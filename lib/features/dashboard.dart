@@ -5987,6 +5987,96 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
     );
   }
 
+  Future<void> _showMarketplaceAdminOverview() async {
+    if (!DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('إدارة السوق المفتوح تحتاج جلسة مدير موثقة متصلة بالخادم.'),
+      ));
+      return;
+    }
+    try {
+      await DughryMarketplaceStore.refreshRemoteAdminListings();
+      final requests = await dughryAdminSupabase
+          .from('marketplace_purchase_requests')
+          .select('id,listing_id,buyer_user_id,seller_user_id,status,created_at')
+          .order('created_at', ascending: false).limit(40);
+      final messages = await dughryAdminSupabase
+          .from('marketplace_messages')
+          .select('id,request_id,sender_user_id,body,created_at')
+          .order('created_at', ascending: false).limit(30);
+      final verifiedFees = DughryMarketplaceStore.listings
+          .where((item) => item.paymentStatus == 'verified')
+          .fold<double>(0, (sum, item) => sum + item.paymentFeeAmount);
+      final pendingFees = DughryMarketplaceStore.listings
+          .where((item) => item.paymentStatus == 'pending')
+          .fold<double>(0, (sum, item) => sum + item.paymentFeeAmount);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: DughryColors.beigeSurface,
+          title: const Text('إدارة سوق دوجري المفتوح',
+              style: TextStyle(color: DughryColors.inkText)),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 520,
+            child: ListView(children: [
+              Text('الإعلانات: ${DughryMarketplaceStore.listings.length} • رسوم تم التحقق منها: ${verifiedFees.toStringAsFixed(0)} ج.م • رسوم بانتظار المراجعة: ${pendingFees.toStringAsFixed(0)} ج.م',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+              const Divider(),
+              const Text('الإعلانات وحالاتها', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              ...DughryMarketplaceStore.listings.map((item) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(item.title, style: const TextStyle(color: DughryColors.inkText)),
+                subtitle: Text('${item.status.labelAr} • التحويل: ${item.paymentStatus == 'verified' ? 'تم التحقق' : item.paymentStatus == 'rejected' ? 'مرفوض' : 'معلق'}',
+                    style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+                trailing: item.status == MarketListingStatus.approved
+                    ? TextButton(onPressed: () async {
+                        await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.suspended);
+                      }, child: const Text('إخفاء'))
+                    : item.status == MarketListingStatus.suspended && item.paymentStatus == 'verified'
+                        ? TextButton(onPressed: () async {
+                            await DughryMarketplaceStore.setStatus(item.id, MarketListingStatus.approved);
+                          }, child: const Text('إعادة عرض'))
+                        : null,
+              )),
+              const Divider(),
+              Text('طلبات الشراء (${(requests as List).length})',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              ...(requests as List).map((row) {
+                final request = Map<String, dynamic>.from(row as Map);
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('إعلان: ${request['listing_id']}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                  subtitle: Text('الحالة: ${request['status']} • رقم الطلب: ${request['id']}', style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+                );
+              }),
+              const Divider(),
+              Text('آخر الرسائل (${(messages as List).length})',
+                  style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              ...(messages as List).map((row) {
+                final message = Map<String, dynamic>.from(row as Map);
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(message['body']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+                  subtitle: Text('طلب: ${message['request_id']} • مرسل: ${message['sender_user_id']}',
+                      style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+                );
+              }),
+            ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'))],
+        ),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل إدارة السوق المفتوح: $error')),
+      );
+    }
+  }
+
   Future<void> _reviewProviderProfileChange(Map<String, dynamic> request) async {
     if (!DughryPortalStore.isAdminAuthenticated ||
         DughryPortalStore.isAdminPreviewSession) {
@@ -6565,6 +6655,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     _adminMetric('إعلانات معلقة', '${pendingListings.length}', onTap: _showPendingListingsDialog),
                     const SizedBox(width: 6),
                     _adminMetric('طلبات العملاء', '${orders.length}', onTap: _loadRemoteRequests),
+                    const SizedBox(width: 6),
+                    _adminMetric('السوق المفتوح', '${pendingListings.length}', onTap: _showMarketplaceAdminOverview),
                   ]),
                   const SizedBox(height: 18),
                   const SizedBox(height: 14),
