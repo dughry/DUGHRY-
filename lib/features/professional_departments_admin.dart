@@ -74,8 +74,7 @@ class _DughryProfessionalDepartmentAdminPanelState
       if (ids.isNotEmpty) {
         final items = await _client.from('customer_order_items')
             .select('order_id,product_name,category_id,assigned_provider_id')
-            .eq('category_id', widget.categoryKey)
-            .inFilter('assigned_provider_id', ids.toList());
+            .eq('category_id', widget.categoryKey);
         final itemRows = (items as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         final orderIds = itemRows.map((r) => r['order_id'].toString()).toSet().toList();
         if (orderIds.isNotEmpty) {
