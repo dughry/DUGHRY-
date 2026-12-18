@@ -108,6 +108,15 @@ void main() {
       expect(role.catalogItemLabel, isNotEmpty, reason: role.name);
       expect(role.defaultUnitLabel, isNotEmpty, reason: role.name);
     }
+    expect(
+      UserRoleType.fromProviderRecord(
+        providerType: 'lawyer',
+        storedRole: 'merchant',
+      ),
+      UserRoleType.lawyer,
+    );
+    expect(UserRoleType.lawyer.categoryKey, 'lawyers');
+    expect(UserRoleType.lawyer.catalogItemLabel, isNotEmpty);
   });
 
   test('Nasr City administrative labels resolve to the same customer area', () {
