@@ -8317,6 +8317,9 @@ class _DughryFloatingCategoryImageState
   Widget build(BuildContext context) {
     final index = _atlasIndexes[widget.categoryId];
     if (index == null) {
+      if (widget.categoryId != 'lawyers') {
+        return SizedBox(width: widget.size, height: widget.size);
+      }
       return Container(
         width: widget.size,
         height: widget.size,
