@@ -781,6 +781,9 @@ class DughryAppStateStore {
       commissionRate: old.commissionRate,
       commissionAmount: old.commissionAmount,
       customerReceivedAt: old.customerReceivedAt,
+      serviceScheduledAt: old.serviceScheduledAt,
+      serviceMode: old.serviceMode,
+      serviceNotes: old.serviceNotes,
     );
     await _persistOrders();
   }
