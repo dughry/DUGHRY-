@@ -925,7 +925,6 @@ class _HomeTabViewState extends State<_HomeTabView> {
             const homeOrder = [
               'hotels',
               'doctor_booking',
-              'lawyers',
               'transport',
               'home_tools',
               'technicians',
@@ -935,6 +934,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
               'restaurants',
               'supermarkets',
               'open_market',
+              'lawyers',
             ];
             final homeCategories = homeOrder
                 .map((id) => DughryAppStateStore.categories.where((category) => category.id == id))
