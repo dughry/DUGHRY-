@@ -90,8 +90,8 @@ void main() {
     );
   });
 
-  test('all ten provider account types map to a customer-facing category and catalog label', () {
-    expect(UserRoleType.registrationOptions, hasLength(10));
+  test('all eleven provider account types map to a customer-facing category and catalog label', () {
+    expect(UserRoleType.registrationOptions, hasLength(11));
     for (final role in UserRoleType.registrationOptions) {
       expect(role.isProvider, isTrue, reason: role.name);
       expect(role.categoryKey, isNotEmpty, reason: role.name);
@@ -131,7 +131,7 @@ void main() {
 
   test('the location catalogue contains all 27 governorates', () {
     expect(DughryLocationStore.governorates, hasLength(27));
-    expect(DughryAppStateStore.categories, hasLength(11));
+    expect(DughryAppStateStore.categories, hasLength(12));
     expect(
       DughryAppStateStore.categories.any((category) => category.id == 'supermarkets'),
       isTrue,
