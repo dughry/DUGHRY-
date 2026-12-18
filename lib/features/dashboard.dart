@@ -5906,6 +5906,12 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
   }
 
   Future<void> _showListingReviewDialog(DughryMarketListing item) async {
+    String? proofUrl;
+    try {
+      proofUrl = await DughryMarketplaceStore.paymentProofSignedUrl(item.paymentProofPath);
+    } catch (_) {
+      proofUrl = null;
+    }
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -5921,6 +5927,15 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
               _applicantInfo('صاحب الإعلان', item.sellerName),
               _applicantInfo('المحافظة', item.governorateAr),
               _applicantInfo('السعر', '${item.price.toStringAsFixed(0)} ج.م'),
+              _applicantInfo('رسوم الإعلان', '${item.paymentFeeAmount.toStringAsFixed(0)} ج.م'),
+              _applicantInfo('حالة التحويل', item.paymentStatus == 'verified' ? 'تم التحقق' : item.paymentStatus == 'rejected' ? 'مرفوض' : 'بانتظار التحقق'),
+              if (proofUrl != null) ...[
+                const SizedBox(height: 8),
+                const Text('إثبات التحويل (خاص بالإدارة)', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(proofUrl, height: 220, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Text('تعذر عرض صورة الإثبات.'))),
+              ] else
+                const Text('لم نتمكن من تحميل إثبات التحويل. لا تعتمد الإعلان قبل التحقق منه.', style: TextStyle(color: DughryColors.crimsonRed, fontSize: 11)),
               const Text(
                 'رقم هاتف البائع غير متاح في شاشة المراجعة الحالية.',
                 style: TextStyle(color: DughryColors.inkText, fontSize: 11),
@@ -5951,7 +5966,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
             child: const Text('رفض'),
           ),
           FilledButton(
-            onPressed: () async {
+            onPressed: proofUrl == null ? null : () async {
               try {
                 await DughryMarketplaceStore.setStatus(
                     item.id, MarketListingStatus.approved);
