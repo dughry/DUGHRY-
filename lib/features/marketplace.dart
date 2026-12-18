@@ -288,9 +288,9 @@ class DughryMarketplaceStore {
     }
     final updatePayload = <String, dynamic>{'status': status.name};
     if (status == MarketListingStatus.approved) {
-      updatePayload.addAll({'payment_status': 'verified', 'payment_reviewed_at': DateTime.now().toUtc().toIso8601String()});
+      updatePayload.addAll({'payment_status': 'verified', 'payment_reviewed_at': DateTime.now().toUtc().toIso8601String(), 'payment_reviewed_by': dughryAdminSupabase.auth.currentUser?.id});
     } else if (status == MarketListingStatus.rejected) {
-      updatePayload.addAll({'payment_status': 'rejected', 'payment_reviewed_at': DateTime.now().toUtc().toIso8601String()});
+      updatePayload.addAll({'payment_status': 'rejected', 'payment_reviewed_at': DateTime.now().toUtc().toIso8601String(), 'payment_reviewed_by': dughryAdminSupabase.auth.currentUser?.id});
     }
     final updated = await dughryAdminSupabase
         .from('market_listings')
