@@ -2,7 +2,7 @@ part of dughry;
 
 enum UserRoleType {
   customer('عميل', Icons.person_rounded),
-  // Kept for older accounts; new registrations use one of the ten types below.
+  // Kept for older accounts; new registrations use the current provider types below.
   merchant('تاجر سابق', Icons.storefront_rounded),
   restaurantOwner('صاحب مطعم', Icons.restaurant_rounded),
   clothingShopOwner('صاحب محل ملابس', Icons.checkroom_rounded),
