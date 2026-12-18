@@ -37,7 +37,7 @@ The customer-facing categories and provider profiles remain separate. Shared adm
 ## Backend gaps found during read-only inspection
 
 1. The live `sync_provider_directory_from_registration()` trigger function maps doctor and technician types but does not yet map `provider_type='lawyer'` to `category_key='lawyers'`. A reviewed SQL draft is required before lawyer applications can publish correctly.
-2. The existing `close_provider_financial_period(text,date)` RPC closes all providers in the shared ledger. It must not be called from any one of these department screens. A category-scoped RPC is drafted separately.
+2. The existing `close_provider_financial_period(text,date)` RPC closes all providers in the shared ledger. It must not be called from any one of these department screens. A category-scoped RPC is drafted separately. Its department filter must use the durable `registration_requests.provider_type` (not the active-only provider directory), so suspended providers' historical ledger entries remain in their department close.
 3. The existing `customer_orders` and `customer_order_items` tables support generic category-tagged service orders, but they do not yet contain dedicated appointment/consultation scheduling fields. Doctor appointment time, technician visit scheduling, and lawyer consultation mode/time require a separate booking-flow design before those fields are implemented.
 
 ## Safety boundaries
