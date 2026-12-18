@@ -21,6 +21,7 @@ class DughryMarketListing {
   final String sellerName;
   final String sellerPhone;
   final String? imageUrl;
+  final String? imageUrl2;
   final DateTime createdAt;
   final MarketListingStatus status;
   final String paymentStatus;
@@ -37,6 +38,7 @@ class DughryMarketListing {
     required this.sellerName,
     required this.sellerPhone,
     this.imageUrl,
+    this.imageUrl2,
     required this.createdAt,
     required this.status,
     this.paymentStatus = 'pending',
@@ -55,6 +57,7 @@ class DughryMarketListing {
         sellerName: sellerName,
         sellerPhone: sellerPhone,
         imageUrl: imageUrl,
+        imageUrl2: imageUrl2,
         createdAt: createdAt,
         status: status ?? this.status,
         paymentStatus: paymentStatus,
@@ -65,7 +68,7 @@ class DughryMarketListing {
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'description': description, 'category': category,
     'governorateAr': governorateAr, 'price': price, 'sellerName': sellerName,
-    'sellerPhone': sellerPhone, 'imageUrl': imageUrl, 'createdAt': createdAt.toIso8601String(),
+    'sellerPhone': sellerPhone, 'imageUrl': imageUrl, 'imageUrl2': imageUrl2, 'createdAt': createdAt.toIso8601String(),
     'status': status.name,
     'paymentStatus': paymentStatus,
     'paymentProofPath': paymentProofPath,
@@ -83,6 +86,7 @@ class DughryMarketListing {
         sellerName: json['sellerName'] as String? ?? '',
         sellerPhone: json['sellerPhone'] as String? ?? '',
         imageUrl: json['imageUrl'] as String?,
+        imageUrl2: json['imageUrl2'] as String?,
         createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
         status: MarketListingStatus.values.firstWhere(
           (value) => value.name == json['status'],
@@ -113,7 +117,7 @@ class DughryMarketplaceStore {
     try {
       final remote = await dughrySupabase
           .from('market_listings')
-          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status')
+          .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,image_url_2,created_at,status')
           .eq('status', 'approved')
           .order('created_at', ascending: false);
       final approved = (remote as List).map((row) {
@@ -128,6 +132,7 @@ class DughryMarketplaceStore {
           sellerName: value['seller_name'] as String? ?? '',
           sellerPhone: '',
           imageUrl: value['image_url'] as String?,
+          imageUrl2: value['image_url_2'] as String?,
           createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
           status: MarketListingStatus.approved,
         );
@@ -149,7 +154,7 @@ class DughryMarketplaceStore {
     }
     final remote = await dughryAdminSupabase
         .from('market_listings')
-        .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status,payment_status,payment_proof_path,payment_fee_amount')
+        .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,image_url_2,created_at,status,payment_status,payment_proof_path,payment_fee_amount')
         .order('created_at', ascending: false);
     final remoteListings = (remote as List).map((row) {
       final value = Map<String, dynamic>.from(row as Map);
@@ -164,6 +169,7 @@ class DughryMarketplaceStore {
         // لا نقرأ رقم الهاتف هنا؛ صلاحية القراءة العامة لا تسمح بكشفه.
         sellerPhone: value['seller_phone'] as String? ?? '',
         imageUrl: value['image_url'] as String?,
+        imageUrl2: value['image_url_2'] as String?,
         createdAt: DateTime.tryParse(value['created_at'] as String? ?? '') ?? DateTime.now(),
         status: MarketListingStatus.values.firstWhere(
           (status) => status.name == (value['status'] as String? ?? 'pending'),
@@ -196,6 +202,7 @@ class DughryMarketplaceStore {
     required String sellerName,
     required String sellerPhone,
     String? imagePath,
+    String? imagePath2,
     required String paymentProofImagePath,
   }) async {
     final user = dughrySupabase.auth.currentUser;
@@ -211,6 +218,15 @@ class DughryMarketplaceStore {
     await dughrySupabase.storage.from('market-payment-proofs').uploadBinary(
       proofPath, proofBytes, fileOptions: FileOptions(contentType: proofMimeType),
     );
+    String? imageUrl2;
+    if (imagePath2 != null && imagePath2.isNotEmpty) {
+      final extension2 = imagePath2.toLowerCase().split('.').last;
+      final mimeType2 = extension2 == 'png' ? 'image/png' : (extension2 == 'webp' ? 'image/webp' : 'image/jpeg');
+      final objectPath2 = '${user.id}/$listingId-2.$extension2';
+      final bytes2 = await File(imagePath2).readAsBytes();
+      await dughrySupabase.storage.from('market-listings').uploadBinary(objectPath2, bytes2, fileOptions: FileOptions(contentType: mimeType2));
+      imageUrl2 = dughrySupabase.storage.from('market-listings').getPublicUrl(objectPath2);
+    }
     if (imagePath != null && imagePath.isNotEmpty) {
       final extension = imagePath.toLowerCase().split('.').last;
       final mimeType = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
@@ -232,6 +248,7 @@ class DughryMarketplaceStore {
       'seller_name': sellerName,
       'seller_phone': sellerPhone,
       'image_url': imageUrl,
+      'image_url_2': imageUrl2,
       'status': 'pending',
       'payment_fee_amount': 10,
       'payment_status': 'pending',
@@ -247,6 +264,7 @@ class DughryMarketplaceStore {
       sellerName: sellerName,
       sellerPhone: sellerPhone,
       imageUrl: imageUrl,
+      imageUrl2: imageUrl2,
       createdAt: DateTime.now(),
       status: MarketListingStatus.pending,
       paymentStatus: 'pending',
@@ -546,6 +564,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
     final seller = TextEditingController();
     final phone = TextEditingController();
     XFile? pickedImage;
+    XFile? pickedImage2;
     XFile? pickedPaymentProof;
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
@@ -580,6 +599,15 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
                 label: Text(pickedPaymentProof == null ? 'إرفاق صورة إثبات التحويل (إجباري)' : 'تم اختيار إثبات التحويل • تغيير'),
               ),
               if (pickedPaymentProof != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('تم إرفاق صورة الإثبات: ${pickedPaymentProof!.name}', style: const TextStyle(color: DughryColors.inkText))),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1600);
+                  if (file != null) setFormState(() => pickedImage2 = file);
+                },
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(pickedImage2 == null ? 'إضافة صورة ثانية (اختياري)' : 'تم اختيار الصورة الثانية • تغيير'),
+              ),
+              if (pickedImage2 != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(pickedImage2!.path), height: 90, fit: BoxFit.cover))),
               _field(title, 'اسم السلعة أو الإعلان', requiredField: true),
               _field(description, 'الوصف والتفاصيل', maxLines: 3),
               _field(category, 'التصنيف'),
@@ -615,6 +643,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
           sellerName: seller.text.trim(),
           sellerPhone: phone.text.trim(),
           imagePath: pickedImage?.path,
+          imagePath2: pickedImage2?.path,
           paymentProofImagePath: pickedPaymentProof!.path,
         );
       } catch (_) {
@@ -710,9 +739,17 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
         ...visible.map((item) => Card(
           color: DughryColors.beigeSurface,
           child: ListTile(
-            leading: item.imageUrl == null || item.imageUrl!.isEmpty
-                ? const CircleAvatar(child: Icon(Icons.sell_outlined))
-                : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl!, width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const CircleAvatar(child: Icon(Icons.sell_outlined))),),
+            minLeadingWidth: 88,
+            leading: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl!, width: 54, height: 54, fit: BoxFit.cover))
+              else
+                const CircleAvatar(child: Icon(Icons.sell_outlined)),
+              if (item.imageUrl2 != null && item.imageUrl2!.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network(item.imageUrl2!, width: 30, height: 54, fit: BoxFit.cover)),
+              ],
+            ]),
             title: Text(item.title, style: const TextStyle(color: DughryColors.inkText)),
             subtitle: Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
