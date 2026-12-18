@@ -8,6 +8,7 @@ on:
       - transport/**
       - work/commission-close-no-admin-approval-3-departments-2026-12-17
       - work/doctors-technicians-lawyers-from-851-2026-12-18
+      - work/professional-appointments-visits-from-852-2026-12-18
   pull_request:
     branches:
       - main
