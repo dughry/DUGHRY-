@@ -14,6 +14,7 @@ enum UserRoleType {
   hotelOwner('صاحب فندق', Icons.hotel_rounded),
   doctor('طبيب', Icons.medical_services_rounded),
   technician('فني / عامل', Icons.handyman_rounded),
+  lawyer('محامي', Icons.gavel_rounded),
   admin('إدارة', Icons.admin_panel_settings_rounded);
 
   final String labelAr;
@@ -31,6 +32,7 @@ enum UserRoleType {
     UserRoleType.hotelOwner,
     UserRoleType.doctor,
     UserRoleType.technician,
+    UserRoleType.lawyer,
   ];
 
   bool get isProvider => this != customer && this != admin;
@@ -46,6 +48,7 @@ enum UserRoleType {
     UserRoleType.hotelOwner => 'hotels',
     UserRoleType.doctor => 'doctor_booking',
     UserRoleType.technician => 'technicians',
+    UserRoleType.lawyer => 'lawyers',
     UserRoleType.merchant => 'merchant_other',
     UserRoleType.customer || UserRoleType.admin => '',
   };
@@ -53,6 +56,7 @@ enum UserRoleType {
   String get registrationDetailLabel => switch (this) {
     UserRoleType.doctor => 'التخصص الطبي',
     UserRoleType.technician => 'الحرفة / مجال الخدمة',
+    UserRoleType.lawyer => 'التخصص القانوني',
     _ => 'وصف النشاط أو المنتجات والخدمات',
   };
 
@@ -61,6 +65,7 @@ enum UserRoleType {
     UserRoleType.hotelOwner => 'غرفة أو خدمة',
     UserRoleType.doctor => 'خدمة أو كشف',
     UserRoleType.technician => 'خدمة أو صنعة',
+    UserRoleType.lawyer => 'استشارة قانونية',
     UserRoleType.transportProvider => 'خدمة نقل',
     _ => 'منتج',
   };
@@ -70,6 +75,7 @@ enum UserRoleType {
     UserRoleType.hotelOwner => 'لليلة',
     UserRoleType.doctor => 'لكل كشف',
     UserRoleType.technician => 'لكل زيارة',
+    UserRoleType.lawyer => 'لكل استشارة',
     UserRoleType.transportProvider => 'لكل مشوار',
     _ => 'لكل قطعة',
   };
@@ -87,6 +93,7 @@ enum UserRoleType {
       'transportation' => 'transport',
       'doctor' => 'doctor_booking',
       'technician' => 'technicians',
+      'lawyer' || 'legal' => 'lawyers',
       'electrical_appliance' => 'electrical_appliances',
       'spare_part' => 'spare_parts',
       'home_tool' => 'home_tools',
