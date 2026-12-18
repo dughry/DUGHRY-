@@ -470,7 +470,7 @@ class DughryPortalStore {
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
-        if ({UserRoleType.clothingShopOwner, UserRoleType.electricalApplianceShopOwner, UserRoleType.sparePartsShopOwner, UserRoleType.homeToolsShopOwner}.contains(record.role))
+        if ({UserRoleType.clothingShopOwner, UserRoleType.electricalApplianceShopOwner, UserRoleType.sparePartsShopOwner, UserRoleType.homeToolsShopOwner, UserRoleType.doctor, UserRoleType.technician, UserRoleType.lawyer}.contains(record.role))
           'accepted_contract_text': DughryProviderContract.textForVersion(record.contractVersion),
         if (record.role == UserRoleType.transportProvider) 'transport_details': record.transportDetails,
       });
@@ -634,6 +634,16 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
     'صيانة أجهزة منزلية وموبايل',
   ];
 
+  final List<String> _legalSpecialties = [
+    'قضايا مدنية وتعويضات',
+    'قضايا جنائية',
+    'الأحوال الشخصية والأسرة',
+    'القضايا التجارية والشركات',
+    'العقارات والإيجارات',
+    'قضايا العمل والتأمينات',
+    'مجلس الدولة والقضايا الإدارية',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -661,6 +671,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       _activityOrSpecCtrl.text = _medicalSpecialties.first;
     } else if (widget.role == UserRoleType.technician) {
       _activityOrSpecCtrl.text = _technicianCrafts.first;
+    } else if (widget.role == UserRoleType.lawyer) {
+      _activityOrSpecCtrl.text = _legalSpecialties.first;
     }
   }
 
@@ -738,6 +750,9 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
       UserRoleType.technician => _activityOrSpecCtrl.text.trim().isEmpty
           ? _technicianCrafts.first
           : _activityOrSpecCtrl.text.trim(),
+      UserRoleType.lawyer => _activityOrSpecCtrl.text.trim().isEmpty
+          ? _legalSpecialties.first
+          : _activityOrSpecCtrl.text.trim(),
       UserRoleType.supermarketOwner => 'مواد غذائية وسوبر ماركت',
       UserRoleType.clothingShopOwner => 'ملابس وأزياء',
       UserRoleType.electricalApplianceShopOwner => 'أجهزة كهربائية',
@@ -754,6 +769,9 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           : _secondaryCtrl.text.trim(),
       UserRoleType.technician =>
         'خبرة $_experienceYears سنوات - ${_secondaryCtrl.text.trim().isEmpty ? _selectedCenter : _secondaryCtrl.text.trim()}',
+      UserRoleType.lawyer => _secondaryCtrl.text.trim().isEmpty
+          ? 'استشارات حضورية وعن بُعد'
+          : _secondaryCtrl.text.trim(),
       UserRoleType.customer || UserRoleType.admin => _secondaryCtrl.text.trim(),
       _ => _activityOrSpecCtrl.text.trim().isEmpty
           ? 'نشاط في $_selectedGov - $_selectedCenter'
@@ -1108,7 +1126,8 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           ),
           if (widget.role.isProvider &&
               widget.role != UserRoleType.doctor &&
-              widget.role != UserRoleType.technician) ...[
+              widget.role != UserRoleType.technician &&
+              widget.role != UserRoleType.lawyer) ...[
             const SizedBox(height: 10),
             TextFormField(
               controller: _activityOrSpecCtrl,
@@ -1120,14 +1139,17 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
             ),
           ],
           if (widget.role == UserRoleType.doctor ||
-              widget.role == UserRoleType.technician) ...[
+              widget.role == UserRoleType.technician ||
+              widget.role == UserRoleType.lawyer) ...[
             const SizedBox(height: 10),
             TextFormField(
               controller: _activityOrSpecCtrl,
               decoration: InputDecoration(
                 labelText: widget.role == UserRoleType.doctor
                     ? 'التخصص الطبي'
-                    : 'الحرفة / مجال الصيانة',
+                    : widget.role == UserRoleType.technician
+                        ? 'الحرفة / مجال الصيانة'
+                        : 'التخصص القانوني',
                 filled: true,
                 fillColor: surfaceColor,
               ),
@@ -1138,7 +1160,9 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
               decoration: InputDecoration(
                 labelText: widget.role == UserRoleType.doctor
                     ? 'رقم القيد أو بيانات العيادة'
-                    : 'نطاق العمل أو ملاحظات الخبرة',
+                    : widget.role == UserRoleType.technician
+                        ? 'نطاق العمل أو ملاحظات الخبرة'
+                        : 'رقم القيد بالنقابة / بيانات المكتب وطريقة الاستشارة',
                 filled: true,
                 fillColor: surfaceColor,
               ),
