@@ -378,6 +378,49 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
     }
   }
 
+  Future<void> _reportListing(DughryMarketListing item) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: DughryColors.beigeSurface,
+        title: const Text('الإبلاغ عن الإعلان', style: TextStyle(color: DughryColors.inkText)),
+        content: TextField(
+          controller: controller,
+          maxLength: 120,
+          maxLines: 3,
+          decoration: const InputDecoration(hintText: 'اكتب سبب البلاغ'),
+          style: const TextStyle(color: DughryColors.inkText),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+          FilledButton(onPressed: () {
+            final value = controller.text.trim();
+            if (value.length >= 3) Navigator.pop(dialogContext, value);
+          }, child: const Text('إرسال البلاغ')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null) return;
+    try {
+      final user = dughrySupabase.auth.currentUser;
+      if (user == null) throw StateError('سجل الدخول أولاً لإرسال البلاغ.');
+      await dughrySupabase.from('marketplace_reports').insert({
+        'listing_id': item.id,
+        'reporter_user_id': user.id,
+        'reason': reason,
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تم إرسال البلاغ للإدارة لمراجعته.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إرسال البلاغ: $error')),
+      );
+    }
+  }
+
   Future<void> _respondToPurchase(String requestId, bool accept) async {
     try {
       await dughrySupabase.rpc('marketplace_respond_purchase_request',
@@ -764,6 +807,8 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
                 style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
               TextButton(onPressed: () => _requestPurchase(item),
                   child: const Text('طلب شراء', style: TextStyle(fontSize: 10))),
+              TextButton(onPressed: () => _reportListing(item),
+                  child: const Text('إبلاغ', style: TextStyle(fontSize: 10))),
             ]),
           ),
         )),
