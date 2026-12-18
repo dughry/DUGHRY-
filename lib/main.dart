@@ -38,6 +38,7 @@ part 'features/electrical_appliances_admin.dart';
 part 'features/spare_parts_admin.dart';
 part 'features/home_tools_admin.dart';
 part 'features/provider_profile.dart';
+part 'features/professional_departments_admin.dart';
 part 'features/transport_registration.dart';
 part 'features/transport_service.dart';
 part 'features/transport_navigation.dart';
