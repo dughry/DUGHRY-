@@ -308,6 +308,236 @@ class DughryMarketplaceTabView extends StatefulWidget {
 }
 
 class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
+  List<Map<String, dynamic>> _myRequests = [];
+  bool _loadingRequests = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshMyRequests();
+  }
+
+  Future<void> _refreshMyRequests() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) {
+      if (mounted) setState(() => _myRequests = []);
+      return;
+    }
+    if (mounted) setState(() => _loadingRequests = true);
+    try {
+      final rows = await dughrySupabase
+          .from('marketplace_purchase_requests')
+          .select('id,listing_id,buyer_user_id,seller_user_id,status,created_at,buyer_confirmed_at,seller_confirmed_at,market_listings(title,price)')
+          .or('buyer_user_id.eq.${user.id},seller_user_id.eq.${user.id}')
+          .order('created_at', ascending: false);
+      if (mounted) setState(() => _myRequests = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map)).toList());
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تعذر تحميل طلبات السوق المفتوح. حاول تحديث القائمة.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _loadingRequests = false);
+    }
+  }
+
+  Future<void> _requestPurchase(DughryMarketListing item) async {
+    try {
+      final user = dughrySupabase.auth.currentUser;
+      if (user == null) throw StateError('سجل الدخول أولاً حتى نرسل طلب الشراء باسمك.');
+      await dughrySupabase.rpc('marketplace_create_purchase_request',
+          params: {'p_listing_id': item.id});
+      await _refreshMyRequests();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تم إرسال طلب الشراء للبائع. ستصلك رسالة عند الرد.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إرسال الطلب: $error')),
+      );
+    }
+  }
+
+  Future<void> _respondToPurchase(String requestId, bool accept) async {
+    try {
+      await dughrySupabase.rpc('marketplace_respond_purchase_request',
+          params: {'p_request_id': requestId, 'p_accept': accept});
+      await _refreshMyRequests();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر حفظ رد البائع: $error')),
+      );
+    }
+  }
+
+  Future<void> _confirmPurchase(String requestId) async {
+    try {
+      final result = await dughrySupabase.rpc(
+          'marketplace_confirm_purchase_completion',
+          params: {'p_request_id': requestId});
+      await _refreshMyRequests();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(result == 'completed'
+            ? 'أكد الطرفان إتمام البيع. تم إخفاء الإعلان من السوق.'
+            : 'تم تسجيل تأكيدك، وننتظر تأكيد الطرف الآخر.'),
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تسجيل التأكيد: $error')),
+      );
+    }
+  }
+
+  Future<void> _openMarketplaceChat(Map<String, dynamic> request) async {
+    final requestId = request['id']?.toString() ?? '';
+    final user = dughrySupabase.auth.currentUser;
+    if (requestId.isEmpty || user == null) return;
+    final controller = TextEditingController();
+    List<Map<String, dynamic>> messages = [];
+    Future<void> loadMessages() async {
+      final rows = await dughrySupabase.from('marketplace_messages')
+          .select('id,sender_user_id,body,created_at')
+          .eq('request_id', requestId).order('created_at');
+      messages = (rows as List).map((row) =>
+          Map<String, dynamic>.from(row as Map)).toList();
+    }
+    try {
+      await loadMessages();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            backgroundColor: DughryColors.beigeSurface,
+            title: const Text('محادثة البائع والمشتري',
+                style: TextStyle(color: DughryColors.inkText)),
+            content: SizedBox(
+              width: double.maxFinite,
+              height: 360,
+              child: Column(children: [
+                Expanded(child: ListView.builder(
+                  itemCount: messages.length,
+                  itemBuilder: (_, index) {
+                    final message = messages[index];
+                    final mine = message['sender_user_id'] == user.id;
+                    return Align(
+                      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: mine ? DughryColors.beigeRaised : Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(message['body']?.toString() ?? '',
+                            style: const TextStyle(color: DughryColors.inkText)),
+                      ),
+                    );
+                  },
+                )),
+                Row(children: [
+                  Expanded(child: TextField(controller: controller,
+                    maxLength: 3000, decoration: const InputDecoration(
+                      hintText: 'اكتب رسالتك', counterText: ''))),
+                  IconButton(icon: const Icon(Icons.send_rounded),
+                    onPressed: () async {
+                      final body = controller.text.trim();
+                      if (body.isEmpty) return;
+                      try {
+                        await dughrySupabase.from('marketplace_messages').insert({
+                          'request_id': requestId, 'sender_user_id': user.id, 'body': body,
+                        });
+                        controller.clear();
+                        await loadMessages();
+                        setDialogState(() {});
+                      } catch (error) {
+                        if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('تعذر إرسال الرسالة: $error')));
+                      }
+                    }),
+                ]),
+              ]),
+            ),
+            actions: [
+              TextButton(onPressed: () async {
+                await loadMessages();
+                setDialogState(() {});
+              }, child: const Text('تحديث')),
+              TextButton(onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('إغلاق')),
+            ],
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح المحادثة: $error')),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Widget _myMarketplaceRequests() {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('طلبات البيع والشراء الخاصة بي',
+            style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900))),
+        IconButton(onPressed: _loadingRequests ? null : _refreshMyRequests,
+            icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright)),
+      ]),
+      if (_loadingRequests && _myRequests.isEmpty)
+        const Center(child: CircularProgressIndicator()),
+      if (!_loadingRequests && _myRequests.isEmpty)
+        const Padding(padding: EdgeInsets.all(8), child: Text(
+          'لا توجد طلبات شراء أو بيع حتى الآن.',
+          style: TextStyle(color: DughryColors.inkText))),
+      ..._myRequests.map((request) {
+        final buyer = request['buyer_user_id'] == user.id;
+        final status = request['status']?.toString() ?? 'pending';
+        final listing = request['market_listings'] is Map
+            ? Map<String, dynamic>.from(request['market_listings'] as Map) : <String, dynamic>{};
+        final title = listing['title']?.toString() ?? 'إعلان السوق';
+        final requestId = request['id']?.toString() ?? '';
+        final buyerConfirmed = request['buyer_confirmed_at'] != null;
+        final sellerConfirmed = request['seller_confirmed_at'] != null;
+        return Card(
+          color: DughryColors.beigeSurface,
+          child: Padding(padding: const EdgeInsets.all(10), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(title, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+              Text(buyer ? 'أنت المشتري' : 'أنت صاحب الإعلان',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+              Text('الحالة: ${status == 'pending' ? 'بانتظار رد البائع' : status == 'accepted' ? 'تم القبول' : status == 'rejected' ? 'مرفوض' : status == 'completed' ? 'تم البيع' : status}',
+                  style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
+              if (status == 'accepted') Text(
+                'تأكيد المشتري: ${buyerConfirmed ? 'تم' : 'بانتظار'} • تأكيد البائع: ${sellerConfirmed ? 'تم' : 'بانتظار'}',
+                style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              Wrap(spacing: 6, children: [
+                if (!buyer && status == 'pending') ...[
+                  TextButton(onPressed: () => _respondToPurchase(requestId, false),
+                      child: const Text('رفض الطلب')),
+                  FilledButton(onPressed: () => _respondToPurchase(requestId, true),
+                      child: const Text('قبول الطلب')),
+                ],
+                if (status == 'accepted') ...[
+                  OutlinedButton(onPressed: () => _openMarketplaceChat(request),
+                      child: const Text('فتح المحادثة')),
+                  TextButton(onPressed: (buyer ? buyerConfirmed : sellerConfirmed)
+                      ? null : () => _confirmPurchase(requestId),
+                      child: const Text('تأكيد إتمام البيع')),
+                ],
+              ]),
+            ],
+          )),
+        );
+      }),
+    ]);
+  }
   Future<void> _showListingForm() async {
     final title = TextEditingController();
     final description = TextEditingController();
@@ -464,6 +694,8 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
           ]),
         ),
         const SizedBox(height: 14),
+        _myMarketplaceRequests(),
+        const SizedBox(height: 14),
         const Text('الإعلانات المعتمدة في منطقتك',
           style: TextStyle(color: DughryColors.inkText,
             fontWeight: FontWeight.w900, fontSize: 15)),
@@ -485,18 +717,13 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
             subtitle: Text('${item.description}\n${item.sellerName} • ${item.sellerPhone}',
               style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
             isThreeLine: true,
-            onTap: () async {
-              await DughryAppStateStore.addToCart(DughryCatalogProduct(
-                id: item.id, nameAr: item.title, categoryId: 'open_market',
-                categoryTitleAr: 'سوق دوجري المفتوح', governorateAr: item.governorateAr,
-                price: item.price, unitLabel: 'للقطعة', icon: Icons.storefront_rounded,
-                badge: 'إعلان سوق معتمد',
-              ));
-              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة السلعة إلى السلة')));
-            },
-            trailing: Text('${item.price.toStringAsFixed(0)} ج.م',
-              style: const TextStyle(color: DughryColors.goldBright,
-                fontWeight: FontWeight.w900)),
+            onTap: () => _requestPurchase(item),
+            trailing: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('${item.price.toStringAsFixed(0)} ج.م',
+                style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+              TextButton(onPressed: () => _requestPurchase(item),
+                  child: const Text('طلب شراء', style: TextStyle(fontSize: 10))),
+            ]),
           ),
         )),
       ],
