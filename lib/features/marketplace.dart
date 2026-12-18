@@ -23,6 +23,9 @@ class DughryMarketListing {
   final String? imageUrl;
   final DateTime createdAt;
   final MarketListingStatus status;
+  final String paymentStatus;
+  final String? paymentProofPath;
+  final double paymentFeeAmount;
 
   const DughryMarketListing({
     required this.id,
@@ -36,6 +39,9 @@ class DughryMarketListing {
     this.imageUrl,
     required this.createdAt,
     required this.status,
+    this.paymentStatus = 'pending',
+    this.paymentProofPath,
+    this.paymentFeeAmount = 10,
   });
 
   DughryMarketListing copyWith({MarketListingStatus? status}) =>
@@ -51,6 +57,9 @@ class DughryMarketListing {
         imageUrl: imageUrl,
         createdAt: createdAt,
         status: status ?? this.status,
+        paymentStatus: paymentStatus,
+        paymentProofPath: paymentProofPath,
+        paymentFeeAmount: paymentFeeAmount,
       );
 
   Map<String, dynamic> toJson() => {
@@ -58,6 +67,9 @@ class DughryMarketListing {
     'governorateAr': governorateAr, 'price': price, 'sellerName': sellerName,
     'sellerPhone': sellerPhone, 'imageUrl': imageUrl, 'createdAt': createdAt.toIso8601String(),
     'status': status.name,
+    'paymentStatus': paymentStatus,
+    'paymentProofPath': paymentProofPath,
+    'paymentFeeAmount': paymentFeeAmount,
   };
 
   factory DughryMarketListing.fromJson(Map<String, dynamic> json) =>
@@ -76,6 +88,9 @@ class DughryMarketListing {
           (value) => value.name == json['status'],
           orElse: () => MarketListingStatus.pending,
         ),
+        paymentStatus: json['paymentStatus'] as String? ?? 'pending',
+        paymentProofPath: json['paymentProofPath'] as String?,
+        paymentFeeAmount: (json['paymentFeeAmount'] as num?)?.toDouble() ?? 10,
       );
 }
 
@@ -134,7 +149,7 @@ class DughryMarketplaceStore {
     }
     final remote = await dughryAdminSupabase
         .from('market_listings')
-        .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status')
+        .select('id,title,description,category,governorate_ar,price,seller_name,seller_phone,image_url,created_at,status,payment_status,payment_proof_path,payment_fee_amount')
         .order('created_at', ascending: false);
     final remoteListings = (remote as List).map((row) {
       final value = Map<String, dynamic>.from(row as Map);
@@ -154,6 +169,9 @@ class DughryMarketplaceStore {
           (status) => status.name == (value['status'] as String? ?? 'pending'),
           orElse: () => MarketListingStatus.pending,
         ),
+        paymentStatus: value['payment_status'] as String? ?? 'pending',
+        paymentProofPath: value['payment_proof_path'] as String?,
+        paymentFeeAmount: (value['payment_fee_amount'] as num?)?.toDouble() ?? 10,
       );
     }).toList();
     final remoteIds = remoteListings.map((item) => item.id).toSet();
@@ -178,6 +196,7 @@ class DughryMarketplaceStore {
     required String sellerName,
     required String sellerPhone,
     String? imagePath,
+    required String paymentProofImagePath,
   }) async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null || user.appMetadata['role'] == 'admin') {
@@ -185,6 +204,13 @@ class DughryMarketplaceStore {
     }
     final listingId = 'MKT-${DateTime.now().microsecondsSinceEpoch}';
     String? imageUrl;
+    final proofExtension = paymentProofImagePath.toLowerCase().split('.').last;
+    final proofMimeType = proofExtension == 'png' ? 'image/png' : (proofExtension == 'webp' ? 'image/webp' : 'image/jpeg');
+    final proofPath = '${user.id}/$listingId-proof.$proofExtension';
+    final proofBytes = await File(paymentProofImagePath).readAsBytes();
+    await dughrySupabase.storage.from('market-payment-proofs').uploadBinary(
+      proofPath, proofBytes, fileOptions: FileOptions(contentType: proofMimeType),
+    );
     if (imagePath != null && imagePath.isNotEmpty) {
       final extension = imagePath.toLowerCase().split('.').last;
       final mimeType = extension == 'png' ? 'image/png' : (extension == 'webp' ? 'image/webp' : 'image/jpeg');
@@ -207,6 +233,9 @@ class DughryMarketplaceStore {
       'seller_phone': sellerPhone,
       'image_url': imageUrl,
       'status': 'pending',
+      'payment_fee_amount': 10,
+      'payment_status': 'pending',
+      'payment_proof_path': proofPath,
     });
     listings.insert(0, DughryMarketListing(
       id: listingId,
@@ -220,6 +249,9 @@ class DughryMarketplaceStore {
       imageUrl: imageUrl,
       createdAt: DateTime.now(),
       status: MarketListingStatus.pending,
+      paymentStatus: 'pending',
+      paymentProofPath: proofPath,
+      paymentFeeAmount: 10,
     ));
     await _persist();
   }
@@ -236,9 +268,15 @@ class DughryMarketplaceStore {
     if (!DughryPortalStore.isAdminAuthenticated) {
       throw StateError('يجب تسجيل الدخول بحساب إداري موثق أولاً.');
     }
+    final updatePayload = <String, dynamic>{'status': status.name};
+    if (status == MarketListingStatus.approved) {
+      updatePayload.addAll({'payment_status': 'verified', 'payment_reviewed_at': DateTime.now().toUtc().toIso8601String()});
+    } else if (status == MarketListingStatus.rejected) {
+      updatePayload.addAll({'payment_status': 'rejected', 'payment_reviewed_at': DateTime.now().toUtc().toIso8601String()});
+    }
     final updated = await dughryAdminSupabase
         .from('market_listings')
-        .update({'status': status.name})
+        .update(updatePayload)
         .eq('id', id)
         .select('id');
     if ((updated as List).isEmpty) {
@@ -249,6 +287,11 @@ class DughryMarketplaceStore {
       listings[index] = listings[index].copyWith(status: status);
       await _persist();
     }
+  }
+
+  static Future<String?> paymentProofSignedUrl(String? path) async {
+    if (path == null || path.isEmpty || !DughryPortalStore.isAdminAuthenticated || DughryPortalStore.isAdminPreviewSession) return null;
+    return dughryAdminSupabase.storage.from('market-payment-proofs').createSignedUrl(path, 300);
   }
 
   static Future<void> delete(String id) async {
@@ -273,6 +316,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
     final seller = TextEditingController();
     final phone = TextEditingController();
     XFile? pickedImage;
+    XFile? pickedPaymentProof;
     final formKey = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
@@ -296,6 +340,16 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
                 padding: const EdgeInsets.only(bottom: 10),
                 child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(pickedImage!.path), height: 120, fit: BoxFit.cover)),
               ),
+              const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('رسوم الإعلان التجريبية: 10 جنيهات. حوّل المبلغ إلى محفظة 01142722493 ثم أرفق صورة التحويل. لن يظهر الإعلان قبل مراجعة الإدارة.', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w700))),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1600);
+                  if (file != null) setFormState(() => pickedPaymentProof = file);
+                },
+                icon: const Icon(Icons.receipt_long_rounded),
+                label: Text(pickedPaymentProof == null ? 'إرفاق صورة إثبات التحويل (إجباري)' : 'تم اختيار إثبات التحويل • تغيير'),
+              ),
+              if (pickedPaymentProof != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('تم إرفاق صورة الإثبات: ${pickedPaymentProof!.name}', style: const TextStyle(color: DughryColors.inkText))),
               _field(title, 'اسم السلعة أو الإعلان', requiredField: true),
               _field(description, 'الوصف والتفاصيل', maxLines: 3),
               _field(category, 'التصنيف'),
@@ -310,6 +364,10 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
             child: const Text('إلغاء')),
           FilledButton(onPressed: () {
             if (formKey.currentState?.validate() ?? false) {
+              if (pickedPaymentProof == null) {
+                ScaffoldMessenger.of(dialogContext).showSnackBar(const SnackBar(content: Text('أرفق صورة إثبات التحويل أولاً.')));
+                return;
+              }
               Navigator.pop(dialogContext, true);
             }
           }, child: const Text('إرسال للمراجعة')),
@@ -327,6 +385,7 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
           sellerName: seller.text.trim(),
           sellerPhone: phone.text.trim(),
           imagePath: pickedImage?.path,
+          paymentProofImagePath: pickedPaymentProof!.path,
         );
       } catch (_) {
         if (mounted) {
@@ -393,14 +452,14 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
               style: TextStyle(color: DughryColors.inkText,
                 fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 6),
-            const Text('اعرض سلعتك مجاناً. الإعلان يمر على مراجعة الإدارة قبل ظهوره.',
+            const Text('رسوم الإعلان التجريبية 10 جنيهات. أرفق إثبات التحويل، ثم يظهر إعلانك بعد مراجعة الإدارة.',
               textAlign: TextAlign.center,
               style: TextStyle(color: DughryColors.inkText, fontSize: 12)),
             const SizedBox(height: 12),
             SizedBox(width: double.infinity, child: FilledButton.icon(
               onPressed: _showListingForm,
               icon: const Icon(Icons.add),
-              label: const Text('إضافة إعلان مجاني'),
+              label: const Text('إضافة إعلان • 10 جنيهات'),
             )),
           ]),
         ),
