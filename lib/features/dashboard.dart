@@ -2901,6 +2901,19 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   height: 1.5,
                 ),
               ),
+              if (o.serviceScheduledAt != null) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  const Icon(Icons.event_available, color: DughryColors.goldBright, size: 17),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(
+                    'الموعد المطلوب: ${o.serviceScheduledAt!.toLocal().toString().substring(0, 16)} • ${_professionalServiceModeLabel(o.serviceMode)}',
+                    style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800),
+                  )),
+                ]),
+                if (o.serviceNotes.isNotEmpty)
+                  Text('ملاحظاتك: ${o.serviceNotes}', style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+              ],
               const SizedBox(height: 12),
               Container(
                 height: 1,
