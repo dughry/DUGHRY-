@@ -83,6 +83,9 @@ class DughryOrderRecord {
   final double commissionRate;
   final double commissionAmount;
   final DateTime? customerReceivedAt;
+  final DateTime? serviceScheduledAt;
+  final String serviceMode;
+  final String serviceNotes;
 
   const DughryOrderRecord({
     required this.orderId,
@@ -107,6 +110,9 @@ class DughryOrderRecord {
     this.commissionRate = 0,
     this.commissionAmount = 0,
     this.customerReceivedAt,
+    this.serviceScheduledAt,
+    this.serviceMode = '',
+    this.serviceNotes = '',
   });
 }
 
@@ -514,6 +520,9 @@ class DughryAppStateStore {
             commissionRate: (value['commissionRate'] as num?)?.toDouble() ?? 0,
             commissionAmount: (value['commissionAmount'] as num?)?.toDouble() ?? 0,
             customerReceivedAt: DateTime.tryParse(value['customerReceivedAt'] as String? ?? ''),
+            serviceScheduledAt: DateTime.tryParse(value['serviceScheduledAt'] as String? ?? ''),
+            serviceMode: value['serviceMode'] as String? ?? '',
+            serviceNotes: value['serviceNotes'] as String? ?? '',
           );
         }));
     } catch (_) {
@@ -627,7 +636,7 @@ class DughryAppStateStore {
     }
     final rows = await dughryAdminSupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,service_scheduled_at,service_mode,service_notes,customer_order_items(product_name,quantity,unit_price)')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -670,6 +679,9 @@ class DughryAppStateStore {
       commissionRate: (row['commission_rate'] as num?)?.toDouble() ?? 0,
       commissionAmount: (row['commission_amount'] as num?)?.toDouble() ?? 0,
       customerReceivedAt: DateTime.tryParse(row['customer_received_at'] as String? ?? ''),
+      serviceScheduledAt: DateTime.tryParse(row['service_scheduled_at'] as String? ?? ''),
+      serviceMode: row['service_mode'] as String? ?? '',
+      serviceNotes: row['service_notes'] as String? ?? '',
     );
   }
 
@@ -798,6 +810,9 @@ class DughryAppStateStore {
       'commissionRate': order.commissionRate,
       'commissionAmount': order.commissionAmount,
       'customerReceivedAt': order.customerReceivedAt?.toIso8601String(),
+      'serviceScheduledAt': order.serviceScheduledAt?.toIso8601String(),
+      'serviceMode': order.serviceMode,
+      'serviceNotes': order.serviceNotes,
     }).toList()));
   }
 
@@ -846,7 +861,7 @@ class DughryAppStateStore {
     }
   }
 
-  static Future<List<DughryOrderRecord>?> checkoutCart(String locationLabel) async {
+  static Future<List<DughryOrderRecord>?> checkoutCart(String locationLabel, {Map<String, dynamic>? serviceSchedule}) async {
     if (_checkoutInProgress) return null;
     _checkoutInProgress = true;
     try {
@@ -921,6 +936,19 @@ class DughryAppStateStore {
           final providerId = row['provider_id'] as String;
           final providerItems = cartItems.where((entry) => entry.product.providerId == providerId).toList();
           final total = (row['total_amount'] as num).toDouble();
+          final categoryId = providerItems.isEmpty ? '' : providerItems.first.product.categoryId;
+          final modes = serviceSchedule?['modes'] as Map<String, dynamic>? ?? const {};
+          final mode = modes[categoryId]?.toString() ?? '';
+          final scheduledAt = serviceSchedule?['scheduledAt'] as DateTime?;
+          final notes = serviceSchedule?['notes']?.toString() ?? '';
+          if (scheduledAt != null && mode.isNotEmpty && const {'doctor_booking','technicians','lawyers'}.contains(categoryId)) {
+            await dughrySupabase.rpc('set_customer_order_service_schedule', params: {
+              'p_order_id': row['order_id'] as String,
+              'p_scheduled_at': scheduledAt.toUtc().toIso8601String(),
+              'p_service_mode': mode,
+              'p_notes': notes,
+            });
+          }
           createdRecords.add(DughryOrderRecord(
             orderId: row['order_id'] as String,
             createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? createdAt,
@@ -934,6 +962,9 @@ class DughryAppStateStore {
             customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
             addressText: locationLabel,
             itemsSummary: providerItems.map((entry) => '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)').join('، '),
+            serviceScheduledAt: scheduledAt,
+            serviceMode: mode,
+            serviceNotes: notes,
           ));
         }
       }
