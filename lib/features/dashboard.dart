@@ -6944,7 +6944,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  ...DughryAppStateStore.categories.map((category) => Card(
+                  ...DughryAppStateStore.categories.where((category) => category.id != 'hotels').map((category) => Card(
                     color: DughryColors.beigeSurface,
                     child: Row(children: [
                       Expanded(child: SwitchListTile(
