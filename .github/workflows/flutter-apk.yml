@@ -17,6 +17,7 @@ on:
       - work/marketplace-completion-from-854-2026-12-18
       - work/doctor-technician-lawyer-independent-flows-from-860-2026-12-19
       - work/final-ui-admin-customer-provider-layout-from-872-2026-12-19
+      - fix/professional-admin-orders-isolation-from-873-2026-12-19
   workflow_dispatch:
 
 concurrency:
