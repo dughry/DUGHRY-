@@ -214,13 +214,6 @@ class DughryAppStateStore {
       groupType: 'صحة',
     ),
     DughryCategoryItem(
-      id: 'hotels',
-      titleAr: 'فنادق',
-      icon: Icons.hotel_rounded,
-      accentColor: Color(0xFF7C3AED),
-      groupType: 'حجوزات',
-    ),
-    DughryCategoryItem(
       id: 'home_tools',
       titleAr: 'أدوات منزلية',
       icon: Icons.kitchen_rounded,
@@ -252,7 +245,7 @@ class DughryAppStateStore {
 
   static final Set<String> hiddenCategoryIds = {};
 
-  static bool isCategoryVisible(String id) => !hiddenCategoryIds.contains(id);
+  static bool isCategoryVisible(String id) => id != 'hotels' && !hiddenCategoryIds.contains(id);
 
   static Future<void> saveCategories() async {
     final prefs = await SharedPreferences.getInstance();
@@ -280,7 +273,7 @@ class DughryAppStateStore {
           accentColor: Color(value['accentColor'] as int),
           groupType: value['groupType'] as String? ?? 'عام',
         );
-      }).toList();
+      }).where((item) => item.id != 'hotels').toList();
       if (restored.isNotEmpty) {
         final defaults = List<DughryCategoryItem>.from(categories);
         final restoredById = {for (final item in restored) item.id: item};
