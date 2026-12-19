@@ -6,6 +6,7 @@ on:
       - work/provider-statements-clothing-restaurants-supermarket-2026-12-14
       - work/three-commerce-sections-electrical-spares-home-2026-12-14
       - work/marketplace-completion-from-854-2026-12-18
+      - work/doctor-technician-lawyer-independent-flows-from-860-2026-12-19
   workflow_dispatch:
 
 permissions:
