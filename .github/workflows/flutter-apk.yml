@@ -444,5 +444,5 @@ jobs:
           name: DUGHRY-Cairo-Giza-Navigation-ARM64-APK
           path: build/app/outputs/flutter-apk/app-release.apk
 
-# Build 402: city-level selectors and village-level free-text addresses; trigger final validation.
+# Build 402: city-level selectors and village-level free-text addresses; trigger final validation; retry after postponed hotel mapping adjustment.
 # Build 653 follow-up: realtime notification sound and vibration validation.
