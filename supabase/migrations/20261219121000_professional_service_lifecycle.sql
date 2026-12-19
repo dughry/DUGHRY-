@@ -86,7 +86,8 @@ BEGIN
     END IF;
 
     v_mode := p_modes ->> v_category;
-    IF (v_category = 'doctor_booking' AND v_mode NOT IN ('clinic','home_visit','online'))
+    IF v_mode IS NULL
+       OR (v_category = 'doctor_booking' AND v_mode NOT IN ('clinic','home_visit','online'))
        OR (v_category = 'technicians' AND v_mode NOT IN ('home_visit','workshop'))
        OR (v_category = 'lawyers' AND v_mode NOT IN ('office','online','phone')) THEN
       RAISE EXCEPTION 'طريقة تقديم الخدمة غير مناسبة لأحد الأقسام.' USING errcode = '22023';
@@ -200,6 +201,19 @@ BEGIN
   IF v_order_ids IS NULL OR cardinality(v_order_ids) = 0 THEN
     RAISE EXCEPTION 'لم يتم العثور على حجز مهني داخل الطلب.' USING errcode = '22023';
   END IF;
+  IF (
+    SELECT count(DISTINCT i.category_id)
+    FROM public.customer_order_items i
+    WHERE i.order_id = ANY(v_order_ids)
+      AND i.category_id IN ('doctor_booking','technicians','lawyers')
+  ) <> 1 OR (
+    SELECT count(DISTINCT i.assigned_provider_id)
+    FROM public.customer_order_items i
+    WHERE i.order_id = ANY(v_order_ids)
+      AND i.category_id IN ('doctor_booking','technicians','lawyers')
+  ) <> 1 THEN
+    RAISE EXCEPTION 'كل حجز مهني يجب أن يكون لقسم ومقدم خدمة واحد في كل عملية.' USING errcode = '22023';
+  END IF;
 
   v_updated := public.set_customer_orders_service_schedule(
     v_order_ids, p_scheduled_at, p_modes, p_notes
@@ -260,6 +274,9 @@ BEGIN
   LIMIT 1;
   IF v_provider.id IS NULL THEN
     RAISE EXCEPTION 'هذا الحجز لا يخص حساب مقدم الخدمة الحالي.' USING errcode = '42501';
+  END IF;
+  IF v_order.service_scheduled_at IS NULL OR v_order.payment_status = 'confirmed' THEN
+    RAISE EXCEPTION 'الحجز لا يحتوي على موعد نشط أو تم إغلاقه بالفعل.' USING errcode = '22023';
   END IF;
 
   SELECT min(category_id) INTO v_category
@@ -716,7 +733,7 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'الحجز غير موجود ضمن طلبات حسابك.' USING errcode = '42501'; END IF;
   SELECT min(category_id) INTO v_category FROM public.customer_order_items
   WHERE order_id = p_order_id AND category_id IN ('doctor_booking','technicians','lawyers');
-  IF v_category IS NULL OR v_order.service_booking_status NOT IN ('pending_provider','confirmed') THEN
+  IF v_category IS NULL OR coalesce(v_order.service_booking_status,'') NOT IN ('pending_provider','confirmed') THEN
     RAISE EXCEPTION 'لا يمكن إلغاء الحجز بعد بدء الخدمة أو إغلاقه.' USING errcode = '22023';
   END IF;
 
