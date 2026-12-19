@@ -439,11 +439,16 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
   SupabaseClient get _client => dughryAdminSupabase;
 
   static const Map<String, String> _labels = {
-    'restaurants': 'المطاعم', 'supermarkets': 'السوبر ماركت',
-    'clothing': 'الملابس', 'technicians': 'الفنيون والعمال',
-    'electrical_appliances': 'الأجهزة الكهربائية', 'spare_parts': 'قطع الغيار',
-    'doctor_booking': 'الأطباء', 'home_tools': 'الأدوات المنزلية',
-    'transport': 'النقل والمواصلات', 'lawyers': 'المحامون',
+    'restaurants': 'المطاعم',
+    'supermarkets': 'السوبر ماركت',
+    'clothing': 'الملابس',
+    'technicians': 'الفنيون والعمال',
+    'electrical_appliances': 'الأجهزة الكهربائية',
+    'spare_parts': 'قطع الغيار',
+    'doctor_booking': 'الأطباء',
+    'home_tools': 'الأدوات والمستلزمات المنزلية',
+    'transport': 'النقل والمواصلات',
+    'lawyers': 'المحامون والاستشارات القانونية',
   };
 
   double _amount(dynamic value) => value is num ? value.toDouble() :
@@ -472,10 +477,10 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
     if (mounted) setState(() { _loading = true; _error = null; });
     try {
       final results = await Future.wait([
-        _client.from('customer_orders')
-          .select('order_id,assigned_provider_id,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note')
-          .not('dughry_commission_received_at', 'is', null)
-          .order('dughry_commission_received_at', ascending: false).limit(2000),
+        _client.from('provider_financial_ledger')
+          .select('order_id,provider_id,dughry_amount,completed_at')
+          .order('completed_at', ascending: false).limit(5000),
+        _client.from('customer_order_items').select('order_id,category_id').limit(10000),
         _client.from('provider_directory').select('provider_id,category_key'),
         _client.from('transport_payment_submissions')
           .select('id,amount_confirmed,reviewed_at,transaction_reference,payment_channel,status')
@@ -487,25 +492,37 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
           .order('verified_at', ascending: false).limit(2000),
       ]);
       final directory = <String, Map<String, dynamic>>{};
-      for (final item in results[1] as List) {
+      for (final item in results[2] as List) {
         final row = Map<String, dynamic>.from(item as Map);
         directory[row['provider_id']?.toString() ?? ''] = row;
+      }
+      final orderCategories = <String, String>{};
+      for (final item in results[1] as List) {
+        final row = Map<String, dynamic>.from(item as Map);
+        final orderId = row['order_id']?.toString() ?? '';
+        final category = row['category_id']?.toString() ?? '';
+        if (orderId.isNotEmpty && category.isNotEmpty) {
+          orderCategories.putIfAbsent(orderId, () => category);
+        }
       }
       final loaded = <Map<String, dynamic>>[];
       for (final item in results[0] as List) {
         final row = Map<String, dynamic>.from(item as Map);
-        final provider = directory[row['assigned_provider_id']?.toString() ?? ''];
-        final key = provider?['category_key']?.toString() ?? '';
+        final orderId = row['order_id']?.toString() ?? '';
+        final provider = directory[row['provider_id']?.toString() ?? ''];
+        final key = orderCategories[orderId] ?? provider?['category_key']?.toString() ?? '';
+        final amount = _amount(row['dughry_amount']);
+        if (amount <= 0) continue;
         loaded.add({
           'kind': 'commission',
           'department': _labels[key] ?? 'قسم غير محدد',
-          'amount': _amount(row['dughry_commission_received_amount']),
-          'date': _date(row['dughry_commission_received_at']),
-          'reference': row['order_id']?.toString() ?? 'طلب',
-          'note': row['dughry_commission_receipt_note']?.toString() ?? '',
+          'amount': amount,
+          'date': _date(row['completed_at']),
+          'reference': orderId.isEmpty ? 'طلب' : orderId,
+          'note': 'عمولة دوجري مسجلة لطلب مؤكد الدفع واكتمال الخدمة',
         });
       }
-      for (final item in results[2] as List) {
+      for (final item in results[3] as List) {
         final row = Map<String, dynamic>.from(item as Map);
         loaded.add({
           'kind': 'commission', 'department': 'النقل والمواصلات',
@@ -516,13 +533,13 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
           'note': 'تحصيل نقل مؤكد • ' + (row['payment_channel']?.toString() ?? ''),
         });
       }
-      for (final item in results[3] as List) {
+      for (final item in results[4] as List) {
         final row = Map<String, dynamic>.from(item as Map);
         loaded.add({
-          'kind': 'market_fee', 'department': 'رسوم السوق المفتوح',
+          'kind': 'market_fee', 'department': 'السوق المفتوح',
           'amount': _amount(row['amount']), 'date': _date(row['verified_at']),
           'reference': row['listing_id']?.toString() ?? row['id'].toString(),
-          'note': 'رسم إدراج مؤكد • ' + (row['payment_method']?.toString() ?? ''),
+          'note': 'رسوم إدراج مؤكدة • ' + (row['payment_method']?.toString() ?? ''),
         });
       }
       loaded.sort((a, b) {
@@ -555,8 +572,8 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
       final date = row['date'] as DateTime?;
       return date != null && date.year == now.year && date.month == now.month;
     }).toList();
-    final departments = <String, double>{};
-    final dailyDepartments = <String, double>{};
+    final departments = <String, double>{for (final label in _labels.values) label: 0};
+    final dailyDepartments = <String, double>{for (final label in _labels.values) label: 0};
     for (final row in todayRows.where((item) => item['kind'] == 'commission')) {
       final name = row['department'] as String;
       dailyDepartments[name] = (dailyDepartments[name] ?? 0) + (row['amount'] as double);
@@ -587,15 +604,21 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
         GridView.count(crossAxisCount: 2, shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 8,
           crossAxisSpacing: 8, childAspectRatio: 2.4, children: [
-            _metric('عمولات محصلة اليوم', _money(_total(todayRows, 'commission')), Icons.verified_rounded),
-            _metric('عمولات محصلة الشهر', _money(_total(monthRows, 'commission')), Icons.payments_rounded),
-            _metric('رسوم سوق اليوم (منفصلة)', _money(_total(todayRows, 'market_fee')), Icons.storefront_rounded),
-            _metric('رسوم سوق الشهر (منفصلة)', _money(_total(monthRows, 'market_fee')), Icons.receipt_long_rounded),
+            _metric('إجمالي دخل دوجري اليوم', _money(
+              _total(todayRows, 'commission') + _total(todayRows, 'market_fee')),
+              Icons.account_balance_wallet_rounded),
+            _metric('إجمالي دخل دوجري الشهر', _money(
+              _total(monthRows, 'commission') + _total(monthRows, 'market_fee')),
+              Icons.payments_rounded),
+            _metric('عمولات الأقسام اليوم', _money(_total(todayRows, 'commission')), Icons.verified_rounded),
+            _metric('عمولات الأقسام الشهر', _money(_total(monthRows, 'commission')), Icons.receipt_long_rounded),
+            _metric('السوق المفتوح اليوم', _money(_total(todayRows, 'market_fee')), Icons.storefront_rounded),
+            _metric('السوق المفتوح الشهر', _money(_total(monthRows, 'market_fee')), Icons.store_rounded),
           ]),
         const SizedBox(height: 12),
         _sectionTitle('تفصيل عمولات اليوم حسب الإدارة'),
         if (dailyDepartments.isEmpty)
-          const Text('لا توجد عمولات موثقة التحصيل اليوم.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+          const Text('لا توجد عمولات مسجلة اليوم.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
         ...dailyDepartmentEntries.map((entry) => Card(
           color: DughryColors.beigeSurface,
           child: ListTile(dense: true,
@@ -605,7 +628,7 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
         )),
         _sectionTitle('تفصيل عمولات الشهر حسب الإدارة'),
         if (departmentEntries.isEmpty)
-          const Text('لا توجد عمولات موثقة التحصيل لهذا الشهر حتى الآن.',
+          const Text('لا توجد عمولات مسجلة لهذا الشهر حتى الآن.',
             style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
         ...departmentEntries.map((entry) => Card(
           color: DughryColors.beigeSurface,
@@ -631,7 +654,7 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
           ),
         )),
         const Padding(padding: EdgeInsets.only(top: 8, bottom: 12),
-          child: Text('المستحق غير المثبت التحصيل لا يدخل في إجمالي الدخل. تأكيد دفع العميل لمقدم الخدمة لا يثبت وحده وصول عمولة دوجري. رسوم السوق ليست عمولات.',
+          child: Text('تُحتسب عمولة القسم من سجل الحسابات بعد تأكيد الدفع واكتمال الخدمة. النقل يُحتسب من مبالغ التحصيل التي أكّدتها الإدارة، ورسوم السوق المفتوح تُعرض منفصلة عن العمولات.',
             style: TextStyle(color: DughryColors.inkText, fontSize: 10, height: 1.45))),
       ],
     ]);
