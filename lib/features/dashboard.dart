@@ -923,7 +923,6 @@ class _HomeTabViewState extends State<_HomeTabView> {
         Builder(
           builder: (context) {
             const homeOrder = [
-              'hotels',
               'doctor_booking',
               'transport',
               'home_tools',
@@ -6911,6 +6910,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           _adminNavigationTile(Icons.shopping_bag_rounded, 'الطلبات والمشتريات', 'orders'),
                           _adminNavigationTile(Icons.inventory_2_rounded, 'السوق والمنتجات والأقسام', 'market'),
                           _adminNavigationTile(Icons.payments_rounded, 'الحسابات والعمولات والتقارير', 'finance'),
+                          _adminNavigationTile(Icons.account_balance_rounded, 'الإدارة المركزية لعمولات دوجري', 'central_commission'),
                           _adminNavigationTile(Icons.percent_rounded, 'نسب دوجري', 'commission'),
                           _adminNavigationTile(Icons.notifications_active_rounded, 'المتابعة والتنبيهات', 'monitoring'),
                         ],
@@ -7408,6 +7408,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (_selectedAdminSection == 'transport') const TransportAdminManagementPanel(),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
+                  if (_selectedAdminSection == 'central_commission')
+                    const _DughryCentralCommissionPanel(),
                   if (_selectedAdminSection == 'commission')
                     const _DughryAdminCommissionPanel(),
                   if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants') ...[
