@@ -424,3 +424,218 @@ class _DughryAdminFinancePanelState extends State<_DughryAdminFinancePanel> {
         color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 13)),
   );
 }
+
+// Read-only platform-wide ledger: only explicit DUGHRY collection timestamps count.
+class _DughryCentralCommissionPanel extends StatefulWidget {
+  const _DughryCentralCommissionPanel();
+  @override
+  State<_DughryCentralCommissionPanel> createState() => _DughryCentralCommissionPanelState();
+}
+
+class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionPanel> {
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _rows = [];
+  SupabaseClient get _client => dughryAdminSupabase;
+
+  static const Map<String, String> _labels = {
+    'restaurants': 'المطاعم', 'supermarkets': 'السوبر ماركت',
+    'clothing': 'الملابس', 'technicians': 'الفنيون والعمال',
+    'electrical_appliances': 'الأجهزة الكهربائية', 'spare_parts': 'قطع الغيار',
+    'doctor_booking': 'الأطباء', 'home_tools': 'الأدوات المنزلية',
+    'transport': 'النقل والمواصلات', 'lawyers': 'المحامون',
+  };
+
+  double _amount(dynamic value) => value is num ? value.toDouble() :
+      double.tryParse(value?.toString() ?? '') ?? 0;
+  DateTime? _date(dynamic value) => value == null ? null :
+      DateTime.tryParse(value.toString())?.toLocal();
+  String _money(double value) => value.toStringAsFixed(2) + ' ج.م';
+  String _dateLabel(DateTime? value) {
+    if (value == null) return '—';
+    return value.year.toString() + '/' +
+      value.month.toString().padLeft(2, '0') + '/' +
+      value.day.toString().padLeft(2, '0');
+  }
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    if (!DughryPortalStore.isAdminAuthenticated) {
+      if (mounted) setState(() {
+        _loading = false;
+        _error = 'يلزم الدخول بحساب الإدارة المعتمد لعرض سجل التحصيل المركزي.';
+      });
+      return;
+    }
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final results = await Future.wait([
+        _client.from('customer_orders')
+          .select('order_id,assigned_provider_id,dughry_commission_received_amount,dughry_commission_received_at,dughry_commission_receipt_note')
+          .not('dughry_commission_received_at', 'is', null)
+          .order('dughry_commission_received_at', ascending: false).limit(2000),
+        _client.from('provider_directory').select('provider_id,category_key'),
+        _client.from('transport_payment_submissions')
+          .select('id,amount_confirmed,reviewed_at,transaction_reference,payment_channel,status')
+          .eq('status', 'confirmed').not('reviewed_at', 'is', null)
+          .order('reviewed_at', ascending: false).limit(2000),
+        _client.from('marketplace_fee_ledger')
+          .select('id,listing_id,amount,verified_at,payment_method')
+          .not('verified_at', 'is', null)
+          .order('verified_at', ascending: false).limit(2000),
+      ]);
+      final directory = <String, Map<String, dynamic>>{};
+      for (final item in results[1] as List) {
+        final row = Map<String, dynamic>.from(item as Map);
+        directory[row['provider_id']?.toString() ?? ''] = row;
+      }
+      final loaded = <Map<String, dynamic>>[];
+      for (final item in results[0] as List) {
+        final row = Map<String, dynamic>.from(item as Map);
+        final provider = directory[row['assigned_provider_id']?.toString() ?? ''];
+        final key = provider?['category_key']?.toString() ?? '';
+        loaded.add({
+          'kind': 'commission',
+          'department': _labels[key] ?? 'قسم غير محدد',
+          'amount': _amount(row['dughry_commission_received_amount']),
+          'date': _date(row['dughry_commission_received_at']),
+          'reference': row['order_id']?.toString() ?? 'طلب',
+          'note': row['dughry_commission_receipt_note']?.toString() ?? '',
+        });
+      }
+      for (final item in results[2] as List) {
+        final row = Map<String, dynamic>.from(item as Map);
+        loaded.add({
+          'kind': 'commission', 'department': 'النقل والمواصلات',
+          'amount': _amount(row['amount_confirmed']),
+          'date': _date(row['reviewed_at']),
+          'reference': (row['transaction_reference']?.toString().isNotEmpty == true)
+              ? row['transaction_reference'].toString() : row['id'].toString(),
+          'note': 'تحصيل نقل مؤكد • ' + (row['payment_channel']?.toString() ?? ''),
+        });
+      }
+      for (final item in results[3] as List) {
+        final row = Map<String, dynamic>.from(item as Map);
+        loaded.add({
+          'kind': 'market_fee', 'department': 'رسوم السوق المفتوح',
+          'amount': _amount(row['amount']), 'date': _date(row['verified_at']),
+          'reference': row['listing_id']?.toString() ?? row['id'].toString(),
+          'note': 'رسم إدراج مؤكد • ' + (row['payment_method']?.toString() ?? ''),
+        });
+      }
+      loaded.sort((a, b) {
+        final ad = a['date'] as DateTime?;
+        final bd = b['date'] as DateTime?;
+        if (ad == null) return 1;
+        if (bd == null) return -1;
+        return bd.compareTo(ad);
+      });
+      if (!mounted) return;
+      setState(() { _rows = loaded; _loading = false; });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { _loading = false; _error = 'تعذر تحميل سجل التحصيل المركزي: ' + error.toString(); });
+    }
+  }
+
+  double _total(Iterable<Map<String, dynamic>> rows, String kind) =>
+    rows.where((row) => row['kind'] == kind)
+      .fold<double>(0, (sum, row) => sum + (row['amount'] as double));
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final todayRows = _rows.where((row) {
+      final date = row['date'] as DateTime?;
+      return date != null && date.year == now.year && date.month == now.month && date.day == now.day;
+    }).toList();
+    final monthRows = _rows.where((row) {
+      final date = row['date'] as DateTime?;
+      return date != null && date.year == now.year && date.month == now.month;
+    }).toList();
+    final departments = <String, double>{};
+    for (final row in monthRows.where((item) => item['kind'] == 'commission')) {
+      final name = row['department'] as String;
+      departments[name] = (departments[name] ?? 0) + (row['amount'] as double);
+    }
+    final departmentEntries = departments.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        const Expanded(child: Text('الإدارة المركزية لعمولات دوجري',
+          style: TextStyle(color: DughryColors.goldBright, fontSize: 14, fontWeight: FontWeight.w900))),
+        IconButton(onPressed: _loading ? null : _load, tooltip: 'تحديث سجل التحصيل',
+          icon: const Icon(Icons.refresh_rounded, color: DughryColors.goldBright)),
+      ]),
+      const Text('قراءة فقط من سجلات التحصيل المؤكد. لا يوجد إدخال يدوي للعمليات.',
+        style: TextStyle(color: DughryColors.inkText, fontSize: 10, height: 1.4)),
+      if (_loading) const LinearProgressIndicator(),
+      if (_error != null) Padding(padding: const EdgeInsets.all(10),
+        child: Text(_error!, style: const TextStyle(color: Colors.orangeAccent))),
+      if (!_loading && _error == null) ...[
+        const SizedBox(height: 10),
+        GridView.count(crossAxisCount: 2, shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 8,
+          crossAxisSpacing: 8, childAspectRatio: 2.4, children: [
+            _metric('عمولات محصلة اليوم', _money(_total(todayRows, 'commission')), Icons.verified_rounded),
+            _metric('عمولات محصلة الشهر', _money(_total(monthRows, 'commission')), Icons.payments_rounded),
+            _metric('رسوم سوق اليوم (منفصلة)', _money(_total(todayRows, 'market_fee')), Icons.storefront_rounded),
+            _metric('رسوم سوق الشهر (منفصلة)', _money(_total(monthRows, 'market_fee')), Icons.receipt_long_rounded),
+          ]),
+        const SizedBox(height: 12),
+        _sectionTitle('تفصيل عمولات الشهر حسب الإدارة'),
+        if (departmentEntries.isEmpty)
+          const Text('لا توجد عمولات موثقة التحصيل لهذا الشهر حتى الآن.',
+            style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+        ...departmentEntries.map((entry) => Card(
+          color: DughryColors.beigeSurface,
+          child: ListTile(dense: true,
+            title: Text(entry.key, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+            trailing: Text(_money(entry.value), style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+          ),
+        )),
+        const SizedBox(height: 8),
+        _sectionTitle('سجل التحصيلات المؤكدة'),
+        if (_rows.isEmpty) const Text('لا توجد تحصيلات مؤكدة مسجلة.',
+          style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+        ..._rows.take(100).map((row) => Card(
+          color: DughryColors.beigeSurface, margin: const EdgeInsets.only(bottom: 6),
+          child: ListTile(dense: true,
+            title: Text(row['department'].toString() + ' • ' + _money(row['amount'] as double),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 11, fontWeight: FontWeight.w900)),
+            subtitle: Text(_dateLabel(row['date'] as DateTime?) + ' • مرجع: ' + row['reference'].toString() +
+              ((row['note'] as String).isEmpty ? '' : '\n' + row['note'].toString()),
+              style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
+            trailing: Icon(row['kind'] == 'market_fee' ? Icons.storefront_rounded : Icons.verified_rounded,
+              color: DughryColors.goldBright, size: 18),
+          ),
+        )),
+        const Padding(padding: EdgeInsets.only(top: 8, bottom: 12),
+          child: Text('المستحق غير المثبت التحصيل لا يدخل في إجمالي الدخل. تأكيد دفع العميل لمقدم الخدمة لا يثبت وحده وصول عمولة دوجري. رسوم السوق ليست عمولات.',
+            style: TextStyle(color: DughryColors.inkText, fontSize: 10, height: 1.45))),
+      ],
+    ]);
+  }
+
+  Widget _metric(String title, String value, IconData icon) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: DughryColors.beigeSurface,
+      borderRadius: BorderRadius.circular(13), border: Border.all(color: DughryColors.borderSubtle)),
+    child: Row(children: [
+      Icon(icon, color: DughryColors.goldBright, size: 20), const SizedBox(width: 7),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center, children: [
+          Text(value, style: const TextStyle(color: DughryColors.inkText, fontSize: 14, fontWeight: FontWeight.w900)),
+          Text(title, style: const TextStyle(color: DughryColors.inkText, fontSize: 9)),
+        ])),
+    ]),
+  );
+
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.only(top: 5, bottom: 7),
+    child: Text(title, style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900, fontSize: 12)),
+  );
+}
