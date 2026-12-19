@@ -153,6 +153,20 @@ void main() {
     expect(DughryProfessionalServiceFlow.bookingStatusLabel('customer_confirmed'), contains('أكد'));
   });
 
+  test('professional customer orders remain recognizable without nested order-item reads', () {
+    final order = DughryOrderRecord(
+      orderId: 'ORD-PROFESSIONAL-TEST',
+      createdAt: DateTime(2026, 12, 19),
+      governorateAr: 'القاهرة',
+      summaryText: 'حجز كشف',
+      totalAmount: 250,
+      statusText: 'بانتظار تأكيد الموعد',
+      serviceScheduledAt: DateTime(2026, 12, 20, 10),
+      serviceMode: 'clinic',
+    );
+    expect(order.isProfessionalService, isTrue);
+  });
+
   test('a professional booking cannot mix departments or providers in one checkout', () async {
     final doctor = DughryCatalogProduct(
       id: 'TEST-DOCTOR-1',
