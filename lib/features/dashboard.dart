@@ -7381,11 +7381,11 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   if (_selectedAdminSection == 'home_tools')
                     const _DughryHomeToolsAdminPanel(),
                   if (_selectedAdminSection == 'doctors')
-                    const _DughryProfessionalDepartmentAdminPanel(role: UserRoleType.doctor, categoryKey: 'doctor_booking', title: 'إدارة الأطباء'),
+                    const _DughryProfessionalDepartmentAdminPanel(key: ValueKey('professional_admin_doctors'), role: UserRoleType.doctor, categoryKey: 'doctor_booking', title: 'إدارة الأطباء'),
                   if (_selectedAdminSection == 'technicians')
-                    const _DughryProfessionalDepartmentAdminPanel(role: UserRoleType.technician, categoryKey: 'technicians', title: 'إدارة الفنيين والعمال'),
+                    const _DughryProfessionalDepartmentAdminPanel(key: ValueKey('professional_admin_technicians'), role: UserRoleType.technician, categoryKey: 'technicians', title: 'إدارة الفنيين والعمال'),
                   if (_selectedAdminSection == 'lawyers')
-                    const _DughryProfessionalDepartmentAdminPanel(role: UserRoleType.lawyer, categoryKey: 'lawyers', title: 'إدارة المحامين'),
+                    const _DughryProfessionalDepartmentAdminPanel(key: ValueKey('professional_admin_lawyers'), role: UserRoleType.lawyer, categoryKey: 'lawyers', title: 'إدارة المحامين'),
                   if (_selectedAdminSection == 'restaurants') ...[
                     const _DughryRestaurantAccountsPanel(),
                     const SizedBox(height: 8),
