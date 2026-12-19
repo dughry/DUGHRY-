@@ -5,8 +5,9 @@ class _DughryProfessionalDepartmentAdminPanel extends StatefulWidget {
   final String categoryKey;
   final String title;
   const _DughryProfessionalDepartmentAdminPanel({
+    Key? key,
     required this.role, required this.categoryKey, required this.title,
-  });
+  }) : super(key: key);
   @override
   State<_DughryProfessionalDepartmentAdminPanel> createState() =>
       _DughryProfessionalDepartmentAdminPanelState();
