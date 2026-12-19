@@ -1021,8 +1021,8 @@ class DughryAppStateStore {
             'p_items': itemsPayload,
             if (hasProfessionalBooking) ...{
               'p_scheduled_at': (serviceSchedule!['scheduledAt'] as DateTime).toUtc().toIso8601String(),
-              'p_modes': serviceSchedule['modes'],
-              'p_notes': serviceSchedule['notes']?.toString() ?? '',
+              'p_modes': serviceSchedule!['modes'],
+              'p_notes': serviceSchedule!['notes']?.toString() ?? '',
             },
           },
         );
