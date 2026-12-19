@@ -479,7 +479,7 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
         _client.from('provider_directory').select('provider_id,category_key'),
         _client.from('transport_payment_submissions')
           .select('id,amount_confirmed,reviewed_at,transaction_reference,payment_channel,status')
-          .eq('status', 'confirmed').not('reviewed_at', 'is', null)
+          .inFilter('status', ['confirmed', 'partially_confirmed']).not('reviewed_at', 'is', null)
           .order('reviewed_at', ascending: false).limit(2000),
         _client.from('marketplace_fee_ledger')
           .select('id,listing_id,amount,verified_at,payment_method')
@@ -556,6 +556,11 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
       return date != null && date.year == now.year && date.month == now.month;
     }).toList();
     final departments = <String, double>{};
+    final dailyDepartments = <String, double>{};
+    for (final row in todayRows.where((item) => item['kind'] == 'commission')) {
+      final name = row['department'] as String;
+      dailyDepartments[name] = (dailyDepartments[name] ?? 0) + (row['amount'] as double);
+    }
     for (final row in monthRows.where((item) => item['kind'] == 'commission')) {
       final name = row['department'] as String;
       departments[name] = (departments[name] ?? 0) + (row['amount'] as double);
@@ -586,6 +591,16 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
             _metric('رسوم سوق الشهر (منفصلة)', _money(_total(monthRows, 'market_fee')), Icons.receipt_long_rounded),
           ]),
         const SizedBox(height: 12),
+        _sectionTitle('تفصيل عمولات اليوم حسب الإدارة'),
+        if (dailyDepartments.isEmpty)
+          const Text('لا توجد عمولات موثقة التحصيل اليوم.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
+        ...dailyDepartments.entries.toList()..sort((a, b) => b.value.compareTo(a.value))..map((entry) => Card(
+          color: DughryColors.beigeSurface,
+          child: ListTile(dense: true,
+            title: Text(entry.key, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
+            trailing: Text(_money(entry.value), style: const TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w900)),
+          ),
+        )),
         _sectionTitle('تفصيل عمولات الشهر حسب الإدارة'),
         if (departmentEntries.isEmpty)
           const Text('لا توجد عمولات موثقة التحصيل لهذا الشهر حتى الآن.',
