@@ -1,4 +1,4 @@
-name: Build DUGHRY Flutter APK
+name: Build DUGHRY Flutter APK # central ledger final candidate
 
 on:
   push:
