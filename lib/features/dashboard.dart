@@ -3704,6 +3704,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
 
   List<Widget> _actions(DughryOrderRecord order) {
     if ({UserRoleType.doctor, UserRoleType.technician, UserRoleType.lawyer}.contains(widget.role)) {
+      if (order.serviceScheduledAt == null || order.paymentStatus == 'confirmed') return [];
       final status = order.serviceBookingStatus.isEmpty ? 'pending_provider' : order.serviceBookingStatus;
       final serviceName = switch (widget.role) {
         UserRoleType.doctor => 'الكشف',
@@ -3839,12 +3840,6 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         ),
       );
     }
-    final isClothingProvider = {
-      UserRoleType.clothingShopOwner,
-      UserRoleType.electricalApplianceShopOwner,
-      UserRoleType.sparePartsShopOwner,
-      UserRoleType.homeToolsShopOwner,
-    }.contains(widget.role);
     final isFinancialStatementProvider = {
       UserRoleType.clothingShopOwner,
       UserRoleType.restaurantOwner,
