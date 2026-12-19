@@ -567,6 +567,8 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
     }
     final departmentEntries = departments.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final dailyDepartmentEntries = dailyDepartments.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -594,7 +596,7 @@ class _DughryCentralCommissionPanelState extends State<_DughryCentralCommissionP
         _sectionTitle('تفصيل عمولات اليوم حسب الإدارة'),
         if (dailyDepartments.isEmpty)
           const Text('لا توجد عمولات موثقة التحصيل اليوم.', style: TextStyle(color: DughryColors.inkText, fontSize: 11)),
-        ...dailyDepartments.entries.toList()..sort((a, b) => b.value.compareTo(a.value))..map((entry) => Card(
+        ...dailyDepartmentEntries.map((entry) => Card(
           color: DughryColors.beigeSurface,
           child: ListTile(dense: true,
             title: Text(entry.key, style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w800)),
