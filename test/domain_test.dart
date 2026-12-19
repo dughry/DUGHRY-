@@ -12,6 +12,7 @@ void main() {
   setUp(() {
     DughryAppStateStore.cartItems.clear();
     DughryAppStateStore.orders.clear();
+    DughryAppStateStore.submitOrderOverride = null;
     DughryLocationStore.selectedGovernorateId = 'cairo';
     DughryLocationStore.selectedCenter = 'مدينة نصر';
     DughryLocationStore.isGpsSynced = false;
@@ -23,6 +24,7 @@ void main() {
   tearDown(() {
     DughryAppStateStore.cartItems.clear();
     DughryAppStateStore.orders.clear();
+    DughryAppStateStore.submitOrderOverride = null;
   });
 
   test('legacy provider category keys map to the customer category IDs', () {
@@ -136,6 +138,54 @@ void main() {
     expect(DughryLocationStore.canonicalAreaLabel('قسم أول مدينة نصر'), 'مدينة نصر');
     expect(DughryLocationStore.areasForGovernorate('cairo'), isNot(contains('قسم أول مدينة نصر')));
     expect(DughryLocationStore.canonicalServiceCityLabel('مدينة نصر - قرية طموه'), 'مدينة نصر');
+  });
+
+  test('professional booking departments have independent lifecycle labels', () {
+    expect(DughryProfessionalServiceFlow.isProfessionalCategory('doctor_booking'), isTrue);
+    expect(DughryProfessionalServiceFlow.isProfessionalCategory('technicians'), isTrue);
+    expect(DughryProfessionalServiceFlow.isProfessionalCategory('lawyers'), isTrue);
+    expect(DughryProfessionalServiceFlow.isProfessionalCategory('transport'), isFalse);
+    expect(DughryProfessionalServiceFlow.departmentLabel('doctor_booking'), 'حجز الدكتور');
+    expect(DughryProfessionalServiceFlow.departmentLabel('technicians'), 'خدمات الفني');
+    expect(DughryProfessionalServiceFlow.departmentLabel('lawyers'), 'الاستشارات القانونية');
+    expect(DughryProfessionalServiceFlow.bookingStatusLabel('pending_provider'), contains('تأكيد'));
+    expect(DughryProfessionalServiceFlow.bookingStatusLabel('awaiting_customer_confirmation'), contains('العميل'));
+    expect(DughryProfessionalServiceFlow.bookingStatusLabel('customer_confirmed'), contains('أكد'));
+  });
+
+  test('a professional booking cannot mix departments or providers in one checkout', () async {
+    final doctor = DughryCatalogProduct(
+      id: 'TEST-DOCTOR-1',
+      nameAr: 'كشف اختبار',
+      categoryId: 'doctor_booking',
+      categoryTitleAr: 'حجز دكتور',
+      governorateAr: 'القاهرة',
+      price: 250,
+      unitLabel: 'للكشف',
+      icon: DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-DOCTOR-PROVIDER',
+    );
+    final technician = DughryCatalogProduct(
+      id: 'TEST-TECH-1',
+      nameAr: 'زيارة فني اختبار',
+      categoryId: 'technicians',
+      categoryTitleAr: 'فنيين',
+      governorateAr: 'القاهرة',
+      price: 150,
+      unitLabel: 'للزيارة',
+      icon: DughryAppStateStore.categories.first.icon,
+      badge: 'اختبار',
+      providerId: 'TEST-TECH-PROVIDER',
+    );
+    await DughryAppStateStore.addToCart(doctor);
+    await DughryAppStateStore.addToCart(technician);
+    await expectLater(
+      DughryAppStateStore.checkoutCart('القاهرة - مدينة نصر'),
+      throwsA(isA<StateError>()),
+    );
+    expect(DughryAppStateStore.cartItems, hasLength(2));
+    expect(DughryAppStateStore.orders, isEmpty);
   });
 
   test('the location catalogue contains all 27 governorates', () {
