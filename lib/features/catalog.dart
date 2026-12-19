@@ -94,7 +94,10 @@ class DughryOrderRecord {
   final DateTime? customerServiceConfirmedAt;
   final String serviceCancellationReason;
 
-  bool get isProfessionalService => DughryProfessionalServiceFlow.isProfessionalCategory(categoryId);
+  bool get isProfessionalService =>
+      DughryProfessionalServiceFlow.isProfessionalCategory(categoryId) ||
+      serviceScheduledAt != null ||
+      serviceMode.isNotEmpty;
 
   const DughryOrderRecord({
     required this.orderId,
