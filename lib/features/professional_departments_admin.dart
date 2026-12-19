@@ -93,7 +93,7 @@ class _DughryProfessionalDepartmentAdminPanelState
         final orderIds = itemRows.map((r) => r['order_id'].toString()).toSet().toList();
         if (orderIds.isNotEmpty) {
           final rawOrders = await _client.from('customer_orders')
-              .select('order_id,created_at,customer_full_name,governorate_ar,summary_text,total_amount,status_text,payment_status,service_scheduled_at,service_mode,service_notes')
+              .select('order_id,created_at,customer_full_name,governorate_ar,summary_text,total_amount,status_text,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,service_scheduled_at,service_mode,service_notes,service_booking_status,service_provider_confirmed_at,service_started_at,service_completed_at,customer_service_confirmed_at,service_cancellation_reason')
               .inFilter('order_id', orderIds).order('created_at', ascending: false).limit(200);
           orders = (rawOrders as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
         }
@@ -264,6 +264,9 @@ class _DughryProfessionalDepartmentAdminPanelState
     return labels[mode] ?? 'غير محددة';
   }
 
+  String _bookingStatusLabel(String? status) =>
+      DughryProfessionalServiceFlow.bookingStatusLabel(status ?? '');
+
   Future<void> _close(String type) async {
     if (_closing || !DughryPortalStore.isAdminAuthenticated) return;
     final start = type == 'daily' ? _today() : _weekStart();
@@ -406,10 +409,13 @@ class _DughryProfessionalDepartmentAdminPanelState
           (r['governorate_ar'] ?? '').toString() + ' • ' + (r['status_text'] ?? '').toString() +
           '\nالدفع: ' + (r['payment_status'] ?? 'غير محدد').toString() +
           (r['service_scheduled_at'] == null ? '' :
+            '\nحالة الحجز: ' + _bookingStatusLabel(r['service_booking_status']?.toString()) +
             '\nالموعد المطلوب: ' + _dateTime(r['service_scheduled_at']) +
             ' • ' + _serviceModeLabel(r['service_mode']?.toString() ?? '') +
             ((r['service_notes']?.toString().trim().isNotEmpty ?? false)
-              ? '\nملاحظات العميل: ' + r['service_notes'].toString() : '')),
+              ? '\nملاحظات العميل: ' + r['service_notes'].toString() : '') +
+            '\nنسبة دوجري: ' + ((r['commission_rate'] as num?)?.toStringAsFixed(2) ?? '0.00') +
+            '% • عمولة دوجري: ' + ((r['commission_amount'] as num?)?.toStringAsFixed(2) ?? '0.00') + ' ج.م'),
           style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 10)),
         trailing: Text(_date(r['created_at']), style: const TextStyle(color: DughryColors.royalNavyMid, fontSize: 9)),
         isThreeLine: true,
