@@ -86,6 +86,15 @@ class DughryOrderRecord {
   final DateTime? serviceScheduledAt;
   final String serviceMode;
   final String serviceNotes;
+  final String categoryId;
+  final String serviceBookingStatus;
+  final DateTime? serviceProviderConfirmedAt;
+  final DateTime? serviceStartedAt;
+  final DateTime? serviceCompletedAt;
+  final DateTime? customerServiceConfirmedAt;
+  final String serviceCancellationReason;
+
+  bool get isProfessionalService => DughryProfessionalServiceFlow.isProfessionalCategory(categoryId);
 
   const DughryOrderRecord({
     required this.orderId,
@@ -113,7 +122,41 @@ class DughryOrderRecord {
     this.serviceScheduledAt,
     this.serviceMode = '',
     this.serviceNotes = '',
+    this.categoryId = '',
+    this.serviceBookingStatus = '',
+    this.serviceProviderConfirmedAt,
+    this.serviceStartedAt,
+    this.serviceCompletedAt,
+    this.customerServiceConfirmedAt,
+    this.serviceCancellationReason = '',
   });
+}
+
+class DughryProfessionalServiceFlow {
+  static const Set<String> categoryIds = {
+    'doctor_booking', 'technicians', 'lawyers',
+  };
+
+  static bool isProfessionalCategory(String categoryId) =>
+      categoryIds.contains(categoryId);
+
+  static String departmentLabel(String categoryId) => switch (categoryId) {
+    'doctor_booking' => 'حجز الدكتور',
+    'technicians' => 'خدمات الفني',
+    'lawyers' => 'الاستشارات القانونية',
+    _ => 'الخدمة',
+  };
+
+  static String bookingStatusLabel(String status) => switch (status) {
+    'pending_provider' => 'بانتظار تأكيد مقدم الخدمة',
+    'confirmed' => 'تم تأكيد الموعد',
+    'declined' => 'اعتذر مقدم الخدمة عن الموعد',
+    'in_progress' => 'الخدمة قيد التنفيذ',
+    'awaiting_customer_confirmation' => 'بانتظار تأكيد العميل إتمام الخدمة',
+    'customer_confirmed' => 'العميل أكد إتمام الخدمة',
+    'cancelled' => 'تم إلغاء الحجز',
+    _ => 'حالة الحجز غير محددة',
+  };
 }
 
 class DughryAppStateStore {
@@ -523,6 +566,13 @@ class DughryAppStateStore {
             serviceScheduledAt: DateTime.tryParse(value['serviceScheduledAt'] as String? ?? ''),
             serviceMode: value['serviceMode'] as String? ?? '',
             serviceNotes: value['serviceNotes'] as String? ?? '',
+            categoryId: value['categoryId'] as String? ?? '',
+            serviceBookingStatus: value['serviceBookingStatus'] as String? ?? '',
+            serviceProviderConfirmedAt: DateTime.tryParse(value['serviceProviderConfirmedAt'] as String? ?? ''),
+            serviceStartedAt: DateTime.tryParse(value['serviceStartedAt'] as String? ?? ''),
+            serviceCompletedAt: DateTime.tryParse(value['serviceCompletedAt'] as String? ?? ''),
+            customerServiceConfirmedAt: DateTime.tryParse(value['customerServiceConfirmedAt'] as String? ?? ''),
+            serviceCancellationReason: value['serviceCancellationReason'] as String? ?? '',
           );
         }));
     } catch (_) {
@@ -636,7 +686,7 @@ class DughryAppStateStore {
     }
     final rows = await dughryAdminSupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,service_scheduled_at,service_mode,service_notes,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,service_scheduled_at,service_mode,service_notes,customer_order_items(product_name,quantity,unit_price,category_id)')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -650,6 +700,9 @@ class DughryAppStateStore {
 
   static DughryOrderRecord _orderFromRemote(Map<String, dynamic> row) {
     final rawItems = row['customer_order_items'] as List? ?? const [];
+    final categoryId = rawItems.isEmpty
+        ? ''
+        : (Map<String, dynamic>.from(rawItems.first as Map)['category_id'] as String? ?? '');
     final itemsSummary = rawItems.map((raw) {
       final item = Map<String, dynamic>.from(raw as Map);
       final quantity = (item['quantity'] as num?)?.toInt() ?? 1;
@@ -682,6 +735,13 @@ class DughryAppStateStore {
       serviceScheduledAt: DateTime.tryParse(row['service_scheduled_at'] as String? ?? ''),
       serviceMode: row['service_mode'] as String? ?? '',
       serviceNotes: row['service_notes'] as String? ?? '',
+      categoryId: categoryId,
+      serviceBookingStatus: row['service_booking_status'] as String? ?? '',
+      serviceProviderConfirmedAt: DateTime.tryParse(row['service_provider_confirmed_at'] as String? ?? ''),
+      serviceStartedAt: DateTime.tryParse(row['service_started_at'] as String? ?? ''),
+      serviceCompletedAt: DateTime.tryParse(row['service_completed_at'] as String? ?? ''),
+      customerServiceConfirmedAt: DateTime.tryParse(row['customer_service_confirmed_at'] as String? ?? ''),
+      serviceCancellationReason: row['service_cancellation_reason'] as String? ?? '',
     );
   }
 
@@ -690,7 +750,7 @@ class DughryAppStateStore {
     if (userId == null) return;
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price,category_id)')
         .eq('customer_user_id', userId)
         .order('created_at', ascending: false);
     orders
@@ -784,6 +844,13 @@ class DughryAppStateStore {
       serviceScheduledAt: old.serviceScheduledAt,
       serviceMode: old.serviceMode,
       serviceNotes: old.serviceNotes,
+      categoryId: old.categoryId,
+      serviceBookingStatus: old.serviceBookingStatus,
+      serviceProviderConfirmedAt: old.serviceProviderConfirmedAt,
+      serviceStartedAt: old.serviceStartedAt,
+      serviceCompletedAt: old.serviceCompletedAt,
+      customerServiceConfirmedAt: old.customerServiceConfirmedAt,
+      serviceCancellationReason: old.serviceCancellationReason,
     );
     await _persistOrders();
   }
@@ -816,6 +883,13 @@ class DughryAppStateStore {
       'serviceScheduledAt': order.serviceScheduledAt?.toIso8601String(),
       'serviceMode': order.serviceMode,
       'serviceNotes': order.serviceNotes,
+      'categoryId': order.categoryId,
+      'serviceBookingStatus': order.serviceBookingStatus,
+      'serviceProviderConfirmedAt': order.serviceProviderConfirmedAt?.toIso8601String(),
+      'serviceStartedAt': order.serviceStartedAt?.toIso8601String(),
+      'serviceCompletedAt': order.serviceCompletedAt?.toIso8601String(),
+      'customerServiceConfirmedAt': order.customerServiceConfirmedAt?.toIso8601String(),
+      'serviceCancellationReason': order.serviceCancellationReason,
     }).toList()));
   }
 
@@ -869,6 +943,16 @@ class DughryAppStateStore {
     _checkoutInProgress = true;
     try {
       if (cartItems.isEmpty) return null;
+      final professionalEntries = cartItems.where((entry) =>
+          DughryProfessionalServiceFlow.isProfessionalCategory(entry.product.categoryId)).toList();
+      final professionalCategories = professionalEntries.map((entry) => entry.product.categoryId).toSet();
+      final professionalProviders = professionalEntries.map((entry) => entry.product.providerId).whereType<String>().toSet();
+      if (professionalCategories.length > 1 || professionalProviders.length > 1) {
+        throw StateError('كل حجز مهني يتم في عملية مستقلة: احجز طبيبًا أو فنيًا أو محاميًا واحدًا في كل مرة.');
+      }
+      if (professionalEntries.isNotEmpty && serviceSchedule == null) {
+        throw StateError('حدد موعد الخدمة وطريقة تقديمها قبل تأكيد الحجز.');
+      }
       if (!DughryLocationStore.isCurrentAreaAvailable) return null;
       final selectedGovernorate = DughryLocationStore.currentGovernorate.nameAr;
       if (cartItems.any((entry) => entry.product.governorateAr != selectedGovernorate)) return null;
@@ -923,19 +1007,28 @@ class DughryAppStateStore {
             'quantity': entry.quantity,
           };
         }).toList();
-        final response = await dughrySupabase.rpc('create_customer_orders_for_providers', params: {
-          'p_order_id_prefix': orderPrefix,
-          'p_governorate_ar': selectedGovernorate,
-          'p_latitude': latitude,
-          'p_longitude': longitude,
-          'p_address_text': locationLabel,
-          'p_items': itemsPayload,
-        });
+        final hasProfessionalBooking = professionalEntries.isNotEmpty;
+        final response = await dughrySupabase.rpc(
+          hasProfessionalBooking
+              ? 'create_customer_professional_bookings'
+              : 'create_customer_orders_for_providers',
+          params: {
+            'p_order_id_prefix': orderPrefix,
+            'p_governorate_ar': selectedGovernorate,
+            'p_latitude': latitude,
+            'p_longitude': longitude,
+            'p_address_text': locationLabel,
+            'p_items': itemsPayload,
+            if (hasProfessionalBooking) ...{
+              'p_scheduled_at': (serviceSchedule!['scheduledAt'] as DateTime).toUtc().toIso8601String(),
+              'p_modes': serviceSchedule['modes'],
+              'p_notes': serviceSchedule['notes']?.toString() ?? '',
+            },
+          },
+        );
         final result = Map<String, dynamic>.from(response as Map);
         final remoteOrders = (result['orders'] as List? ?? const []);
         if (remoteOrders.isEmpty) throw StateError('لم ينشئ الخادم أي طلب.');
-        final scheduledOrderIds = <String>[];
-        final scheduledModes = <String, String>{};
         final scheduledAt = serviceSchedule?['scheduledAt'] as DateTime?;
         final modes = serviceSchedule?['modes'] as Map<String, dynamic>? ?? const {};
         final notes = serviceSchedule?['notes']?.toString() ?? '';
@@ -947,36 +1040,28 @@ class DughryAppStateStore {
           final categoryId = providerItems.isEmpty ? '' : providerItems.first.product.categoryId;
           final mode = modes[categoryId]?.toString() ?? '';
           final orderId = row['order_id'] as String;
-          if (scheduledAt != null && mode.isNotEmpty &&
-              const {'doctor_booking','technicians','lawyers'}.contains(categoryId)) {
-            scheduledOrderIds.add(orderId);
-            scheduledModes[categoryId] = mode;
-          }
+          final isProfessional = DughryProfessionalServiceFlow.isProfessionalCategory(categoryId);
           createdRecords.add(DughryOrderRecord(
             orderId: orderId,
             createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ?? createdAt,
             governorateAr: selectedGovernorate,
             summaryText: 'طلب من تاجر دوجري',
             totalAmount: total,
-            statusText: 'بانتظار الاستلام',
+            statusText: isProfessional ? 'بانتظار تأكيد الموعد من مقدم الخدمة' : 'بانتظار الاستلام',
             latitude: latitude,
             longitude: longitude,
             customerFullName: DughryCustomerAuthStore.profile?['full_name'] as String? ?? '',
             customerPhone: DughryCustomerAuthStore.profile?['phone'] as String? ?? '',
             addressText: locationLabel,
             itemsSummary: providerItems.map((entry) => '${entry.product.nameAr} × ${entry.quantity} (${entry.lineTotal.toStringAsFixed(2)} ج.م)').join('، '),
-            serviceScheduledAt: scheduledOrderIds.contains(orderId) ? scheduledAt : null,
-            serviceMode: scheduledOrderIds.contains(orderId) ? mode : '',
-            serviceNotes: scheduledOrderIds.contains(orderId) ? notes : '',
+            commissionRate: (row['commission_rate'] as num?)?.toDouble() ?? 0,
+            commissionAmount: (row['commission_amount'] as num?)?.toDouble() ?? 0,
+            serviceScheduledAt: isProfessional ? scheduledAt : null,
+            serviceMode: isProfessional ? mode : '',
+            serviceNotes: isProfessional ? notes : '',
+            categoryId: categoryId,
+            serviceBookingStatus: isProfessional ? 'pending_provider' : '',
           ));
-        }
-        if (scheduledOrderIds.isNotEmpty && scheduledAt != null) {
-          await dughrySupabase.rpc('set_customer_orders_service_schedule', params: {
-            'p_order_ids': scheduledOrderIds,
-            'p_scheduled_at': scheduledAt.toUtc().toIso8601String(),
-            'p_modes': scheduledModes,
-            'p_notes': notes,
-          });
         }
       }
 
