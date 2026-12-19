@@ -2539,10 +2539,18 @@ class _CartTabView extends StatelessWidget {
                 onPressed: () async {
                   final ready = await _ensureCustomerReadyForCheckout(context);
                   if (!ready) return;
-                  final serviceCategories = items
-                      .map((entry) => entry.product.categoryId)
-                      .where((id) => const {'doctor_booking','technicians','lawyers'}.contains(id))
-                      .toSet();
+                  final professionalEntries = items.where((entry) =>
+                      DughryProfessionalServiceFlow.isProfessionalCategory(entry.product.categoryId)).toList();
+                  final serviceCategories = professionalEntries
+                      .map((entry) => entry.product.categoryId).toSet();
+                  final professionalProviders = professionalEntries
+                      .map((entry) => entry.product.providerId).whereType<String>().toSet();
+                  if (serviceCategories.length > 1 || professionalProviders.length > 1) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('كل حجز مهني يتم منفصلًا: اختر طبيبًا واحدًا أو فنيًا واحدًا أو محاميًا واحدًا في كل عملية.'),
+                    ));
+                    return;
+                  }
                   Map<String, dynamic>? serviceSchedule;
                   if (serviceCategories.isNotEmpty) {
                     serviceSchedule = await _collectProfessionalServiceSchedule(context, serviceCategories);
@@ -2656,19 +2664,24 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
 
   Future<void> _confirmReceived(DughryOrderRecord order) async {
     try {
-      await dughrySupabase.rpc('confirm_customer_order_received', params: {
-        'p_order_id': order.orderId,
-      });
+      await dughrySupabase.rpc(
+        order.isProfessionalService
+            ? 'confirm_professional_service_completion'
+            : 'confirm_customer_order_received',
+        params: {'p_order_id': order.orderId},
+      );
       await _refresh();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تأكيد استلام الطلب وإبلاغ الإدارة.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(order.isProfessionalService
+              ? 'تم تأكيد إتمام الخدمة وإبلاغ مقدم الخدمة.'
+              : 'تم تأكيد استلام الطلب وإبلاغ الإدارة.'),
+        ));
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر تأكيد الاستلام: $error')),
+          SnackBar(content: Text('تعذر تأكيد الإتمام: $error')),
         );
       }
     }
@@ -2676,14 +2689,19 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
 
   Future<void> _confirmPayment(DughryOrderRecord order) async {
     try {
-      await dughrySupabase.rpc('confirm_customer_order_payment', params: {
-        'p_order_id': order.orderId,
-      });
+      await dughrySupabase.rpc(
+        order.isProfessionalService
+            ? 'confirm_professional_service_customer_payment'
+            : 'confirm_customer_order_payment',
+        params: {'p_order_id': order.orderId},
+      );
       await _refresh();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم تسجيل تأكيدك للدفع. بانتظار تأكيد التاجر.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(order.isProfessionalService
+              ? 'تم تسجيل تأكيد دفع قيمة الخدمة. بانتظار تأكيد مقدم الخدمة.'
+              : 'تم تسجيل تأكيدك للدفع. بانتظار تأكيد التاجر.'),
+        ));
       }
     } catch (error) {
       if (mounted) {
@@ -2691,6 +2709,34 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
           SnackBar(content: Text('تعذر تأكيد الدفع: $error')),
         );
       }
+    }
+  }
+
+  Future<void> _cancelProfessionalBooking(DughryOrderRecord order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء الحجز'),
+        content: const Text('هل تريد إلغاء هذا الحجز؟ يمكن الإلغاء قبل بدء الخدمة فقط.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('تأكيد الإلغاء')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await dughrySupabase.rpc('cancel_professional_service_booking', params: {
+        'p_order_id': order.orderId,
+      });
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إلغاء الحجز وإبلاغ مقدم الخدمة.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر إلغاء الحجز: $error')),
+      );
     }
   }
 
@@ -2911,6 +2957,8 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                     style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800),
                   )),
                 ]),
+                Text('حالة الحجز: ${DughryProfessionalServiceFlow.bookingStatusLabel(o.serviceBookingStatus)}',
+                  style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
                 if (o.serviceNotes.isNotEmpty)
                   Text('ملاحظاتك: ${o.serviceNotes}', style: const TextStyle(color: DughryColors.inkText, fontSize: 10)),
               ],
@@ -2947,7 +2995,16 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   ),
                 ],
               ),
-              if (o.deliveryStatus == 'delivered' && o.customerReceivedAt == null) ...[
+              if (o.isProfessionalService &&
+                  o.serviceBookingStatus == 'awaiting_customer_confirmation') ...[
+                const SizedBox(height: 12),
+                SizedBox(width: double.infinity, child: FilledButton.icon(
+                  onPressed: () => _confirmReceived(o),
+                  icon: const Icon(Icons.verified_outlined),
+                  label: const Text('تأكيد إتمام الخدمة'),
+                )),
+              ] else if (!o.isProfessionalService &&
+                  o.deliveryStatus == 'delivered' && o.customerReceivedAt == null) ...[
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
@@ -2957,6 +3014,15 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                     label: const Text('تأكيد استلام الطلب'),
                   ),
                 ),
+              ],
+              if (o.isProfessionalService &&
+                  {'pending_provider','confirmed'}.contains(o.serviceBookingStatus)) ...[
+                const SizedBox(height: 6),
+                SizedBox(width: double.infinity, child: TextButton.icon(
+                  onPressed: () => _cancelProfessionalBooking(o),
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: const Text('إلغاء الحجز'),
+                )),
               ],
               if (o.customerReceivedAt != null) ...[
                 const SizedBox(height: 10),
@@ -2992,7 +3058,7 @@ class _OrdersTabViewState extends State<_OrdersTabView> {
                   SizedBox(width: double.infinity, child: OutlinedButton.icon(
                     onPressed: () => _submitReview(o),
                     icon: const Icon(Icons.star_rate_rounded),
-                    label: const Text('قيّم التاجر والطلب'),
+                    label: Text(o.isProfessionalService ? 'قيّم مقدم الخدمة' : 'قيّم التاجر والطلب'),
                   )),
                 ] else
                   const Padding(padding: EdgeInsets.only(top: 7), child: Text('شكرًا لك، تم تسجيل تقييمك.', style: TextStyle(color: DughryColors.goldBright, fontWeight: FontWeight.w700))),
@@ -3506,6 +3572,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
         UserRoleType.electricalApplianceShopOwner => 'electrical_appliances',
         UserRoleType.sparePartsShopOwner => 'spare_parts',
         UserRoleType.homeToolsShopOwner => 'home_tools',
+        UserRoleType.doctor => 'doctor_booking',
+        UserRoleType.technician => 'technicians',
+        UserRoleType.lawyer => 'lawyers',
         _ => null,
       };
       if (departmentCategory != null) {
@@ -3513,7 +3582,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
             .from('registration_requests')
             .select('id')
             .eq('user_id', user.id)
-            .eq('role', 'merchant')
+            .inFilter('role', ['merchant', 'doctor', 'technician'])
             .eq('status', 'active')
             .order('created_at', ascending: false)
             .limit(30);
@@ -3547,7 +3616,7 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       }
       final rows = await dughrySupabase
           .from('customer_orders')
-          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,service_scheduled_at,service_mode,service_notes,customer_order_items(product_name,quantity,unit_price)')
+          .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,customer_received_at,commission_rate,commission_amount,provider_confirmation_status,service_scheduled_at,service_mode,service_notes,service_booking_status,service_provider_confirmed_at,service_started_at,service_completed_at,customer_service_confirmed_at,service_cancellation_reason,customer_order_items(product_name,quantity,unit_price,category_id)')
           .eq('assigned_provider_id', providerId)
           .order('created_at', ascending: false)
           .limit(100);
@@ -3595,6 +3664,23 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
     }
   }
 
+  Future<void> _professionalAct(DughryOrderRecord order, String action) async {
+    try {
+      await dughrySupabase.rpc('update_professional_service_booking', params: {
+        'p_order_id': order.orderId,
+        'p_action': action,
+      });
+      await _refresh();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تحديث حالة الحجز وإبلاغ العميل.')),
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث الحجز: $error')),
+      );
+    }
+  }
+
   Future<void> _act(DughryOrderRecord order, String action) async {
     try {
       await dughrySupabase.rpc('update_merchant_order_status', params: {
@@ -3617,6 +3703,53 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
   }
 
   List<Widget> _actions(DughryOrderRecord order) {
+    if ({UserRoleType.doctor, UserRoleType.technician, UserRoleType.lawyer}.contains(widget.role)) {
+      final status = order.serviceBookingStatus.isEmpty ? 'pending_provider' : order.serviceBookingStatus;
+      final serviceName = switch (widget.role) {
+        UserRoleType.doctor => 'الكشف',
+        UserRoleType.technician => 'الزيارة والخدمة',
+        _ => 'الاستشارة',
+      };
+      if (status == 'pending_provider') {
+        return [
+          FilledButton(onPressed: () => _professionalAct(order, 'confirm_booking'),
+            child: const Text('تأكيد الموعد')),
+          OutlinedButton(onPressed: () => _professionalAct(order, 'decline_booking'),
+            child: const Text('اعتذار عن الحجز')),
+        ];
+      }
+      if (status == 'confirmed') {
+        return [FilledButton(onPressed: () => _professionalAct(order, 'start_service'),
+          child: Text('بدء $serviceName'))];
+      }
+      if (status == 'in_progress') {
+        return [FilledButton(onPressed: () => _professionalAct(order, 'complete_service'),
+          child: Text('تأكيد إتمام $serviceName'))];
+      }
+      if (status == 'customer_confirmed' &&
+          order.paymentMethod == 'cash_on_delivery' &&
+          order.merchantPaidAt == null) {
+        return [FilledButton.icon(
+          onPressed: () async {
+            try {
+              await dughrySupabase.rpc('confirm_professional_service_provider_payment',
+                params: {'p_order_id': order.orderId});
+              await _refresh();
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('تم تسجيل استلام المبلغ وتحديث كشف الحساب.')),
+              );
+            } catch (error) {
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('تعذر تأكيد استلام المبلغ: $error')),
+              );
+            }
+          },
+          icon: const Icon(Icons.payments_rounded),
+          label: const Text('تأكيد استلام المبلغ'),
+        )];
+      }
+      return [];
+    }
     if (order.statusText == 'ملغي') return [];
     // Restaurant owners control acceptance/rejection; no admin approval is required.
     final canRespondToNewOrder = widget.role == UserRoleType.restaurantOwner ||
@@ -3719,6 +3852,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       UserRoleType.electricalApplianceShopOwner,
       UserRoleType.sparePartsShopOwner,
       UserRoleType.homeToolsShopOwner,
+      UserRoleType.doctor,
+      UserRoleType.technician,
+      UserRoleType.lawyer,
     }.contains(widget.role);
     final providerDepartmentLabel = switch (widget.role) {
       UserRoleType.clothingShopOwner => 'الملابس',
@@ -3727,6 +3863,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
       UserRoleType.electricalApplianceShopOwner => 'الأجهزة الكهربائية',
       UserRoleType.sparePartsShopOwner => 'قطع الغيار',
       UserRoleType.homeToolsShopOwner => 'الأدوات والمستلزمات المنزلية',
+      UserRoleType.doctor => 'حجز الأطباء',
+      UserRoleType.technician => 'خدمات الفنيين والعمال',
+      UserRoleType.lawyer => 'المحاماة والاستشارات القانونية',
       _ => 'النشاط',
     };
     final now = DateTime.now();
@@ -3893,6 +4032,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                         'الموعد المطلوب: ${order.serviceScheduledAt!.toLocal().toString().substring(0, 16)} • ${_professionalServiceModeLabel(order.serviceMode)}' +
                         (order.serviceNotes.isEmpty ? '' : '\nملاحظات العميل: ${order.serviceNotes}'),
                         style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
+                    if (order.isProfessionalService)
+                      Text('حالة الحجز: ${DughryProfessionalServiceFlow.bookingStatusLabel(order.serviceBookingStatus)}',
+                        style: const TextStyle(color: DughryColors.goldBright, fontSize: 11, fontWeight: FontWeight.w800)),
                     Text(
                       order.paymentStatus == 'confirmed'
                           ? 'الدفع: تم تأكيده من العميل والتاجر'
@@ -3913,9 +4055,9 @@ class _MerchantOrdersPanelState extends State<_MerchantOrdersPanel> {
                             fontWeight: FontWeight.w900)),
                       ],
                     ),
-                    if (isClothingProvider) ...[
+                    if (isFinancialStatementProvider) ...[
                       const SizedBox(height: 5),
-                      Text('نسبة دوجري وقت الطلب: ${order.commissionRate.toStringAsFixed(2)}% • عمولة دوجري على الطلب: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
+                      Text('قيمة الخدمة: ${order.totalAmount.toStringAsFixed(2)} ج.م • نسبة دوجري: ${order.commissionRate.toStringAsFixed(2)}% • عمولة دوجري: ${order.commissionAmount.toStringAsFixed(2)} ج.م',
                         style: const TextStyle(color: DughryColors.goldBright, fontSize: 11,
                           fontWeight: FontWeight.w800)),
                     ],
