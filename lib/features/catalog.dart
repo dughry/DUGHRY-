@@ -686,7 +686,7 @@ class DughryAppStateStore {
     }
     final rows = await dughryAdminSupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,service_scheduled_at,service_mode,service_notes,customer_order_items(product_name,quantity,unit_price,category_id)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,service_scheduled_at,service_mode,service_notes,service_booking_status,service_provider_confirmed_at,service_started_at,service_completed_at,customer_service_confirmed_at,service_cancellation_reason,customer_order_items(product_name,quantity,unit_price,category_id)')
         .order('created_at', ascending: false);
     final remoteOrders = (rows as List).map((raw) {
       final row = Map<String, dynamic>.from(raw as Map);
@@ -750,7 +750,7 @@ class DughryAppStateStore {
     if (userId == null) return;
     final rows = await dughrySupabase
         .from('customer_orders')
-        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,customer_order_items(product_name,quantity,unit_price,category_id)')
+        .select('order_id,created_at,governorate_ar,summary_text,total_amount,status_text,latitude,longitude,customer_full_name,customer_phone,address_text,admin_approval_status,preparation_status,delivery_status,payment_status,payment_method,customer_paid_at,merchant_paid_at,commission_rate,commission_amount,customer_received_at,service_scheduled_at,service_mode,service_notes,service_booking_status,service_provider_confirmed_at,service_started_at,service_completed_at,customer_service_confirmed_at,service_cancellation_reason,customer_order_items(product_name,quantity,unit_price,category_id)')
         .eq('customer_user_id', userId)
         .order('created_at', ascending: false);
     orders
