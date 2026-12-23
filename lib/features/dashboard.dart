@@ -394,7 +394,22 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         foregroundColor: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
         elevation: 0,
         leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
+          tooltip: 'رجوع',
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+              return;
+            }
+            // The dashboard is the app's root route. Never pop it, or the
+            // app can be left on a blank screen. Return to Home instead.
+            if (_bottomNavIndex != 0 || _selectedCategoryFilterId != null) {
+              setState(() {
+                _bottomNavIndex = 0;
+                _selectedCategoryFilterId = null;
+              });
+            }
+          },
           icon: Icon(
             Icons.arrow_forward_rounded,
             color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
