@@ -89,6 +89,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
       return;
     }
     final provider = _providers.firstWhere((p) => p['id'].toString() == _providerId);
+    final wasEditing = _editingAdId != null;
     setState(() => _saving = true);
     try {
       final imageUrl = await _resolveImage(provider);
@@ -104,20 +105,19 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         'title': _title.text.trim(),
         'subtitle': _subtitle.text.trim(),
         'image_url': imageUrl,
-        'is_active': false,
         'sort_order': _slot,
         'updated_at': DateTime.now().toIso8601String(),
       };
       if (_editingAdId != null) {
         await _client.from('homepage_ads').update(payload).eq('id', _editingAdId!);
       } else {
-        await _client.from('homepage_ads').insert({...payload, 'created_by': user?.id});
+        await _client.from('homepage_ads').insert({...payload, 'is_active': false, 'created_by': user?.id});
       }
       _title.clear();
       _subtitle.clear();
       if (mounted) setState(() { _banner = null; _editingAdId = null; _existingImageUrl = null; });
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_editingAdId == null ? 'تم حفظ الإعلان كمسودة. فعّله بعد مراجعة صورته ونصه.' : 'تم تحديث الإعلان.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(wasEditing ? 'تم تحديث الإعلان.' : 'تم حفظ الإعلان كمسودة. فعّله بعد مراجعة صورته ونصه.')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الإعلان: $e')));
     } finally {
