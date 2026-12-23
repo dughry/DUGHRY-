@@ -1686,8 +1686,24 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
           .select('id,slot,title,subtitle,image_url,target_phone')
           .eq('is_active', true).order('slot').limit(3);
       if (!mounted) return;
+      final activeAds = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final occupiedSlots = activeAds.map((ad) => (ad['slot'] as num).toInt()).toSet();
+      for (var slot = 1; slot <= 3; slot++) {
+        if (!occupiedSlots.contains(slot)) {
+          activeAds.add({
+            'slot': slot,
+            'title': 'مساحة إعلانية متاحة',
+            'subtitle': 'سيتم عرض إعلان جديد قريبًا',
+            'image_url': '',
+            'target_phone': '',
+            'is_placeholder': true,
+          });
+        }
+      }
+      activeAds.sort((a, b) => (a['slot'] as num).compareTo(b['slot'] as num));
+      if (!mounted) return;
       setState(() {
-        _ads = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        _ads = activeAds;
         _loadingAds = false;
       });
       _startRotation();
@@ -1762,7 +1778,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                 borderRadius: BorderRadius.circular(23),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => _contactProvider(ad),
+                  onTap: ad['is_placeholder'] == true ? null : () => _contactProvider(ad),
                   child: Stack(fit: StackFit.expand, children: [
                     if (imageUrl.isNotEmpty) Image.network(imageUrl, fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B5144))),
