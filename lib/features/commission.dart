@@ -32,7 +32,7 @@ Future<int> _notifyCommissionUpdate(
   final ids = recipientUserIds.toSet()..removeWhere((id) => id.trim().isEmpty);
   if (ids.isEmpty) return 0;
   final body = enabled
-      ? 'أعلنت إدارة دوجري عمولة بنسبة ${rate.toStringAsFixed(2)}% على الطلبات الجديدة ${effectiveAt == null ? 'من الآن' : 'اعتبارًا من $effectiveAt'}. لا يوجد قبول أو رفض للنسبة داخل التطبيق؛ يمكنك الاستمرار أو التوقف عن استخدام دوجري.'
+      ? 'أعلنت إدارة دوجري عمولة بنسبة ${rate.toStringAsFixed(2)}% على الطلبات الجديدة ${effectiveAt == null ? "من الآن" : "اعتبارًا من التاريخ المعلن"}. لا يوجد قبول أو رفض للنسبة داخل التطبيق؛ يمكنك الاستمرار أو التوقف عن استخدام دوجري.'
       : 'أعلنت إدارة دوجري إيقاف العمولة على الطلبات الجديدة حتى إشعار آخر. لا يوجد قبول أو رفض للنسبة داخل التطبيق؛ يمكنك الاستمرار أو التوقف عن استخدام دوجري.';
   try {
     await client.from('in_app_notifications').insert(ids.map((id) => {
