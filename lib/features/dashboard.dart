@@ -1793,31 +1793,87 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: ad['is_placeholder'] == true ? null : () => _contactProvider(ad),
-                  child: Stack(fit: StackFit.expand, children: [
-                    if (imageUrl.isNotEmpty) Image.network(imageUrl, fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B5144))),
-                    DecoratedBox(decoration: BoxDecoration(
-                      gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
-                        colors: [Colors.black.withValues(alpha: .82), Colors.black.withValues(alpha: .08)]),
-                    )),
-                    Positioned(right: 14, left: 14, bottom: 12, top: 12,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
-                        Text((ad['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
-                        if ((ad['subtitle'] ?? '').toString().isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text((ad['subtitle'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
-                        ],
-                        const SizedBox(height: 7),
-                        const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.phone_in_talk_rounded, color: DughryColors.goldBright, size: 16),
-                          SizedBox(width: 5),
-                          Text('اضغط للتواصل وطلب الخدمة', style: TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900)),
-                        ]),
-                      ]),
-                    ),
-                  ]),
+                  child: Row(
+                    textDirection: TextDirection.rtl,
+                    children: [
+                      // Keep the provider portrait fully visible at the side of the ad.
+                      Container(
+                        width: 112,
+                        height: double.infinity,
+                        color: const Color(0xFF102D29),
+                        alignment: Alignment.center,
+                        child: imageUrl.isNotEmpty
+                            ? Image.network(
+                                imageUrl,
+                                width: 112,
+                                height: double.infinity,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.center,
+                                errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.person_rounded, color: Colors.white54, size: 42),
+                              )
+                            : const Icon(Icons.campaign_rounded, color: Colors.white54, size: 38),
+                      ),
+                      Expanded(
+                        child: Container(
+                          height: double.infinity,
+                          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 10),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerRight,
+                              end: Alignment.centerLeft,
+                              colors: [
+                                Colors.black.withValues(alpha: .88),
+                                Colors.black.withValues(alpha: .48),
+                              ],
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                (ad['title'] ?? '').toString(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  shadows: [Shadow(color: Colors.black54, blurRadius: 6)],
+                                ),
+                              ),
+                              if ((ad['subtitle'] ?? '').toString().isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  (ad['subtitle'] ?? '').toString(),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11),
+                                ),
+                              ],
+                              const SizedBox(height: 7),
+                              const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.phone_in_talk_rounded, color: DughryColors.goldBright, size: 16),
+                                  SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      'اضغط للتواصل وطلب الخدمة',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
