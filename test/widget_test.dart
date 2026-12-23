@@ -17,8 +17,9 @@ void main() {
   testWidgets('DUGHRY opens its Arabic customer dashboard', (tester) async {
     addTearDown(() => dughryAdminSupabase.auth.stopAutoRefresh());
     await tester.pumpWidget(const DughryApp());
-    await tester.pump();
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    // The dashboard intentionally contains repeating floating animations.
+    // Pump a bounded frame rather than waiting for an animation to settle.
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('دوجري | عميل'), findsOneWidget);
     expect(find.text('الرئيسية'), findsOneWidget);
