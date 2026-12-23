@@ -8,6 +8,7 @@ on:
       - work/marketplace-completion-from-854-2026-12-18
       - work/doctor-technician-lawyer-independent-flows-from-860-2026-12-19
       - work/homepage-ad-management-from-884-2026-12-23
+      - work/provider-chat-unified-category-art-from-895-2026-12-23
   workflow_dispatch:
 
 permissions:
