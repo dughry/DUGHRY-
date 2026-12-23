@@ -1730,6 +1730,23 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     });
   }
 
+  Future<void> _callProvider(Map<String, dynamic> ad) async {
+    final phone = (ad['target_phone'] ?? '').toString().trim();
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رقم التواصل غير متاح لهذا مقدم الخدمة حاليًا.')),
+      );
+      return;
+    }
+    final uri = Uri(scheme: 'tel', path: phone);
+    final launched = await launchUrl(uri);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح الاتصال على هذا الجهاز.')),
+      );
+    }
+  }
+
   Future<void> _contactProvider(Map<String, dynamic> ad) async {
     final user = dughrySupabase.auth.currentUser;
     if (user == null) {
@@ -1802,7 +1819,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                 borderRadius: BorderRadius.circular(23),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: ad['is_placeholder'] == true ? null : () => _contactProvider(ad),
+                  onTap: null, // Contact actions are separate: call or in-app chat.
                   child: Row(
                     textDirection: TextDirection.rtl,
                     children: [
@@ -1863,17 +1880,41 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                                 ),
                               ],
                               const SizedBox(height: 7),
-                              const Row(
-                                mainAxisSize: MainAxisSize.min,
+                              Row(
                                 children: [
-                                  Icon(Icons.chat_bubble_rounded, color: DughryColors.goldBright, size: 16),
-                                  SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      'اضغط لمراسلة مقدم الخدمة',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: ad['is_placeholder'] == true
+                                          ? null
+                                          : () => _callProvider(ad),
+                                      icon: const Icon(Icons.call_rounded, size: 14),
+                                      label: const Text('اتصال', maxLines: 1),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: DughryColors.goldBright,
+                                        side: const BorderSide(color: DughryColors.goldBright),
+                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                        minimumSize: const Size(0, 34),
+                                        visualDensity: VisualDensity.compact,
+                                        textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      onPressed: ad['is_placeholder'] == true
+                                          ? null
+                                          : () => _contactProvider(ad),
+                                      icon: const Icon(Icons.chat_bubble_rounded, size: 14),
+                                      label: const Text('محادثة', maxLines: 1),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: DughryColors.goldBright,
+                                        foregroundColor: DughryColors.royalNavyDeep,
+                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                        minimumSize: const Size(0, 34),
+                                        visualDensity: VisualDensity.compact,
+                                        textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900),
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -9074,19 +9115,17 @@ class _DughryFloatingCategoryImageState
   late final AnimationController _controller;
   late final Animation<double> _float;
 
-  static const Map<String, String> _categoryAssets = {
-    'hotels': 'assets/images/category_hotels.svg',
-    'doctor_booking': 'assets/images/category_doctor_booking.svg',
-    'transport': 'assets/images/category_transport.svg',
-    'home_tools': 'assets/images/category_home_tools.svg',
-    'technicians': 'assets/images/category_technicians.svg',
-    'spare_parts': 'assets/images/category_spare_parts.svg',
-    'electrical_appliances': 'assets/images/category_electrical_appliances.svg',
-    'clothing': 'assets/images/category_clothing.svg',
-    'restaurants': 'assets/images/category_restaurants.svg',
-    'open_market': 'assets/images/category_open_market.svg',
-    'supermarkets': 'assets/images/category_supermarkets.svg',
-    'lawyers': 'assets/images/category_lawyers.svg',
+  static const Map<String, int> _atlasIndexes = {
+    'hotels': 0,
+    'doctor_booking': 1,
+    'transport': 2,
+    'home_tools': 3,
+    'technicians': 4,
+    'spare_parts': 5,
+    'electrical_appliances': 6,
+    'clothing': 7,
+    'restaurants': 8,
+    'open_market': 9,
   };
 
   @override
@@ -9109,13 +9148,86 @@ class _DughryFloatingCategoryImageState
 
   @override
   Widget build(BuildContext context) {
-    final assetPath = _categoryAssets[widget.categoryId];
-    if (assetPath == null) {
-      return SizedBox(width: widget.size, height: widget.size);
+    if (widget.categoryId == 'supermarkets' || widget.categoryId == 'lawyers') {
+      final assetPath = widget.categoryId == 'supermarkets'
+          ? 'assets/images/category_supermarkets.svg'
+          : 'assets/images/category_lawyers.svg';
+      final specialFrame = Container(
+        width: widget.size,
+        height: widget.size,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, DughryColors.beigeSurface, DughryColors.beigeRaised],
+          ),
+          border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.52), width: 1),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33172A42), blurRadius: 11, offset: Offset(0, 5)),
+            BoxShadow(color: Colors.white, blurRadius: 3, offset: Offset(-1, -1)),
+          ],
+        ),
+        child: ClipOval(
+          child: SvgPicture.asset(assetPath, fit: BoxFit.cover),
+        ),
+      );
+      return AnimatedBuilder(
+        animation: _controller,
+        child: specialFrame,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, _float.value),
+          child: child,
+        ),
+      );
     }
-
-    // Each department keeps its original vector artwork inside one shared
-    // ivory-and-gold frame, so every illustration remains sharp at any size.
+    final index = _atlasIndexes[widget.categoryId];
+    if (index == null) {
+      if (widget.categoryId != 'lawyers') {
+        return SizedBox(width: widget.size, height: widget.size);
+      }
+      return Container(
+        width: widget.size,
+        height: widget.size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(colors: [Colors.white, DughryColors.beigeRaised]),
+          border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.52)),
+        ),
+        child: const Icon(Icons.gavel_rounded, color: DughryColors.royalNavyMid),
+      );
+    }
+    final crop = ClipRect(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          const sourceWidth = 64.0;
+          const sourceHeight = 57.0;
+          final scale = constraints.maxWidth / sourceWidth;
+          return SizedBox(
+            width: constraints.maxWidth,
+            height: constraints.maxHeight,
+            child: Stack(
+              clipBehavior: Clip.hardEdge,
+              children: [
+                Positioned(
+                  left: -(index % 5) * sourceWidth * scale,
+                  top: -(index ~/ 5) * sourceHeight * scale,
+                  width: 320 * scale,
+                  height: 114 * scale,
+                  child: Image.asset(
+                    'assets/images/home_visuals_atlas.webp',
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    // Circular ivory bezel, raised shadow and the same gentle bounce for every category.
     final framed = Container(
       width: widget.size,
       height: widget.size,
@@ -9127,47 +9239,22 @@ class _DughryFloatingCategoryImageState
           end: Alignment.bottomRight,
           colors: [Colors.white, DughryColors.beigeSurface, DughryColors.beigeRaised],
         ),
-        border: Border.all(
-          color: DughryColors.goldMuted.withValues(alpha: 0.52),
-          width: 1,
-        ),
+        border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.52), width: 1),
         boxShadow: const [
           BoxShadow(color: Color(0x33172A42), blurRadius: 11, offset: Offset(0, 5)),
           BoxShadow(color: Colors.white, blurRadius: 3, offset: Offset(-1, -1)),
         ],
       ),
-      child: ClipOval(
-        child: ColoredBox(
-          color: DughryColors.beigeSurface,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: FutureBuilder<String>(
-            future: rootBundle.loadString(assetPath),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const SizedBox.expand();
-              }
-              // Normalize only the full-canvas background; preserve each
-              // department's original illustration and its colors.
-              final unifiedSvg = snapshot.data!.replaceFirst(
-                RegExp(r'(<rect[^>]*fill=)"url\(#(?:bg|g)\)"'),
-                r'$1"#F1E4C9"',
-              );
-              return SvgPicture.string(
-                unifiedSvg,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-              );
-            },
-          ),
-          ),
-        ),
-      ),
+      child: ClipOval(child: crop),
     );
 
     return AnimatedBuilder(
       animation: _controller,
-      child: framed,
+      child: SizedBox(
+        width: widget.size,
+        height: widget.size,
+        child: framed,
+      ),
       builder: (context, child) => Transform.translate(
         offset: Offset(0, _float.value),
         child: child,
