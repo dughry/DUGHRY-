@@ -140,7 +140,10 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
     if (_error != null) return Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(_error!)));
-    final selected = _providers.where((p) => p['id'].toString() == _providerId).firstOrNull;
+    Map<String, dynamic>? selected;
+    for (final provider in _providers) {
+      if (provider['id'].toString() == _providerId) { selected = provider; break; }
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(color: DughryColors.beigeSurface, child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const Text('إنشاء إعلان جديد للواجهة', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
