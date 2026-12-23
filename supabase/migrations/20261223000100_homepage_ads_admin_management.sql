@@ -16,8 +16,6 @@ create table if not exists public.homepage_ads (
 );
 create index if not exists homepage_ads_active_slot_idx
   on public.homepage_ads(slot, sort_order) where is_active = true;
-create unique index if not exists homepage_ads_one_active_per_slot_idx
-  on public.homepage_ads(slot) where is_active = true;
 alter table public.homepage_ads enable row level security;
 revoke all on public.homepage_ads from anon, authenticated;
 grant select on public.homepage_ads to anon, authenticated;
