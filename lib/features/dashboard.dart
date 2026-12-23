@@ -435,31 +435,6 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'تغيير المحافظة والمنطقة',
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyMid : DughryColors.skyBackground,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                ),
-                builder: (_) => _GovernorateGpsSheet(
-                  onLocationChanged: () {
-                    setState(() {});
-                    widget.onLocationUpdated?.call();
-                  },
-                ),
-              );
-            },
-            icon: Icon(
-              Icons.location_on_rounded,
-              color: _bottomNavIndex == 0 ? DughryColors.silverPrimary : DughryColors.inkText,
-            ),
-          ),
-        ],
       ),
       body: Container(
         decoration: const BoxDecoration(
@@ -658,7 +633,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
       padding: const EdgeInsets.all(16),
       children: [
         Container(
-          height: (MediaQuery.sizeOf(context).width - 32) / 3.03,
+          height: (MediaQuery.sizeOf(context).width - 32) / 4.05,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
@@ -853,79 +828,85 @@ class _HomeTabViewState extends State<_HomeTabView> {
             style: const TextStyle(color: Color(0xFF1B3029), fontSize: 14),
           ),
         ),
-        const SizedBox(height: 17),
-        const _DughryAdsCarousel(),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              colors: areaAvailable
-                  ? [
-                      const Color(0xFF173D3A),
-                      DughryColors.royalNavyCard,
-                    ]
-                  : [
-                      const Color(0xFF3A3020),
-                      DughryColors.royalNavyCard,
-                    ],
-            ),
-            border: Border.all(
-              color: areaAvailable
-                  ? const Color(0xFF75C9A4).withValues(alpha: 0.55)
-                  : DughryColors.silverPrimary.withValues(alpha: 0.45),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: DughryColors.silverPrimary.withValues(alpha: 0.13),
+        const SizedBox(height: 8),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: DughryColors.royalNavyMid,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                 ),
-                child: Icon(
-                  areaAvailable ? Icons.location_on_rounded : Icons.schedule_rounded,
-                  color: areaAvailable ? const Color(0xFF8FE0B8) : DughryColors.silverBright,
-                  size: 21,
+                builder: (_) => _GovernorateGpsSheet(
+                  onLocationChanged: () {
+                    if (mounted) setState(() {});
+                  },
+                ),
+              );
+            },
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 44),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                color: areaAvailable
+                    ? const Color(0xFF173D3A)
+                    : const Color(0xFF3A3020),
+                border: Border.all(
+                  color: areaAvailable
+                      ? const Color(0xFF75C9A4).withValues(alpha: 0.48)
+                      : DughryColors.silverPrimary.withValues(alpha: 0.42),
                 ),
               ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      areaAvailable ? 'دوجري متاح في منطقتك' : 'دوجري قريباً في منطقتك',
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.location_on_rounded,
+                    color: areaAvailable
+                        ? const Color(0xFF8FE0B8)
+                        : DughryColors.silverBright,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'متاح في منطقتك الآن: ${widget.gov.nameAr} • ${DughryLocationStore.selectedCenter}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: DughryColors.silverBright,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${widget.gov.nameAr} • ${DughryLocationStore.selectedCenter}',
-                      style: const TextStyle(
-                        color: DughryColors.textLight,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'تغيير المنطقة',
+                    style: TextStyle(
+                      color: DughryColors.goldBright,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 3),
+                  const Icon(
+                    Icons.tune_rounded,
+                    color: DughryColors.goldBright,
+                    size: 15,
+                  ),
+                ],
               ),
-              Icon(
-                areaAvailable ? Icons.verified_rounded : Icons.info_outline_rounded,
-                color: areaAvailable ? const Color(0xFF8FE0B8) : DughryColors.silverPrimary,
-                size: 22,
-              ),
-            ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        const _DughryAdsCarousel(),
+        const SizedBox(height: 13),
         const Text(
           'أقسام دوجري السريعة',
           style: TextStyle(
@@ -1699,23 +1680,11 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     try {
       final rows = await dughrySupabase.from('homepage_ads')
           .select('id,slot,title,subtitle,image_url,target_phone')
-          .eq('is_active', true).order('slot').limit(3);
+          .eq('is_active', true).order('slot').order('sort_order');
       if (!mounted) return;
       final activeAds = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
-      final occupiedSlots = activeAds.map((ad) => (ad['slot'] as num).toInt()).toSet();
-      for (var slot = 1; slot <= 3; slot++) {
-        if (!occupiedSlots.contains(slot)) {
-          activeAds.add({
-            'slot': slot,
-            'title': 'مساحة إعلانية متاحة',
-            'subtitle': 'سيتم عرض إعلان جديد قريبًا',
-            'image_url': '',
-            'target_phone': '',
-            'is_placeholder': true,
-          });
-        }
-      }
       activeAds.sort((a, b) => (a['slot'] as num).compareTo(b['slot'] as num));
+
       if (!mounted) return;
       setState(() {
         _ads = activeAds;
@@ -1761,11 +1730,11 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   @override
   Widget build(BuildContext context) {
     if (_loadingAds) {
-      return const AspectRatio(aspectRatio: 600 / 186, child: Center(child: CircularProgressIndicator()));
+      return const AspectRatio(aspectRatio: 600 / 220, child: Center(child: CircularProgressIndicator()));
     }
     if (_ads.isEmpty) {
       return const AspectRatio(
-        aspectRatio: 600 / 186,
+        aspectRatio: 600 / 220,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.all(Radius.circular(22)),
@@ -1777,7 +1746,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     }
     return Column(children: [
       AspectRatio(
-        aspectRatio: 600 / 186,
+        aspectRatio: 600 / 220,
         child: PageView.builder(
           controller: _pageController,
           itemCount: _ads.length,

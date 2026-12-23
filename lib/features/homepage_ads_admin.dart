@@ -188,7 +188,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         DropdownButtonFormField<int>(
           value: _slot,
           decoration: const InputDecoration(labelText: 'مكان الإعلان في الواجهة'),
-          items: const [1, 2, 3].map((v) => DropdownMenuItem(value: v, child: Text('المساحة رقم $v'))).toList(),
+          items: List.generate(20, (index) => index + 1).map((v) => DropdownMenuItem(value: v, child: Text('المساحة رقم $v'))).toList(),
           onChanged: (v) => setState(() => _slot = v ?? 1),
         ),
         const SizedBox(height: 8),
@@ -202,7 +202,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : _editingAdId == null ? 'حفظ الإعلان كمسودة' : 'حفظ التعديلات')),
       ]))),
       const SizedBox(height: 8),
-      const Text('الإعلانات الحالية — فعّل حتى 3 إعلانات فقط', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+      const Text('الإعلانات الحالية — يمكنك إضافة وتفعيل إعلانات متعددة', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
       ..._ads.map((ad) => Card(color: DughryColors.beigeSurface, child: ListTile(
         leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network((ad['image_url'] ?? '').toString(), width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported))),
         title: Text('المساحة ${ad['slot']} • ${ad['title']}', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
