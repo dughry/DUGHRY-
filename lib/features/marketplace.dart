@@ -628,13 +628,18 @@ class _DughryMarketplaceTabViewState extends State<DughryMarketplaceTabView> {
                   FilledButton(onPressed: () => _respondToPurchase(requestId, true),
                       child: const Text('قبول الطلب')),
                 ],
-                if (status == 'accepted') ...[
-                  OutlinedButton(onPressed: () => _openMarketplaceChat(request),
-                      child: const Text('فتح المحادثة')),
-                  TextButton(onPressed: (buyer ? buyerConfirmed : sellerConfirmed)
-                      ? null : () => _confirmPurchase(requestId),
-                      child: const Text('تأكيد إتمام البيع')),
-                ],
+                if (status == 'pending' || status == 'accepted' || status == 'completed')
+                  OutlinedButton(
+                    onPressed: () => _openMarketplaceChat(request),
+                    child: const Text('محادثة صاحب الإعلان'),
+                  ),
+                if (status == 'accepted')
+                  TextButton(
+                    onPressed: (buyer ? buyerConfirmed : sellerConfirmed)
+                        ? null
+                        : () => _confirmPurchase(requestId),
+                    child: const Text('تأكيد إتمام البيع'),
+                  ),
               ]),
             ],
           )),

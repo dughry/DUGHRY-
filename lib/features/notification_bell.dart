@@ -40,4 +40,5 @@ class _DughryNotificationDashboardState
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;}
+  Widget build(BuildContext context) => widget.child;
+}
