@@ -10,6 +10,7 @@ on:
       - work/doctors-technicians-lawyers-from-851-2026-12-18
       - work/professional-appointments-visits-from-852-2026-12-18
       - work/doctor-technician-lawyer-independent-flows-from-860-2026-12-19
+      - work/homepage-ad-management-from-884-2026-12-23
   pull_request:
     branches:
       - main
