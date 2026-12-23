@@ -189,6 +189,17 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       });
+      final affectedProviderIds = _clothingProviderIds
+          .where((id) => !_clothingProviderCommissionRates.containsKey(id)).toList();
+      final recipientIds = await _activeCommissionUserIds(_client, affectedProviderIds);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'clothing',
+        title: 'إعلان عمولة الملابس',
+        rate: rate,
+        enabled: enabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(enabled ? 'تم حفظ نسبة الملابس الافتراضية: $rate%.' : 'تم إيقاف عمولة إدارة الملابس بالكامل.'),
@@ -270,6 +281,17 @@ class _DughryClothingAdminPanelState extends State<_DughryClothingAdminPanel> {
       } else {
         return;
       }
+      final effectiveEnabled = action == 'inherit' ? _clothingCommissionEnabled : enabled;
+      final effectiveRate = action == 'inherit' ? _clothingDefaultRate : (rate ?? _clothingDefaultRate);
+      final recipientIds = await _activeCommissionUserIds(_client, [id]);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'clothing',
+        title: 'تحديث عمولة دوجري — متجر الملابس',
+        rate: effectiveRate,
+        enabled: effectiveEnabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(action == 'inherit'
