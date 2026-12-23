@@ -1730,9 +1730,8 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
       return;
     }
     final uri = Uri(scheme: 'tel', path: phone);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    } else if (mounted) {
+    final launched = await launchUrl(uri);
+    if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الاتصال على هذا الجهاز.')));
     }
   }
