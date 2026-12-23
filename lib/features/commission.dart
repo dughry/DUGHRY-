@@ -156,7 +156,8 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
         'updated_by': _client.auth.currentUser?.id,
       }).eq('singleton', true);
       final affectedProviderIds = _providers
-          .where((provider) => provider['provider_type'] != 'transportProvider')
+          .where((provider) => provider['provider_type'] != 'transportProvider' &&
+              provider['provider_type'] != 'hotelOwner')
           .map((provider) => provider['id']?.toString() ?? '')
           .where((id) => id.isNotEmpty && !_overrides.containsKey(id))
           .toList();
@@ -188,7 +189,7 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       });
-      if (p['provider_type'] != 'transportProvider') {
+      if (p['provider_type'] != 'transportProvider' && p['provider_type'] != 'hotelOwner') {
         final recipientIds = await _activeCommissionUserIds(_client, [id]);
         await _notifyCommissionUpdate(
           _client,
