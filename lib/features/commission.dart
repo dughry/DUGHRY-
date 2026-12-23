@@ -155,6 +155,20 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
         'default_rate': rate, 'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       }).eq('singleton', true);
+      final affectedProviderIds = _providers
+          .where((provider) => provider['provider_type'] != 'transportProvider')
+          .map((provider) => provider['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty && !_overrides.containsKey(id))
+          .toList();
+      final recipientIds = await _activeCommissionUserIds(_client, affectedProviderIds);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'professional_services',
+        title: 'إعلان عمولة الخدمات المهنية',
+        rate: rate,
+        enabled: rate > 0,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ النسبة الافتراضية.')));
     } catch (e) {
@@ -174,6 +188,17 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       });
+      if (p['provider_type'] != 'transportProvider') {
+        final recipientIds = await _activeCommissionUserIds(_client, [id]);
+        await _notifyCommissionUpdate(
+          _client,
+          recipientUserIds: recipientIds,
+          categoryId: 'professional_services',
+          title: 'تحديث عمولة دوجري',
+          rate: rate,
+          enabled: rate > 0,
+        );
+      }
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ النسبة الخاصة بمقدم الخدمة.')));
     } catch (e) {
@@ -185,6 +210,17 @@ class _DughryAdminCommissionPanelState extends State<_DughryAdminCommissionPanel
     setState(() => _saving = true);
     try {
       await _client.from('provider_commission_rates').delete().eq('provider_id', p['id'].toString());
+      if (p['provider_type'] != 'transportProvider') {
+        final recipientIds = await _activeCommissionUserIds(_client, [p['id'].toString()]);
+        await _notifyCommissionUpdate(
+          _client,
+          recipientUserIds: recipientIds,
+          categoryId: 'professional_services',
+          title: 'تحديث عمولة دوجري',
+          rate: _defaultRate,
+          enabled: _defaultRate > 0,
+        );
+      }
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('عاد مقدم الخدمة إلى النسبة الافتراضية.')));
     } catch (e) {
