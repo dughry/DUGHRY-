@@ -189,6 +189,17 @@ class _DughrySparePartsAdminPanelState extends State<_DughrySparePartsAdminPanel
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       });
+      final affectedProviderIds = _spare_partsProviderIds
+          .where((id) => !_spare_partsProviderCommissionRates.containsKey(id)).toList();
+      final recipientIds = await _activeCommissionUserIds(_client, affectedProviderIds);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'spare_parts',
+        title: 'إعلان عمولة قطع الغيار',
+        rate: rate,
+        enabled: enabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(enabled ? 'تم حفظ نسبة قطع الغيار الافتراضية: $rate%.' : 'تم إيقاف عمولة إدارة قطع الغيار بالكامل.'),
@@ -270,6 +281,17 @@ class _DughrySparePartsAdminPanelState extends State<_DughrySparePartsAdminPanel
       } else {
         return;
       }
+      final effectiveEnabled = action == 'inherit' ? _spare_partsCommissionEnabled : enabled;
+      final effectiveRate = action == 'inherit' ? _spare_partsDefaultRate : (rate ?? _spare_partsDefaultRate);
+      final recipientIds = await _activeCommissionUserIds(_client, [id]);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'spare_parts',
+        title: 'تحديث عمولة دوجري — متجر قطع الغيار',
+        rate: effectiveRate,
+        enabled: effectiveEnabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(action == 'inherit'
