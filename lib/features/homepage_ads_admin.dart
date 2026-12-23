@@ -13,6 +13,8 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
   List<Map<String, dynamic>> _providers = [];
   List<Map<String, dynamic>> _ads = [];
   String? _providerId;
+  String? _editingAdId;
+  String? _existingImageUrl;
   File? _banner;
   int _slot = 1;
   bool _loading = true;
@@ -78,7 +80,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
       );
       return _client.storage.from('provider-profiles').getPublicUrl(path);
     }
-    return _publicProfileUrl(provider['profile_image_path'] as String?);
+    return _existingImageUrl ?? _publicProfileUrl(provider['profile_image_path'] as String?);
   }
 
   Future<void> _save() async {
@@ -94,7 +96,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         throw StateError('لا توجد صورة شخصية لهذا الحساب. اختر بانر من الهاتف.');
       }
       final user = _client.auth.currentUser;
-      await _client.from('homepage_ads').insert({
+      final payload = {
         'slot': _slot,
         'provider_request_id': _providerId,
         'target_provider_id': _providerId,
@@ -104,13 +106,18 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         'image_url': imageUrl,
         'is_active': false,
         'sort_order': _slot,
-        'created_by': user?.id,
-      });
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      if (_editingAdId != null) {
+        await _client.from('homepage_ads').update(payload).eq('id', _editingAdId!);
+      } else {
+        await _client.from('homepage_ads').insert({...payload, 'created_by': user?.id});
+      }
       _title.clear();
       _subtitle.clear();
-      if (mounted) setState(() => _banner = null);
+      if (mounted) setState(() { _banner = null; _editingAdId = null; _existingImageUrl = null; });
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الإعلان كمسودة. فعّله بعد مراجعة صورته ونصه.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_editingAdId == null ? 'تم حفظ الإعلان كمسودة. فعّله بعد مراجعة صورته ونصه.' : 'تم تحديث الإعلان.')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الإعلان: $e')));
     } finally {
@@ -125,6 +132,18 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر تحديث الإعلان: $e')));
     }
+  }
+
+  void _edit(Map<String, dynamic> ad) {
+    setState(() {
+      _editingAdId = ad['id'].toString();
+      _providerId = ad['provider_request_id']?.toString();
+      _slot = (ad['slot'] as num?)?.toInt() ?? 1;
+      _title.text = (ad['title'] ?? '').toString();
+      _subtitle.text = (ad['subtitle'] ?? '').toString();
+      _existingImageUrl = (ad['image_url'] ?? '').toString();
+      _banner = null;
+    });
   }
 
   Future<void> _delete(Map<String, dynamic> ad) async {
@@ -146,7 +165,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(color: DughryColors.beigeSurface, child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('إنشاء إعلان جديد للواجهة', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+        Text(_editingAdId == null ? 'إنشاء إعلان جديد للواجهة' : 'تعديل الإعلان الحالي', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: _providerId,
@@ -180,7 +199,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         OutlinedButton.icon(onPressed: _pickBanner, icon: const Icon(Icons.photo_library_outlined), label: Text(_banner == null ? 'اختيار بانر من الهاتف (اختياري)' : 'تم اختيار صورة البانر')),
         const Text('إذا لم تختر بانر، ستُستخدم الصورة الشخصية الموجودة في ملف مقدم الخدمة.', style: TextStyle(color: DughryColors.inkText, fontSize: 10)),
         const SizedBox(height: 10),
-        FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : 'حفظ الإعلان كمسودة')),
+        FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : _editingAdId == null ? 'حفظ الإعلان كمسودة' : 'حفظ التعديلات')),
       ]))),
       const SizedBox(height: 8),
       const Text('الإعلانات الحالية — فعّل حتى 3 إعلانات فقط', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
@@ -188,7 +207,8 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network((ad['image_url'] ?? '').toString(), width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported))),
         title: Text('المساحة ${ad['slot']} • ${ad['title']}', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
         subtitle: Text('${ad['subtitle'] ?? ''}', style: const TextStyle(color: DughryColors.inkText, fontSize: 11)),
-        trailing: SizedBox(width: 90, child: Row(mainAxisSize: MainAxisSize.min, children: [
+        trailing: SizedBox(width: 132, child: Row(mainAxisSize: MainAxisSize.min, children: [
+          IconButton(tooltip: 'تعديل', icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(ad)),
           Switch(value: ad['is_active'] == true, onChanged: (v) => _setActive(ad, v)),
           IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red), onPressed: () => _delete(ad)),
         ])),
