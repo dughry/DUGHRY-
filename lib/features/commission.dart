@@ -1,5 +1,64 @@
 part of dughry;
 
+// Admin-controlled commission announcements. Uses the existing notification
+// event type so no database enum/constraint change is needed.
+Future<List<String>> _activeCommissionUserIds(
+  SupabaseClient client,
+  Iterable<String> providerIds,
+) async {
+  final ids = providerIds.toSet()..removeWhere((id) => id.trim().isEmpty);
+  if (ids.isEmpty) return [];
+  final rows = await client.from('registration_requests')
+      .select('id,user_id')
+      .inFilter('id', ids.toList())
+      .eq('status', 'active')
+      .not('user_id', 'is', null);
+  return (rows as List)
+      .map((row) => (row as Map)['user_id']?.toString() ?? '')
+      .where((id) => id.isNotEmpty)
+      .toSet()
+      .toList();
+}
+
+Future<int> _notifyCommissionUpdate(
+  SupabaseClient client, {
+  required Iterable<String> recipientUserIds,
+  required String categoryId,
+  required String title,
+  required double rate,
+  required bool enabled,
+  String? effectiveAt,
+}) async {
+  final ids = recipientUserIds.toSet()..removeWhere((id) => id.trim().isEmpty);
+  if (ids.isEmpty) return 0;
+  final body = enabled
+      ? 'أعلنت إدارة دوجري عمولة بنسبة ${rate.toStringAsFixed(2)}% على الطلبات الجديدة ${effectiveAt == null ? 'من الآن' : 'اعتبارًا من $effectiveAt'}. لا يوجد قبول أو رفض للنسبة داخل التطبيق؛ يمكنك الاستمرار أو التوقف عن استخدام دوجري.'
+      : 'أعلنت إدارة دوجري إيقاف العمولة على الطلبات الجديدة حتى إشعار آخر. لا يوجد قبول أو رفض للنسبة داخل التطبيق؛ يمكنك الاستمرار أو التوقف عن استخدام دوجري.';
+  try {
+    await client.from('in_app_notifications').insert(ids.map((id) => {
+      'event_type': 'order_status_update',
+      'title': title,
+      'body': body,
+      'entity_table': 'commission_settings',
+      'entity_id': categoryId,
+      'audience': 'user',
+      'recipient_user_id': id,
+      'metadata': {
+        'category_id': categoryId,
+        'commission_rate': rate,
+        'commission_enabled': enabled,
+        'effective_at': effectiveAt,
+        'notice_type': 'commission_update',
+        'provider_can_accept_or_reject': false,
+      },
+    }).toList());
+    return ids.length;
+  } catch (_) {
+    return -1;
+  }
+}
+
+
 class _DughryAdminCommissionPanel extends StatefulWidget {
   const _DughryAdminCommissionPanel();
   @override
