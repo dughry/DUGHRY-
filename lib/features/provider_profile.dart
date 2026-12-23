@@ -236,6 +236,70 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
     );
   }
 
+  Future<void> _openCustomerMessages() async {
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) return;
+    try {
+      final rows = await dughrySupabase
+          .from('homepage_ad_conversations')
+          .select('id,ad_id,customer_user_id,last_message_at')
+          .eq('provider_user_id', user.id)
+          .order('last_message_at', ascending: false);
+      if (!mounted) return;
+      final conversations = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('رسائل العملاء'),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: 360,
+            child: conversations.isEmpty
+                ? const Center(child: Text('لا توجد رسائل من العملاء حتى الآن.'))
+                : ListView.separated(
+                    itemCount: conversations.length,
+                    separatorBuilder: (_, __) => const Divider(),
+                    itemBuilder: (_, index) {
+                      final item = conversations[index];
+                      return ListTile(
+                        leading: const CircleAvatar(
+                          child: Icon(Icons.person_outline_rounded),
+                        ),
+                        title: Text('محادثة مع عميل'),
+                        subtitle: Text('آخر رسالة: ${item['last_message_at'] ?? ''}'),
+                        trailing: const Icon(Icons.chat_bubble_outline_rounded),
+                        onTap: () async {
+                          Navigator.pop(dialogContext);
+                          await showDialog<void>(
+                            context: context,
+                            builder: (_) => _HomepageAdChatDialog(
+                              conversationId: item['id'].toString(),
+                              providerName: 'العميل',
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحميل رسائل العملاء: $error')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = dughrySupabase.auth.currentUser;
@@ -276,6 +340,12 @@ class _ProviderProfileManagementPanelState extends State<ProviderProfileManageme
           if (approvedProfileChange) const Chip(label: Text('تم اعتماد التعديل')),
         ]),
         const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: OutlinedButton.icon(
+          onPressed: _openCustomerMessages,
+          icon: const Icon(Icons.mark_chat_unread_outlined),
+          label: const Text('رسائل العملاء'),
+        )),
+        const SizedBox(height: 8),
         SizedBox(width: double.infinity, child: OutlinedButton.icon(
           onPressed: hasPendingProfileChange ? null : () => setState(() => _editing = !_editing),
           icon: const Icon(Icons.edit_outlined), label: Text(_editing ? 'إلغاء التعديل' : 'تعديل بياناتي'),
