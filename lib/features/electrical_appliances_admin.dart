@@ -189,6 +189,17 @@ class _DughryElectricalAppliancesAdminPanelState extends State<_DughryElectrical
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       });
+      final affectedProviderIds = _electrical_appliancesProviderIds
+          .where((id) => !_electrical_appliancesProviderCommissionRates.containsKey(id)).toList();
+      final recipientIds = await _activeCommissionUserIds(_client, affectedProviderIds);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'electrical_appliances',
+        title: 'إعلان عمولة الأجهزة الكهربائية',
+        rate: rate,
+        enabled: enabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(enabled ? 'تم حفظ نسبة الأجهزة الكهربائية الافتراضية: $rate%.' : 'تم إيقاف عمولة إدارة الأجهزة الكهربائية بالكامل.'),
@@ -270,6 +281,17 @@ class _DughryElectricalAppliancesAdminPanelState extends State<_DughryElectrical
       } else {
         return;
       }
+      final effectiveEnabled = action == 'inherit' ? _electrical_appliancesCommissionEnabled : enabled;
+      final effectiveRate = action == 'inherit' ? _electrical_appliancesDefaultRate : (rate ?? _electrical_appliancesDefaultRate);
+      final recipientIds = await _activeCommissionUserIds(_client, [id]);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'electrical_appliances',
+        title: 'تحديث عمولة دوجري — متجر الأجهزة الكهربائية',
+        rate: effectiveRate,
+        enabled: effectiveEnabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(action == 'inherit'
