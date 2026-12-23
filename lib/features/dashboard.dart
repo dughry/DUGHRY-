@@ -1663,41 +1663,62 @@ class _CatalogResultsTabViewState extends State<_CatalogResultsTabView> {
 
 class _DughryAdsCarousel extends StatefulWidget {
   const _DughryAdsCarousel();
-
   @override
   State<_DughryAdsCarousel> createState() => _DughryAdsCarouselState();
 }
 
 class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
-  final PageController _pageController =
-      PageController(viewportFraction: 0.94);
+  final PageController _pageController = PageController(viewportFraction: 0.94);
   Timer? _rotationTimer;
   int _activePage = 0;
-
-  static const List<String> _titles = [
-    'كل احتياجات بيتك في مكان واحد',
-    'فنيين وخدمات تثق فيهم',
-    'سوق دوجري المفتوح',
-  ];
-
-  static const List<Color> _colors = [
-    Color(0xFF1B5144),
-    Color(0xFF2E6B5A),
-    Color(0xFF45675B),
-  ];
+  bool _loadingAds = true;
+  List<Map<String, dynamic>> _ads = const [];
 
   @override
   void initState() {
     super.initState();
+    _loadAds();
+  }
+
+  Future<void> _loadAds() async {
+    try {
+      final rows = await dughrySupabase.from('homepage_ads')
+          .select('id,slot,title,subtitle,image_url,target_phone')
+          .eq('is_active', true).order('slot').limit(3);
+      if (!mounted) return;
+      setState(() {
+        _ads = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+        _loadingAds = false;
+      });
+      _startRotation();
+    } catch (error) {
+      debugPrint('DUGHRY homepage ads unavailable: $error');
+      if (mounted) setState(() { _ads = const []; _loadingAds = false; });
+    }
+  }
+
+  void _startRotation() {
+    _rotationTimer?.cancel();
+    if (_ads.length < 2) return;
     _rotationTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted || !_pageController.hasClients) return;
-      _activePage = (_activePage + 1) % _titles.length;
-      _pageController.animateToPage(
-        _activePage,
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeInOutCubic,
-      );
+      if (!mounted || !_pageController.hasClients || _ads.isEmpty) return;
+      final next = (_activePage + 1) % _ads.length;
+      _pageController.animateToPage(next, duration: const Duration(milliseconds: 600), curve: Curves.easeInOutCubic);
     });
+  }
+
+  Future<void> _contactProvider(Map<String, dynamic> ad) async {
+    final phone = (ad['target_phone'] ?? '').toString().trim();
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رقم التواصل غير متاح لهذا مقدم الخدمة حاليًا.')));
+      return;
+    }
+    final uri = Uri(scheme: 'tel', path: phone);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الاتصال على هذا الجهاز.')));
+    }
   }
 
   @override
@@ -1709,75 +1730,77 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        AspectRatio(
-          aspectRatio: 600 / 186,
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: _titles.length,
-            onPageChanged: (page) => setState(() => _activePage = page),
-            itemBuilder: (context, index) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  padding: EdgeInsets.zero,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(23),
-                    gradient: LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [
-                        _colors[index],
-                        DughryColors.royalNavyDeep,
-                      ],
+    if (_loadingAds) {
+      return const AspectRatio(aspectRatio: 600 / 186, child: Center(child: CircularProgressIndicator()));
+    }
+    if (_ads.isEmpty) {
+      return const AspectRatio(
+        aspectRatio: 600 / 186,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.all(Radius.circular(22)),
+            gradient: LinearGradient(colors: [Color(0xFF1B5144), DughryColors.royalNavyDeep]),
+          ),
+          child: Center(child: Text('إعلانات دوجري وعروض مقدمي الخدمات', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
+        ),
+      );
+    }
+    return Column(children: [
+      AspectRatio(
+        aspectRatio: 600 / 186,
+        child: PageView.builder(
+          controller: _pageController,
+          itemCount: _ads.length,
+          onPageChanged: (page) => setState(() => _activePage = page),
+          itemBuilder: (context, index) {
+            final ad = _ads[index];
+            final imageUrl = (ad['image_url'] ?? '').toString();
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Material(
+                color: DughryColors.royalNavyDeep,
+                borderRadius: BorderRadius.circular(23),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _contactProvider(ad),
+                  child: Stack(fit: StackFit.expand, children: [
+                    if (imageUrl.isNotEmpty) Image.network(imageUrl, fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF1B5144))),
+                    DecoratedBox(decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft,
+                        colors: [Colors.black.withValues(alpha: .82), Colors.black.withValues(alpha: .08)]),
+                    )),
+                    Positioned(right: 14, left: 14, bottom: 12, top: 12,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+                        Text((ad['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+                        if ((ad['subtitle'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text((ad['subtitle'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11)),
+                        ],
+                        const SizedBox(height: 7),
+                        const Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.phone_in_talk_rounded, color: DughryColors.goldBright, size: 16),
+                          SizedBox(width: 5),
+                          Text('اضغط للتواصل وطلب الخدمة', style: TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900)),
+                        ]),
+                      ]),
                     ),
-                    border: Border.all(
-                      color: DughryColors.silverPrimary.withValues(alpha: 0.72),
-                      width: 1.15,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x26000000),
-                        blurRadius: 15,
-                        offset: Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: _DughryReferenceImage(assetPath: 'assets/images/ref_ad.b64', fit: BoxFit.cover)),
-                    ],
-                  ),
+                  ]),
                 ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 9),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(
-            _titles.length,
-            (index) => AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              width: _activePage == index ? 21 : 6,
-              height: 6,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
-              decoration: BoxDecoration(
-                color: _activePage == index
-                    ? DughryColors.silverPrimary
-                    : DughryColors.silverMuted.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(10),
               ),
-            ),
-          ),
+            );
+          },
         ),
-      ],
-    );
+      ),
+      const SizedBox(height: 9),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(_ads.length, (index) =>
+        AnimatedContainer(duration: const Duration(milliseconds: 240), width: _activePage == index ? 21 : 6,
+          height: 6, margin: const EdgeInsets.symmetric(horizontal: 3),
+          decoration: BoxDecoration(color: _activePage == index ? DughryColors.silverPrimary : DughryColors.silverMuted.withValues(alpha: .5), borderRadius: BorderRadius.circular(10))))),
+    ]);
   }
-
 }
 
 class AnimatedCategoryIcon extends StatefulWidget {
