@@ -8380,6 +8380,21 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         'effective_at': DateTime.now().toUtc().toIso8601String(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('singleton', true);
+      final affectedProviderIds = _accounts
+          .map((account) => account['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty &&
+              _providerCommissionRates[id]?['commission_enabled'] != true)
+          .toList();
+      final recipientIds = await _activeCommissionUserIds(_client, affectedProviderIds);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'supermarkets',
+        title: 'إعلان عمولة السوبر ماركت',
+        rate: rate,
+        enabled: enabled,
+        effectiveAt: DateTime.now().toUtc().toIso8601String(),
+      );
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -8438,6 +8453,18 @@ class _DughrySupermarketAdminPanelState extends State<_DughrySupermarketAdminPan
         'effective_at': DateTime.now().toUtc().toIso8601String(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }, onConflict: 'provider_id');
+      final effectiveEnabled = enabled ? true : _globalCommissionEnabled;
+      final effectiveRate = enabled ? rate : _globalCommissionRate;
+      final recipientIds = await _activeCommissionUserIds(_client, [id]);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'supermarkets',
+        title: 'تحديث عمولة دوجري — السوبر ماركت',
+        rate: effectiveRate,
+        enabled: effectiveEnabled,
+        effectiveAt: DateTime.now().toUtc().toIso8601String(),
+      );
       await _load();
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
