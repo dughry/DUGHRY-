@@ -9150,7 +9150,7 @@ class _DughryFloatingCategoryImageState
               // Normalize only the full-canvas background; preserve each
               // department's original illustration and its colors.
               final unifiedSvg = snapshot.data!.replaceFirst(
-                RegExp(r'(<rect[^>]*fill=)"url\\(#(?:bg|g)\\)"'),
+                RegExp(r'(<rect[^>]*fill=)"url\(#(?:bg|g)\)"'),
                 r'$1"#F1E4C9"',
               );
               return SvgPicture.string(
