@@ -19,6 +19,7 @@ on:
       - work/final-ui-admin-customer-provider-layout-from-872-2026-12-19
       - fix/professional-admin-orders-isolation-from-873-2026-12-19
       - feature/central-commission-ledger-no-hotel-2026-12-19
+      - work/homepage-ad-management-from-884-2026-12-23
   workflow_dispatch:
 
 concurrency:
