@@ -6896,6 +6896,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                           _adminNavigationTile(Icons.handyman_rounded, 'إدارة الفنيين والعمال', 'technicians'),
                           _adminNavigationTile(Icons.gavel_rounded, 'إدارة المحامين والاستشارات القانونية', 'lawyers'),
                           _adminNavigationTile(Icons.local_taxi_rounded, 'إدارة النقل والمواصلات', 'transport'),
+                          _adminNavigationTile(Icons.view_carousel_rounded, 'إدارة إعلانات الواجهة', 'homepage_ads'),
                         ],
                       ),
                       const SizedBox(height: 9),
@@ -7368,8 +7369,8 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ),
                   const SizedBox(height: 12),
                   ] ,
-                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'electrical_appliances' || _selectedAdminSection == 'spare_parts' || _selectedAdminSection == 'home_tools' || _selectedAdminSection == 'doctors' || _selectedAdminSection == 'technicians' || _selectedAdminSection == 'lawyers' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport' || _selectedAdminSection == 'central_commission') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'doctors' ? 'إدارة الأطباء والحجوزات الطبية' : _selectedAdminSection == 'technicians' ? 'إدارة الفنيين والعمال وطلبات الصيانة' : _selectedAdminSection == 'lawyers' ? 'إدارة المحامين والاستشارات القانونية' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : 'طلبات العملاء ومتابعتها'),
+                  if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'electrical_appliances' || _selectedAdminSection == 'spare_parts' || _selectedAdminSection == 'home_tools' || _selectedAdminSection == 'doctors' || _selectedAdminSection == 'technicians' || _selectedAdminSection == 'lawyers' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport' || _selectedAdminSection == 'central_commission' || _selectedAdminSection == 'homepage_ads') ...[
+                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'doctors' ? 'إدارة الأطباء والحجوزات الطبية' : _selectedAdminSection == 'technicians' ? 'إدارة الفنيين والعمال وطلبات الصيانة' : _selectedAdminSection == 'lawyers' ? 'إدارة المحامين والاستشارات القانونية' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : _selectedAdminSection == 'homepage_ads' ? 'إدارة إعلانات الواجهة الثلاثة' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'supermarkets')
                     const _DughrySupermarketAdminPanel(),
                   if (_selectedAdminSection == 'clothing')
@@ -7406,6 +7407,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   ],
                   if (_selectedAdminSection == 'monitoring') _buildMonitoringPanel(),
                   if (_selectedAdminSection == 'transport') const TransportAdminManagementPanel(),
+                  if (_selectedAdminSection == 'homepage_ads') const DughryHomepageAdsAdminPanel(),
                   if (_selectedAdminSection == 'finance')
                     const _DughryAdminFinancePanel(),
                   if (_selectedAdminSection == 'central_commission')
