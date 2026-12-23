@@ -9141,11 +9141,25 @@ class _DughryFloatingCategoryImageState
           color: DughryColors.beigeSurface,
           child: Padding(
             padding: const EdgeInsets.all(2),
-            child: SvgPicture.asset(
-              assetPath,
-              fit: BoxFit.contain,
-              alignment: Alignment.center,
-            ),
+            child: FutureBuilder<String>(
+            future: rootBundle.loadString(assetPath),
+            builder: (context, snapshot) {
+              if (!snapshot.hasData) {
+                return const SizedBox.expand();
+              }
+              // Normalize only the full-canvas background; preserve each
+              // department's original illustration and its colors.
+              final unifiedSvg = snapshot.data!.replaceFirst(
+                RegExp(r'(<rect[^>]*fill=)"url\\(#(?:bg|g)\\)"'),
+                r'$1"#F1E4C9"',
+              );
+              return SvgPicture.string(
+                unifiedSvg,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+              );
+            },
+          ),
           ),
         ),
       ),
