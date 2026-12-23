@@ -426,13 +426,6 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Text(
-              '${gov.nameAr} - ${DughryLocationStore.selectedCenter}',
-              style: TextStyle(
-                color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.royalNavyMid,
-                fontSize: 12,
-              ),
-            ),
           ],
         ),
         actions: [
