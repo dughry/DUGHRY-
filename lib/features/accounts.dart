@@ -470,7 +470,7 @@ class DughryPortalStore {
         'accepted_contract': record.acceptedContract,
         'contract_version': record.contractVersion,
         'accepted_at': record.acceptedAt?.toUtc().toIso8601String(),
-        if ({UserRoleType.restaurantOwner, UserRoleType.supermarketOwner, UserRoleType.clothingShopOwner, UserRoleType.electricalApplianceShopOwner, UserRoleType.sparePartsShopOwner, UserRoleType.homeToolsShopOwner, UserRoleType.doctor, UserRoleType.technician, UserRoleType.lawyer}.contains(record.role))
+        if ({UserRoleType.merchant, UserRoleType.restaurantOwner, UserRoleType.supermarketOwner, UserRoleType.clothingShopOwner, UserRoleType.electricalApplianceShopOwner, UserRoleType.sparePartsShopOwner, UserRoleType.homeToolsShopOwner, UserRoleType.doctor, UserRoleType.technician, UserRoleType.lawyer}.contains(record.role))
           'accepted_contract_text': DughryProviderContract.textForVersion(record.contractVersion),
         if (record.role == UserRoleType.transportProvider) 'transport_details': record.transportDetails,
       });
