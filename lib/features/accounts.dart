@@ -13,14 +13,29 @@ enum RegistrationStatus {
 /// Versioned provider agreement text. Never edit an existing version; add a
 /// new version key when the wording changes so old acceptances remain readable.
 class DughryProviderContract {
-  static const String currentVersion = 'DEMO-1.0';
-  static const String currentTitle = 'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0';
+  static const String currentVersion = 'DEMO-1.1';
+  static const String currentTitle = 'اتفاقية مقدم الخدمة - إصدار 1.1';
   static const String currentText =
+      'التسجيل في دوجري مجاني، ولا توجد رسوم تسجيل أو اشتراك على العميل. تحدد إدارة دوجري عمولة مقدم الخدمة وتعلن النسبة وموعد بدء تطبيقها مسبقاً. لا يوجد لمقدم الخدمة زر قبول أو رفض لنسبة العمولة؛ وله الاستمرار في استخدام دوجري وفق النسبة المعلنة أو التوقف عن استخدام التطبيق. لا تُحتسب أي عمولة بأثر رجعي على الطلبات المكتملة قبل موعد سريانها.';
+
+  static const String _legacyText =
       'التسجيل في دوجري مجاني حالياً، والعمولة الحالية 0%. أي رسوم أو نسب مستقبلية يجب توضيحها في اتفاقية جديدة والحصول على موافقتك قبل تطبيقها.';
 
   static const Map<String, String> versionedText = {
-    'DEMO-1.0': currentText,
+    'DEMO-1.0': _legacyText,
+    'DEMO-1.1': currentText,
   };
+
+  static String versionForRole(UserRoleType role) =>
+      role == UserRoleType.transportProvider ? 'DEMO-1.0' : currentVersion;
+
+  static String titleForRole(UserRoleType role) =>
+      role == UserRoleType.transportProvider
+          ? 'اتفاقية مقدم الخدمة - إصدار تجريبي 1.0'
+          : currentTitle;
+
+  static String textForRole(UserRoleType role) =>
+      textForVersion(versionForRole(role)) ?? currentText;
 
   static String? textForVersion(String? version) =>
       version == null ? null : versionedText[version];
@@ -804,7 +819,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
           : RegistrationStatus.pendingAdmin,
       profileImagePath: _profileImage?.path,
       acceptedContract: !isCustomer && _acceptedContract,
-      contractVersion: isCustomer ? null : DughryProviderContract.currentVersion,
+      contractVersion: isCustomer ? null : DughryProviderContract.versionForRole(widget.role),
       acceptedAt: isCustomer ? null : DateTime.now(),
       transportDetails: transportDetails,
     );
@@ -1205,7 +1220,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    DughryProviderContract.currentTitle,
+                    DughryProviderContract.titleForRole(widget.role),
                     style: TextStyle(
                       color: headingTextColor,
                       fontWeight: FontWeight.w800,
@@ -1213,7 +1228,7 @@ class _RoleRegistrationFormState extends State<RoleRegistrationForm> {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    DughryProviderContract.currentText,
+                    DughryProviderContract.textForRole(widget.role),
                     style: TextStyle(
                       color: secondaryTextColor,
                       fontSize: 11,
