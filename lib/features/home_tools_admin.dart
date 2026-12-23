@@ -189,6 +189,17 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
         'updated_at': DateTime.now().toUtc().toIso8601String(),
         'updated_by': _client.auth.currentUser?.id,
       });
+      final affectedProviderIds = _home_toolsProviderIds
+          .where((id) => !_home_toolsProviderCommissionRates.containsKey(id)).toList();
+      final recipientIds = await _activeCommissionUserIds(_client, affectedProviderIds);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'home_tools',
+        title: 'إعلان عمولة الأدوات والمستلزمات المنزلية',
+        rate: rate,
+        enabled: enabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(enabled ? 'تم حفظ نسبة الأدوات والمستلزمات المنزلية الافتراضية: $rate%.' : 'تم إيقاف عمولة إدارة الأدوات والمستلزمات المنزلية بالكامل.'),
@@ -270,6 +281,17 @@ class _DughryHomeToolsAdminPanelState extends State<_DughryHomeToolsAdminPanel> 
       } else {
         return;
       }
+      final effectiveEnabled = action == 'inherit' ? _home_toolsCommissionEnabled : enabled;
+      final effectiveRate = action == 'inherit' ? _home_toolsDefaultRate : (rate ?? _home_toolsDefaultRate);
+      final recipientIds = await _activeCommissionUserIds(_client, [id]);
+      await _notifyCommissionUpdate(
+        _client,
+        recipientUserIds: recipientIds,
+        categoryId: 'home_tools',
+        title: 'تحديث عمولة دوجري — متجر الأدوات المنزلية',
+        rate: effectiveRate,
+        enabled: effectiveEnabled,
+      );
       await _load();
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(action == 'inherit'
