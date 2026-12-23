@@ -8971,8 +8971,8 @@ class _DughryFloatingCategoryImageState
     final crop = ClipRect(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          const sourceWidth = 96.0;
-          const sourceHeight = 85.0;
+          const sourceWidth = 64.0;
+          const sourceHeight = 57.0;
           final scale = constraints.maxWidth / sourceWidth;
           return SizedBox(
             width: constraints.maxWidth,
@@ -8983,8 +8983,8 @@ class _DughryFloatingCategoryImageState
                 Positioned(
                   left: -(index % 5) * sourceWidth * scale,
                   top: -(index ~/ 5) * sourceHeight * scale,
-                  width: 480 * scale,
-                  height: 170 * scale,
+                  width: 320 * scale,
+                  height: 114 * scale,
                   child: Image.asset(
                     'assets/images/home_visuals_atlas.webp',
                     fit: BoxFit.fill,
