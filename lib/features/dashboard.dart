@@ -9178,7 +9178,7 @@ class _DughryFloatingCategoryImageState
                 children: [
                   Positioned(
                     left: -(index! % 3) * sourceWidth * scale,
-                    top: -(index ~/ 3) * sourceHeight * scale,
+                    top: -(index! ~/ 3) * sourceHeight * scale,
                     width: 240 * scale,
                     height: 320 * scale,
                     child: Image.asset(
