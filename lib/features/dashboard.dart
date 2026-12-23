@@ -8842,6 +8842,40 @@ class _DughryFloatingCategoryImageState
 
   @override
   Widget build(BuildContext context) {
+    if (widget.categoryId == 'supermarkets' || widget.categoryId == 'lawyers') {
+      final assetPath = widget.categoryId == 'supermarkets'
+          ? 'assets/images/category_supermarkets.svg'
+          : 'assets/images/category_lawyers.svg';
+      final specialFrame = Container(
+        width: widget.size,
+        height: widget.size,
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Colors.white, DughryColors.beigeSurface, DughryColors.beigeRaised],
+          ),
+          border: Border.all(color: DughryColors.goldMuted.withValues(alpha: 0.52), width: 1),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33172A42), blurRadius: 11, offset: Offset(0, 5)),
+            BoxShadow(color: Colors.white, blurRadius: 3, offset: Offset(-1, -1)),
+          ],
+        ),
+        child: ClipOval(
+          child: SvgPicture.asset(assetPath, fit: BoxFit.cover),
+        ),
+      );
+      return AnimatedBuilder(
+        animation: _controller,
+        child: specialFrame,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, _float.value),
+          child: child,
+        ),
+      );
+    }
     final index = _atlasIndexes[widget.categoryId];
     if (index == null) {
       if (widget.categoryId != 'lawyers') {
