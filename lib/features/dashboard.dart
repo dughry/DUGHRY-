@@ -1690,7 +1690,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   Future<void> _loadAds() async {
     try {
       final rows = await dughrySupabase.from('homepage_ads')
-          .select('id,slot,title,subtitle,image_url,target_phone')
+          .select('id,slot,title,subtitle,image_url,target_phone,target_provider_id')
           .eq('is_active', true).order('slot').limit(3);
       if (!mounted) return;
       final activeAds = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
@@ -1731,15 +1731,33 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   }
 
   Future<void> _contactProvider(Map<String, dynamic> ad) async {
-    final phone = (ad['target_phone'] ?? '').toString().trim();
-    if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('رقم التواصل غير متاح لهذا مقدم الخدمة حاليًا.')));
+    final user = dughrySupabase.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('سجّل الدخول أولاً لبدء محادثة مع مقدم الخدمة.')),
+      );
       return;
     }
-    final uri = Uri(scheme: 'tel', path: phone);
-    final launched = await launchUrl(uri);
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الاتصال على هذا الجهاز.')));
+    final adId = (ad['id'] ?? '').toString();
+    if (adId.isEmpty || ad['is_placeholder'] == true) return;
+    try {
+      final conversationId = await dughrySupabase.rpc(
+        'homepage_ad_open_conversation',
+        params: {'p_ad_id': adId},
+      );
+      if (!mounted || conversationId == null) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _HomepageAdChatDialog(
+          conversationId: conversationId.toString(),
+          providerName: (ad['title'] ?? 'مقدم الخدمة').toString(),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر فتح المحادثة: $error')),
+      );
     }
   }
 
@@ -1753,11 +1771,11 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   @override
   Widget build(BuildContext context) {
     if (_loadingAds) {
-      return const AspectRatio(aspectRatio: 600 / 225, child: Center(child: CircularProgressIndicator()));
+      return const AspectRatio(aspectRatio: 600 / 245, child: Center(child: CircularProgressIndicator()));
     }
     if (_ads.isEmpty) {
       return const AspectRatio(
-        aspectRatio: 600 / 225,
+        aspectRatio: 600 / 245,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.all(Radius.circular(22)),
@@ -1848,11 +1866,11 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                               const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.phone_in_talk_rounded, color: DughryColors.goldBright, size: 16),
+                                  Icon(Icons.chat_bubble_rounded, color: DughryColors.goldBright, size: 16),
                                   SizedBox(width: 5),
                                   Flexible(
                                     child: Text(
-                                      'اضغط للتواصل وطلب الخدمة',
+                                      'اضغط لمراسلة مقدم الخدمة',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(color: DughryColors.goldBright, fontSize: 10, fontWeight: FontWeight.w900),
@@ -1878,6 +1896,178 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
           height: 6, margin: const EdgeInsets.symmetric(horizontal: 3),
           decoration: BoxDecoration(color: _activePage == index ? DughryColors.silverPrimary : DughryColors.silverMuted.withValues(alpha: .5), borderRadius: BorderRadius.circular(10))))),
     ]);
+  }
+}
+
+class _HomepageAdChatDialog extends StatefulWidget {
+  final String conversationId;
+  final String providerName;
+  const _HomepageAdChatDialog({
+    required this.conversationId,
+    required this.providerName,
+  });
+
+  @override
+  State<_HomepageAdChatDialog> createState() => _HomepageAdChatDialogState();
+}
+
+class _HomepageAdChatDialogState extends State<_HomepageAdChatDialog> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  List<Map<String, dynamic>> _messages = [];
+  bool _loading = true;
+  bool _sending = false;
+  Timer? _refreshTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMessages();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _loadMessages(silent: true),
+    );
+  }
+
+  Future<void> _loadMessages({bool silent = false}) async {
+    if (!silent && mounted) setState(() => _loading = true);
+    try {
+      final rows = await dughrySupabase
+          .from('homepage_ad_messages')
+          .select('id,sender_user_id,body,created_at')
+          .eq('conversation_id', widget.conversationId)
+          .order('created_at');
+      if (!mounted) return;
+      setState(() {
+        _messages = (rows as List)
+            .map((row) => Map<String, dynamic>.from(row as Map))
+            .toList();
+        _loading = false;
+      });
+    } catch (error) {
+      if (mounted && !silent) {
+        setState(() => _loading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر تحميل الرسائل: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _sendMessage() async {
+    final body = _messageController.text.trim();
+    final user = dughrySupabase.auth.currentUser;
+    if (body.isEmpty || user == null || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await dughrySupabase.from('homepage_ad_messages').insert({
+        'conversation_id': widget.conversationId,
+        'sender_user_id': user.id,
+        'body': body,
+      });
+      _messageController.clear();
+      await _loadMessages(silent: true);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر إرسال الرسالة: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUserId = dughrySupabase.auth.currentUser?.id;
+    return AlertDialog(
+      backgroundColor: DughryColors.beigeSurface,
+      title: Text(
+        'محادثة مع ${widget.providerName}',
+        style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900),
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 390,
+        child: Column(children: [
+          Expanded(
+            child: _loading && _messages.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : _messages.isEmpty
+                    ? const Center(
+                        child: Text('ابدأ المحادثة واكتب رسالتك الأولى.',
+                          style: TextStyle(color: DughryColors.inkText)),
+                      )
+                    : ListView.builder(
+                        controller: _scrollController,
+                        itemCount: _messages.length,
+                        itemBuilder: (_, index) {
+                          final message = _messages[index];
+                          final mine = message['sender_user_id'] == currentUserId;
+                          return Align(
+                            alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                            child: Container(
+                              constraints: const BoxConstraints(maxWidth: 270),
+                              margin: const EdgeInsets.symmetric(vertical: 4),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: mine ? DughryColors.beigeRaised : Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: DughryColors.goldMuted.withValues(alpha: .35)),
+                              ),
+                              child: Text(
+                                message['body']?.toString() ?? '',
+                                style: const TextStyle(color: DughryColors.inkText),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+          ),
+          const Divider(),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _messageController,
+                minLines: 1,
+                maxLines: 3,
+                maxLength: 3000,
+                decoration: const InputDecoration(
+                  hintText: 'اكتب رسالتك...',
+                  counterText: '',
+                ),
+                onSubmitted: (_) => _sendMessage(),
+              ),
+            ),
+            IconButton(
+              onPressed: _sending ? null : _sendMessage,
+              icon: _sending
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.send_rounded, color: DughryColors.goldBright),
+            ),
+          ]),
+        ]),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => _loadMessages(),
+          child: const Text('تحديث الرسائل'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إغلاق'),
+        ),
+      ],
+    );
   }
 }
 
