@@ -227,6 +227,23 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     }
   }
 
+  void _showGovernorateGpsSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyMid : DughryColors.skyBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (_) => _GovernorateGpsSheet(
+        onLocationChanged: () {
+          setState(() {});
+          widget.onLocationUpdated?.call();
+        },
+      ),
+    );
+  }
+
   Widget _buildCurrentTabBody(GovernorateItem gov) {
     switch (_bottomNavIndex) {
       case 0:
@@ -240,6 +257,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             });
           },
           onOpenAccount: () => setState(() => _bottomNavIndex = 4),
+          onOpenLocation: _showGovernorateGpsSheet,
           onAddToCart: (prod) async {
             await DughryAppStateStore.addToCart(prod);
             setState(() {});
@@ -428,31 +446,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            tooltip: 'تغيير المحافظة والمنطقة',
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyMid : DughryColors.skyBackground,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-                ),
-                builder: (_) => _GovernorateGpsSheet(
-                  onLocationChanged: () {
-                    setState(() {});
-                    widget.onLocationUpdated?.call();
-                  },
-                ),
-              );
-            },
-            icon: Icon(
-              Icons.location_on_rounded,
-              color: _bottomNavIndex == 0 ? DughryColors.silverPrimary : DughryColors.inkText,
-            ),
-          ),
-        ],
+        actions: const [],
       ),
       body: Container(
         decoration: const BoxDecoration(
@@ -504,6 +498,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
   final ValueChanged<String> onSelectCategory;
   final ValueChanged<DughryCatalogProduct> onAddToCart;
   final VoidCallback onOpenAccount;
+  final VoidCallback onOpenLocation;
 
   const _HomeTabView({
     required this.gov,
@@ -511,6 +506,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
     required this.onSelectCategory,
     required this.onAddToCart,
     required this.onOpenAccount,
+    required this.onOpenLocation,
   });
 
   @override
@@ -846,11 +842,8 @@ class _HomeTabViewState extends State<_HomeTabView> {
             style: const TextStyle(color: Color(0xFF1B3029), fontSize: 14),
           ),
         ),
-        const SizedBox(height: 17),
-        const _DughryAdsCarousel(),
-        const SizedBox(height: 18),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             gradient: LinearGradient(
@@ -873,8 +866,8 @@ class _HomeTabViewState extends State<_HomeTabView> {
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: DughryColors.silverPrimary.withValues(alpha: 0.13),
@@ -885,7 +878,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                   size: 21,
                 ),
               ),
-              const SizedBox(width: 11),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -894,7 +887,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                       areaAvailable ? 'دوجري متاح في منطقتك' : 'دوجري قريباً في منطقتك',
                       style: const TextStyle(
                         color: DughryColors.silverBright,
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -903,21 +896,27 @@ class _HomeTabViewState extends State<_HomeTabView> {
                       '${widget.gov.nameAr} • ${DughryLocationStore.selectedCenter}',
                       style: const TextStyle(
                         color: DughryColors.textLight,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(
-                areaAvailable ? Icons.verified_rounded : Icons.info_outline_rounded,
-                color: areaAvailable ? const Color(0xFF8FE0B8) : DughryColors.silverPrimary,
-                size: 22,
+              IconButton(
+                tooltip: 'تحديد المحافظة والمنطقة أو استخدام GPS',
+                onPressed: widget.onOpenLocation,
+                icon: const Icon(Icons.my_location_rounded, color: DughryColors.goldBright, size: 21),
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+                padding: EdgeInsets.zero,
               ),
             ],
           ),
         ),
+        const SizedBox(height: 10),
+        const _DughryAdsCarousel(),
+        const SizedBox(height: 16),
         const SizedBox(height: 16),
         const Text(
           'أقسام دوجري السريعة',
@@ -1754,11 +1753,11 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
   @override
   Widget build(BuildContext context) {
     if (_loadingAds) {
-      return const AspectRatio(aspectRatio: 600 / 186, child: Center(child: CircularProgressIndicator()));
+      return const AspectRatio(aspectRatio: 600 / 225, child: Center(child: CircularProgressIndicator()));
     }
     if (_ads.isEmpty) {
       return const AspectRatio(
-        aspectRatio: 600 / 186,
+        aspectRatio: 600 / 225,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.all(Radius.circular(22)),
@@ -1770,7 +1769,7 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     }
     return Column(children: [
       AspectRatio(
-        aspectRatio: 600 / 186,
+        aspectRatio: 600 / 225,
         child: PageView.builder(
           controller: _pageController,
           itemCount: _ads.length,
@@ -1791,14 +1790,14 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
                     children: [
                       // Keep the provider portrait fully visible at the side of the ad.
                       Container(
-                        width: 112,
+                        width: 140,
                         height: double.infinity,
                         color: const Color(0xFF102D29),
                         alignment: Alignment.center,
                         child: imageUrl.isNotEmpty
                             ? Image.network(
                                 imageUrl,
-                                width: 112,
+                                width: 140,
                                 height: double.infinity,
                                 fit: BoxFit.contain,
                                 alignment: Alignment.center,
