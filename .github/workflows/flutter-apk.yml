@@ -480,3 +480,4 @@ jobs:
 # Build 653 follow-up: realtime notification sound and vibration validation.
 
 # Startup and back-button fix validation branch.
+# Video-only startup build reuses the validated navigation artifact from Build 904.
