@@ -408,18 +408,11 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       data: _bottomNavIndex == 0 ? DughryColors.originalTheme : DughryColors.unifiedPageTheme,
       child: Scaffold(
       appBar: AppBar(
-        backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyDeep : DughryColors.skyBackground,
-        foregroundColor: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
+        backgroundColor: DughryColors.royalNavyDeep,
+        foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           tooltip: 'رجوع',
-          style: ButtonStyle(
-            backgroundColor: MaterialStatePropertyAll(
-              _bottomNavIndex == 0
-                  ? DughryColors.royalNavyDeep
-                  : DughryColors.skyBackground,
-            ),
-          ),
           onPressed: () {
             final navigator = Navigator.of(context);
             if (navigator.canPop()) {
@@ -437,7 +430,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           },
           icon: Icon(
             Icons.arrow_forward_rounded,
-            color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
+            color: Colors.white,
           ),
         ),
         title: Column(
@@ -446,7 +439,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             Text(
               'دوجري | ${_activeRole.labelAr}',
               style: TextStyle(
-                color: _bottomNavIndex == 0 ? DughryColors.textLight : DughryColors.inkText,
+                color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -960,9 +953,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: homeCategories.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                mainAxisSpacing: 9,
-                crossAxisSpacing: 7,
+                crossAxisCount: 4,
+                mainAxisSpacing: 11,
+                crossAxisSpacing: 10,
                 childAspectRatio: 0.76,
               ),
               itemBuilder: (_, index) {
@@ -1015,7 +1008,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _DughryFloatingCategoryImage(categoryId: cat.id),
+                            _DughryFloatingCategoryImage(categoryId: cat.id, size: 60),
                             const SizedBox(height: 7),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -1041,26 +1034,6 @@ class _HomeTabViewState extends State<_HomeTabView> {
               },
             );
           },
-        ),
-        const SizedBox(height: 18),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: 0.55)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.explore_rounded, color: DughryColors.goldBright, size: 28),
-              SizedBox(width: 12),
-              Expanded(child: Text(
-                'اختار أي قسم لفتح صفحة النتائج الذكية حسب المحافظة والمنطقة.',
-                style: TextStyle(color: DughryColors.textLight, fontSize: 12, height: 1.5),
-              )),
-            ],
-          ),
         ),
       ],
     );
