@@ -327,7 +327,7 @@ jobs:
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' android/app/src/main/AndroidManifest.xml
 
       - name: Download Cairo-Giza routing tiles from this run
-        if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26' && github.ref_name != 'work/startup-video-home-layout-repair-from-912-2026-12-26'
+        if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26' && github.ref_name != 'work/startup-video-home-layout-repair-from-912-2026-12-26' && github.ref_name != 'work/final-today-complete-ads-arrows-video-2026-12-26'
         uses: actions/download-artifact@v4
         with:
           name: DUGHRY-Cairo-Giza-Valhalla-Tiles
