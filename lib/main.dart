@@ -73,7 +73,7 @@ void main() {
   ]));
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
+      statusBarColor: DughryColors.royalNavyDeep,
       statusBarIconBrightness: Brightness.light,
       systemNavigationBarColor: DughryColors.royalNavyDeep,
       systemNavigationBarIconBrightness: Brightness.light,
