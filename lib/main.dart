@@ -18,6 +18,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 // ignore: deprecated_member_use
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -105,13 +106,18 @@ class DughryStartupApp extends StatefulWidget {
 }
 
 class _DughryStartupAppState extends State<DughryStartupApp> {
+  VideoPlayerController? _startupVideo;
+  bool _videoReady = false;
+  bool _videoDone = false;
   bool _ready = false;
   bool _failed = false;
 
   @override
   void initState() {
     super.initState();
+    // Start app services and the local intro video at the same time.
     unawaited(_initialize());
+    unawaited(_initializeStartupVideo());
   }
 
   Future<void> _initialize() async {
@@ -125,72 +131,134 @@ class _DughryStartupAppState extends State<DughryStartupApp> {
     }
   }
 
+  Future<void> _initializeStartupVideo() async {
+    final controller = VideoPlayerController.asset(
+      'assets/videos/dughry_startup.mp4',
+    );
+    _startupVideo = controller;
+    try {
+      await controller.initialize();
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      await controller.setLooping(false);
+      await controller.setVolume(1.0);
+      setState(() => _videoReady = true);
+      controller.addListener(_handleStartupVideoProgress);
+      await controller.play();
+    } catch (error, stackTrace) {
+      debugPrint('DUGHRY startup video unavailable: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) setState(() => _videoDone = true);
+    }
+  }
+
+  void _handleStartupVideoProgress() {
+    final controller = _startupVideo;
+    if (controller == null || !controller.value.isInitialized) return;
+    final value = controller.value;
+    if (value.duration > Duration.zero &&
+        value.position >= value.duration &&
+        !value.isPlaying &&
+        !_videoDone) {
+      controller.removeListener(_handleStartupVideoProgress);
+      setState(() => _videoDone = true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _startupVideo?.removeListener(_handleStartupVideoProgress);
+    _startupVideo?.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_ready) return const DughryApp();
+    // Do not enter the app until both the intro and service restoration finish.
+    if (_ready && _videoDone) return const DughryApp();
+
+    final controller = _startupVideo;
+    final showVideo = _videoReady && !_videoDone && controller != null;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar', 'EG'),
       theme: DughryColors.unifiedPageTheme,
       home: Scaffold(
-        backgroundColor: DughryColors.royalNavyDeep,
-        body: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'DUGHRY',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(
-                      color: DughryColors.goldBright,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
+        backgroundColor: showVideo
+            ? Colors.black
+            : DughryColors.royalNavyDeep,
+        body: showVideo
+            ? Center(
+                child: SizedBox.expand(
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: SizedBox(
+                      width: controller.value.size.width,
+                      height: controller.value.size.height,
+                      child: VideoPlayer(controller),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'دوجري',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
+                ),
+              )
+            : SafeArea(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'DUGHRY',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            color: DughryColors.goldBright,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'دوجري',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        if (!_failed)
+                          const CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              DughryColors.goldBright,
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.cloud_off_rounded,
+                            color: DughryColors.goldBright,
+                            size: 34,
+                          ),
+                        const SizedBox(height: 18),
+                        Text(
+                          _failed
+                              ? 'تعذر تجهيز التطبيق. تحقق من اتصال الإنترنت وحاول فتحه مرة أخرى.'
+                              : 'جاري تجهيز التطبيق...',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 28),
-                  if (!_failed)
-                    const CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        DughryColors.goldBright,
-                      ),
-                    )
-                  else
-                    const Icon(
-                      Icons.cloud_off_rounded,
-                      color: DughryColors.goldBright,
-                      size: 34,
-                    ),
-                  const SizedBox(height: 18),
-                  Text(
-                    _failed
-                        ? 'تعذر تجهيز التطبيق. تحقق من اتصال الإنترنت وحاول فتحه مرة أخرى.'
-                        : 'جاري تجهيز التطبيق...',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
