@@ -408,8 +408,8 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
       data: _bottomNavIndex == 0 ? DughryColors.originalTheme : DughryColors.unifiedPageTheme,
       child: Scaffold(
       appBar: AppBar(
-        backgroundColor: _bottomNavIndex == 0 ? DughryColors.royalNavyDeep : DughryColors.skyBackground,
-        foregroundColor: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
+        backgroundColor: DughryColors.royalNavyDeep,
+        foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           tooltip: 'رجوع',
@@ -430,7 +430,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
           },
           icon: Icon(
             Icons.arrow_forward_rounded,
-            color: _bottomNavIndex == 0 ? DughryColors.silverBright : DughryColors.inkText,
+            color: Colors.white,
           ),
         ),
         title: Column(
@@ -439,7 +439,7 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
             Text(
               'دوجري | ${_activeRole.labelAr}',
               style: TextStyle(
-                color: _bottomNavIndex == 0 ? DughryColors.textLight : DughryColors.inkText,
+                color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -953,9 +953,9 @@ class _HomeTabViewState extends State<_HomeTabView> {
               physics: const NeverScrollableScrollPhysics(),
               itemCount: homeCategories.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 5,
-                mainAxisSpacing: 9,
-                crossAxisSpacing: 7,
+                crossAxisCount: 4,
+                mainAxisSpacing: 11,
+                crossAxisSpacing: 10,
                 childAspectRatio: 0.76,
               ),
               itemBuilder: (_, index) {
@@ -1008,7 +1008,7 @@ class _HomeTabViewState extends State<_HomeTabView> {
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            _DughryFloatingCategoryImage(categoryId: cat.id),
+                            _DughryFloatingCategoryImage(categoryId: cat.id, size: 60),
                             const SizedBox(height: 7),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -1034,26 +1034,6 @@ class _HomeTabViewState extends State<_HomeTabView> {
               },
             );
           },
-        ),
-        const SizedBox(height: 18),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: DughryColors.royalNavyCard,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: DughryColors.goldPrimary.withValues(alpha: 0.55)),
-          ),
-          child: const Row(
-            children: [
-              Icon(Icons.explore_rounded, color: DughryColors.goldBright, size: 28),
-              SizedBox(width: 12),
-              Expanded(child: Text(
-                'اختار أي قسم لفتح صفحة النتائج الذكية حسب المحافظة والمنطقة.',
-                style: TextStyle(color: DughryColors.textLight, fontSize: 12, height: 1.5),
-              )),
-            ],
-          ),
         ),
       ],
     );
@@ -1691,23 +1671,14 @@ class _DughryAdsCarouselState extends State<_DughryAdsCarousel> {
     try {
       final rows = await dughrySupabase.from('homepage_ads')
           .select('id,slot,title,subtitle,image_url,target_phone,target_provider_id')
-          .eq('is_active', true).order('slot').limit(3);
+          .eq('is_active', true).order('slot');
       if (!mounted) return;
-      final activeAds = (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
-      final occupiedSlots = activeAds.map((ad) => (ad['slot'] as num).toInt()).toSet();
-      for (var slot = 1; slot <= 3; slot++) {
-        if (!occupiedSlots.contains(slot)) {
-          activeAds.add({
-            'slot': slot,
-            'title': 'مساحة إعلانية متاحة',
-            'subtitle': 'سيتم عرض إعلان جديد قريبًا',
-            'image_url': '',
-            'target_phone': '',
-            'is_placeholder': true,
-          });
-        }
-      }
-      activeAds.sort((a, b) => (a['slot'] as num).compareTo(b['slot'] as num));
+      final activeAds = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .where((ad) => (ad['image_url'] ?? '').toString().trim().isNotEmpty)
+          .toList()
+        ..sort((a, b) => ((a['slot'] as num?)?.toInt() ?? 0)
+            .compareTo((b['slot'] as num?)?.toInt() ?? 0));
       if (!mounted) return;
       setState(() {
         _ads = activeAds;
@@ -7702,7 +7673,7 @@ class _AdminPreviewPanelState extends State<_AdminPreviewPanel> {
                   const SizedBox(height: 12),
                   ] ,
                   if (_selectedAdminSection == 'orders' || _selectedAdminSection == 'restaurants' || _selectedAdminSection == 'supermarkets' || _selectedAdminSection == 'clothing' || _selectedAdminSection == 'electrical_appliances' || _selectedAdminSection == 'spare_parts' || _selectedAdminSection == 'home_tools' || _selectedAdminSection == 'doctors' || _selectedAdminSection == 'technicians' || _selectedAdminSection == 'lawyers' || _selectedAdminSection == 'finance' || _selectedAdminSection == 'commission' || _selectedAdminSection == 'monitoring' || _selectedAdminSection == 'transport' || _selectedAdminSection == 'central_commission' || _selectedAdminSection == 'homepage_ads') ...[
-                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'doctors' ? 'إدارة الأطباء والحجوزات الطبية' : _selectedAdminSection == 'technicians' ? 'إدارة الفنيين والعمال وطلبات الصيانة' : _selectedAdminSection == 'lawyers' ? 'إدارة المحامين والاستشارات القانونية' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : _selectedAdminSection == 'homepage_ads' ? 'إدارة إعلانات الواجهة الثلاثة' : 'طلبات العملاء ومتابعتها'),
+                  _adminSectionTitle(_selectedAdminSection == 'restaurants' ? 'إدارة المطاعم المستقلة — الطلبات والعمولات والحركة' : _selectedAdminSection == 'supermarkets' ? 'إدارة السوبر ماركت — المتاجر والمنتجات' : _selectedAdminSection == 'clothing' ? 'إدارة الملابس — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'electrical_appliances' ? 'إدارة الأجهزة الكهربائية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'spare_parts' ? 'إدارة قطع الغيار — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'home_tools' ? 'إدارة الأدوات والمستلزمات المنزلية — المتاجر والبضاعة والطلبات' : _selectedAdminSection == 'doctors' ? 'إدارة الأطباء والحجوزات الطبية' : _selectedAdminSection == 'technicians' ? 'إدارة الفنيين والعمال وطلبات الصيانة' : _selectedAdminSection == 'lawyers' ? 'إدارة المحامين والاستشارات القانونية' : _selectedAdminSection == 'finance' ? 'الحسابات والعمولات والتقارير' : _selectedAdminSection == 'commission' ? 'إعدادات نسب دوجري' : _selectedAdminSection == 'monitoring' ? 'مركز المتابعة والتنبيهات وحساب عمولة دوجري' : _selectedAdminSection == 'transport' ? 'إدارة النقل والمواصلات — كشف السائقين والتسويات' : _selectedAdminSection == 'homepage_ads' ? 'إدارة إعلانات الواجهة' : 'طلبات العملاء ومتابعتها'),
                   if (_selectedAdminSection == 'supermarkets')
                     const _DughrySupermarketAdminPanel(),
                   if (_selectedAdminSection == 'clothing')
@@ -9102,7 +9073,7 @@ class _DughryFloatingCategoryImage extends StatefulWidget {
   final String categoryId;
   final double size;
 
-  const _DughryFloatingCategoryImage({required this.categoryId, this.size = 49});
+  const _DughryFloatingCategoryImage({required this.categoryId, this.size = 60});
 
   @override
   State<_DughryFloatingCategoryImage> createState() =>

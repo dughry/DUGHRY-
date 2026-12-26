@@ -84,11 +84,11 @@ class DughryColors {
       labelLarge: TextStyle(color: inkText, fontWeight: FontWeight.w800),
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: skyBackground,
-      foregroundColor: inkText,
+      backgroundColor: royalNavyDeep,
+      foregroundColor: Colors.white,
       elevation: 0,
-      iconTheme: IconThemeData(color: inkText),
-      titleTextStyle: TextStyle(color: inkText, fontSize: 18, fontWeight: FontWeight.w900, fontFamily: 'Cairo'),
+      iconTheme: IconThemeData(color: Colors.white),
+      titleTextStyle: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900, fontFamily: 'Cairo'),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

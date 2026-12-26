@@ -55,6 +55,12 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
       setState(() {
         _providers = (results[0] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _ads = (results[1] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        if (_editingAdId == null) {
+          final occupied = _ads.map((ad) => (ad['slot'] as num?)?.toInt() ?? 0).toSet();
+          var nextSlot = 1;
+          while (occupied.contains(nextSlot)) { nextSlot++; }
+          _slot = nextSlot;
+        }
         _loading = false;
       });
     } catch (e) {
@@ -187,9 +193,12 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         ),
         DropdownButtonFormField<int>(
           value: _slot,
-          decoration: const InputDecoration(labelText: 'مكان الإعلان في الواجهة'),
-          items: const [1, 2, 3].map((v) => DropdownMenuItem(value: v, child: Text('المساحة رقم $v'))).toList(),
-          onChanged: (v) => setState(() => _slot = v ?? 1),
+          decoration: const InputDecoration(labelText: 'ترتيب الإعلان في الواجهة'),
+          items: List.generate(_ads.length + 1, (index) => index + 1)
+              .where((slot) => slot == _slot || !_ads.any((ad) => (ad['slot'] as num?)?.toInt() == slot))
+              .map((slot) => DropdownMenuItem(value: slot, child: Text('ترتيب رقم $slot')))
+              .toList(),
+          onChanged: (value) => setState(() => _slot = value ?? _slot),
         ),
         const SizedBox(height: 8),
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'عنوان الإعلان')),
@@ -202,7 +211,7 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'جارٍ الحفظ...' : _editingAdId == null ? 'حفظ الإعلان كمسودة' : 'حفظ التعديلات')),
       ]))),
       const SizedBox(height: 8),
-      const Text('الإعلانات الحالية — فعّل حتى 3 إعلانات فقط', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
+      const Text('الإعلانات الحالية — يمكنك إضافة وتفعيل العدد الذي تحتاجه', style: TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.w900)),
       ..._ads.map((ad) => Card(color: DughryColors.beigeSurface, child: ListTile(
         leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network((ad['image_url'] ?? '').toString(), width: 54, height: 54, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported))),
         title: Text('المساحة ${ad['slot']} • ${ad['title']}', style: const TextStyle(color: DughryColors.inkText, fontWeight: FontWeight.bold)),
