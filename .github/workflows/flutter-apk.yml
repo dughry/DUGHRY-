@@ -23,6 +23,7 @@ on:
       - work/provider-chat-unified-category-art-from-895-2026-12-23
       - work/startup-white-screen-back-button-fix-from-901-2026-12-26
       - work/startup-video-only-from-904-2026-12-26
+      - work/final-today-complete-ads-arrows-video-2026-12-26
       - work/startup-video-home-layout-repair-from-912-2026-12-26
   workflow_dispatch:
 
