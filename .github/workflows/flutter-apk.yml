@@ -21,6 +21,7 @@ on:
       - feature/central-commission-ledger-no-hotel-2026-12-19
       - work/homepage-ad-management-from-884-2026-12-23
       - work/provider-chat-unified-category-art-from-895-2026-12-23
+      - work/startup-white-screen-back-button-fix-from-901-2026-12-26
   workflow_dispatch:
 
 concurrency:
