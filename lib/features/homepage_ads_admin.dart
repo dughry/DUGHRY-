@@ -194,7 +194,13 @@ class _DughryHomepageAdsAdminPanelState extends State<DughryHomepageAdsAdminPane
         DropdownButtonFormField<int>(
           value: _slot,
           decoration: const InputDecoration(labelText: 'ترتيب الإعلان في الواجهة'),
-          items: List.generate(_ads.length + 1, (index) => index + 1)
+          items: List.generate(
+            _ads.fold<int>(_ads.length + 1, (highest, ad) {
+              final existing = (ad['slot'] as num?)?.toInt() ?? 0;
+              return existing > highest ? existing : highest;
+            }),
+            (index) => index + 1,
+          )
               .where((slot) => slot == _slot || !_ads.any((ad) => (ad['slot'] as num?)?.toInt() == slot))
               .map((slot) => DropdownMenuItem(value: slot, child: Text('ترتيب رقم $slot')))
               .toList(),
