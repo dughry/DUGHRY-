@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   build-cairo-giza-routing-tiles:
-    if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26' && github.ref_name != 'work/startup-video-home-layout-repair-from-912-2026-12-26' && github.ref_name != 'work/final-today-complete-ads-arrows-video-2026-12-26'
+    if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26' && github.ref_name != 'work/startup-video-home-layout-repair-from-912-2026-12-26' && github.ref_name != 'work/final-today-complete-ads-arrows-video-2026-12-26' && github.ref_name != 'work/final-today-complete-ads-arrows-video-2026-12-26'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
