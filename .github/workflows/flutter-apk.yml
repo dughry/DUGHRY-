@@ -23,6 +23,7 @@ on:
       - work/provider-chat-unified-category-art-from-895-2026-12-23
       - work/startup-white-screen-back-button-fix-from-901-2026-12-26
       - work/startup-video-only-from-904-2026-12-26
+      - work/startup-video-home-layout-repair-from-912-2026-12-26
   workflow_dispatch:
 
 concurrency:
@@ -31,7 +32,7 @@ concurrency:
 
 jobs:
   build-cairo-giza-routing-tiles:
-    if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26'
+    if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26' && github.ref_name != 'work/startup-video-home-layout-repair-from-912-2026-12-26'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -325,14 +326,14 @@ jobs:
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' android/app/src/main/AndroidManifest.xml
 
       - name: Download Cairo-Giza routing tiles from this run
-        if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26'
+        if: github.ref_name != 'work/startup-video-only-from-904-2026-12-26' && github.ref_name != 'work/startup-video-home-layout-repair-from-912-2026-12-26'
         uses: actions/download-artifact@v4
         with:
           name: DUGHRY-Cairo-Giza-Valhalla-Tiles
           path: /tmp/dughry-navigation
 
       - name: Reuse exact validated Cairo-Giza routing tiles from Build 904
-        if: github.ref_name == 'work/startup-video-only-from-904-2026-12-26'
+        if: github.ref_name == 'work/startup-video-only-from-904-2026-12-26' || github.ref_name == 'work/startup-video-home-layout-repair-from-912-2026-12-26'
         uses: actions/download-artifact@v4
         with:
           name: DUGHRY-Cairo-Giza-Valhalla-Tiles
