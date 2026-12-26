@@ -64,8 +64,25 @@ SupabaseClient get dughryActiveAuthSupabase =>
         ? dughryAdminSupabase
         : dughrySupabase;
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: DughryColors.royalNavyDeep,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+  // Render a branded first frame immediately; initialize services behind it.
+  runApp(const DughryStartupApp());
+}
+
+Future<void> _initializeDughryServices() async {
   await Supabase.initialize(
     url: dughrySupabaseUrl,
     publishableKey: dughrySupabasePublishableKey,
@@ -78,17 +95,103 @@ Future<void> main() async {
   await DughryMarketplaceStore.restore();
   await DughryAppStateStore.restoreCategoryVisibility();
   await DughryAppStateStore.restoreCategories();
-  SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: DughryColors.royalNavyDeep,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
-  runApp(const DughryApp());
+}
+
+class DughryStartupApp extends StatefulWidget {
+  const DughryStartupApp({super.key});
+
+  @override
+  State<DughryStartupApp> createState() => _DughryStartupAppState();
+}
+
+class _DughryStartupAppState extends State<DughryStartupApp> {
+  bool _ready = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initialize());
+  }
+
+  Future<void> _initialize() async {
+    try {
+      await _initializeDughryServices();
+      if (mounted) setState(() => _ready = true);
+    } catch (error, stackTrace) {
+      debugPrint('DUGHRY startup initialization failed: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready) return const DughryApp();
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar', 'EG'),
+      theme: DughryColors.unifiedPageTheme,
+      home: Scaffold(
+        backgroundColor: DughryColors.royalNavyDeep,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'DUGHRY',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      color: DughryColors.goldBright,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'دوجري',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  if (!_failed)
+                    const CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        DughryColors.goldBright,
+                      ),
+                    )
+                  else
+                    const Icon(
+                      Icons.cloud_off_rounded,
+                      color: DughryColors.goldBright,
+                      size: 34,
+                    ),
+                  const SizedBox(height: 18),
+                  Text(
+                    _failed
+                        ? 'تعذر تجهيز التطبيق. تحقق من اتصال الإنترنت وحاول فتحه مرة أخرى.'
+                        : 'جاري تجهيز التطبيق...',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

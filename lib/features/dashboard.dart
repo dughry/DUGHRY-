@@ -413,6 +413,13 @@ class _RoleDashboardScreenState extends State<RoleDashboardScreen> {
         elevation: 0,
         leading: IconButton(
           tooltip: 'رجوع',
+          style: ButtonStyle(
+            backgroundColor: MaterialStatePropertyAll(
+              _bottomNavIndex == 0
+                  ? DughryColors.royalNavyDeep
+                  : DughryColors.skyBackground,
+            ),
+          ),
           onPressed: () {
             final navigator = Navigator.of(context);
             if (navigator.canPop()) {
