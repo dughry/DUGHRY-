@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   build-cairo-giza-routing-tiles:
+    if: github.ref_name != 'work/animated-video-startup-from-904-2026-12-26'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -163,6 +164,7 @@ jobs:
 
   build-apk:
     needs: build-cairo-giza-routing-tiles
+    if: always() && (needs.build-cairo-giza-routing-tiles.result == 'success' || needs.build-cairo-giza-routing-tiles.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -323,11 +325,22 @@ jobs:
           PY
           sed -i 's#<manifest xmlns:android="http://schemas.android.com/apk/res/android">#<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />#' android/app/src/main/AndroidManifest.xml
 
-      - name: Download Cairo-Giza routing tiles
+      - name: Download Cairo-Giza routing tiles from this run
+        if: github.ref_name != 'work/animated-video-startup-from-904-2026-12-26'
         uses: actions/download-artifact@v4
         with:
           name: DUGHRY-Cairo-Giza-Valhalla-Tiles
           path: /tmp/dughry-navigation
+
+      - name: Reuse previously validated Cairo-Giza routing tiles for video-only build
+        if: github.ref_name == 'work/animated-video-startup-from-904-2026-12-26'
+        uses: actions/download-artifact@v4
+        with:
+          name: DUGHRY-Cairo-Giza-Valhalla-Tiles
+          path: /tmp/dughry-navigation
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 51936522580
 
       - name: Install native Valhalla bridge and bundle route data
         shell: bash
